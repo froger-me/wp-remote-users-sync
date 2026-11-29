@@ -240,11 +240,11 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		switch ( $error->get_error_code() ) {
 			case 'wprus_username_exists':
-				return __( 'This username is already in use. Please choose another.', 'wprus' );
+				return __( 'This username is already in use. Please choose another.', 'wp-remote-users-sync' );
 			case 'wprus_email_exists':
-				return __( 'This email address is already in use.', 'wprus' );
+				return __( 'This email address is already in use.', 'wp-remote-users-sync' );
 			default:
-				return __( 'We could not complete your registration right now. Please try again later.', 'wprus' );
+				return __( 'We could not complete your registration right now. Please try again later.', 'wp-remote-users-sync' );
 		}
 	}
 
@@ -469,8 +469,8 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		if ( $exception instanceof Wprus_Identity_Creation_Exception ) {
 			wp_die(
-				esc_html__( 'We could not create your account right now. Please try again later or contact the site administrator.', 'wprus' ),
-				esc_html__( 'Account not created', 'wprus' ),
+				esc_html__( 'We could not create your account right now. Please try again later or contact the site administrator.', 'wp-remote-users-sync' ),
+				esc_html__( 'Account not created', 'wp-remote-users-sync' ),
 				array( 'response' => 409 )
 			);
 

@@ -214,7 +214,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 				PLUGINS_COOKIE_PATH . '; SameSite=None',
 				COOKIE_DOMAIN,
 				true,
-				false
+				true
 			);
 			setcookie(
 				$auth_cookie_name,
@@ -223,7 +223,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 				ADMIN_COOKIE_PATH . '; SameSite=None',
 				COOKIE_DOMAIN,
 				true,
-				false
+				true
 			);
 			setcookie(
 				LOGGED_IN_COOKIE,
@@ -232,11 +232,19 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 				COOKIEPATH . '; SameSite=None',
 				COOKIE_DOMAIN,
 				true,
-				false
+				true
 			);
 
 			if ( COOKIEPATH !== SITECOOKIEPATH ) {
-				setcookie( LOGGED_IN_COOKIE, $logged_in_cookie, $expire, SITECOOKIEPATH . '; SameSite=None', COOKIE_DOMAIN, true, false );
+				setcookie(
+					LOGGED_IN_COOKIE,
+					$logged_in_cookie,
+					$expire,
+					SITECOOKIEPATH . '; SameSite=None',
+					COOKIE_DOMAIN,
+					true,
+					true
+				);
 			}
 		} else {
 			setcookie(
@@ -247,7 +255,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 					'path'     => PLUGINS_COOKIE_PATH,
 					'domain'   => COOKIE_DOMAIN,
 					'secure'   => true,
-					'httponly' => false,
+					'httponly' => true,
 					'samesite' => 'None',
 				)
 			);
@@ -259,7 +267,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 					'path'     => ADMIN_COOKIE_PATH,
 					'domain'   => COOKIE_DOMAIN,
 					'secure'   => true,
-					'httponly' => false,
+					'httponly' => true,
 					'samesite' => 'None',
 				)
 			);
@@ -271,7 +279,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 					'path'     => COOKIEPATH,
 					'domain'   => COOKIE_DOMAIN,
 					'secure'   => true,
-					'httponly' => false,
+					'httponly' => true,
 					'samesite' => 'None',
 				)
 			);
@@ -286,7 +294,7 @@ if ( ! function_exists( 'wprus_set_auth_cookie' ) ) {
 						'path'     => SITECOOKIEPATH,
 						'domain'   => COOKIE_DOMAIN,
 						'secure'   => true,
-						'httponly' => false,
+						'httponly' => true,
 						'samesite' => 'None',
 					)
 				);

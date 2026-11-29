@@ -131,7 +131,7 @@ class Wprus_Settings {
 	 * @return array Plugin action links.
 	 */
 	public function plugin_action_links( $links ) {
-		$links[] = '<a href="' . admin_url( 'options-general.php?page=wprus' ) . '">' . __( 'Settings' ) . '</a>';
+		$links[] = '<a href="' . admin_url( 'options-general.php?page=wprus' ) . '">' . __( 'Settings', 'wp-remote-users-sync' ) . '</a>';
 
 		return $links;
 	}
@@ -164,7 +164,7 @@ class Wprus_Settings {
 	 * @return void No value is returned.
 	 */
 	public function load_textdomain() {
-		load_plugin_textdomain( 'wprus', false, 'wp-remote-users-sync/languages' );
+		load_plugin_textdomain( 'wp-remote-users-sync', false, 'wp-remote-users-sync/languages' );
 	}
 
 	/**
@@ -176,14 +176,14 @@ class Wprus_Settings {
 		self::$actions = apply_filters(
 			'wprus_actions',
 			array(
-				'login'    => __( 'Login', 'wprus' ),
-				'logout'   => __( 'Logout', 'wprus' ),
-				'create'   => __( 'Create', 'wprus' ),
-				'update'   => __( 'Update', 'wprus' ),
-				'delete'   => __( 'Delete', 'wprus' ),
-				'password' => __( 'Password', 'wprus' ),
-				'role'     => __( 'Roles', 'wprus' ),
-				'meta'     => __( 'Metadata', 'wprus' ),
+				'login'    => __( 'Login', 'wp-remote-users-sync' ),
+				'logout'   => __( 'Logout', 'wp-remote-users-sync' ),
+				'create'   => __( 'Create', 'wp-remote-users-sync' ),
+				'update'   => __( 'Update', 'wp-remote-users-sync' ),
+				'delete'   => __( 'Delete', 'wp-remote-users-sync' ),
+				'password' => __( 'Password', 'wp-remote-users-sync' ),
+				'role'     => __( 'Roles', 'wp-remote-users-sync' ),
+				'meta'     => __( 'Metadata', 'wp-remote-users-sync' ),
 			)
 		);
 	}
@@ -198,8 +198,8 @@ class Wprus_Settings {
 
 		if ( empty( $encryption ) || empty( $encryption['hmac_key'] ) || empty( $encryption['aes_key'] ) ) {
 			$error  = '<ul>';
-			$error .= ( empty( $this->aes_key ) ) ? '<li>' . __( 'Missing Encryption Key', 'wprus' ) . '</li>' : '';
-			$error .= ( empty( $this->hmac_key ) ) ? '<li>' . __( 'Missing Authentication Key', 'wprus' ) . '</li>' : '';
+			$error .= ( empty( $this->aes_key ) ) ? '<li>' . __( 'Missing Encryption Key', 'wp-remote-users-sync' ) . '</li>' : '';
+			$error .= ( empty( $this->hmac_key ) ) ? '<li>' . __( 'Missing Authentication Key', 'wp-remote-users-sync' ) . '</li>' : '';
 			$error .= '</ul>';
 
 			$this->error = $error;
@@ -219,9 +219,9 @@ class Wprus_Settings {
 	 */
 	public function missing_config() {
 		$href    = admin_url( 'options-general.php?page=wprus' );
-		$link    = ' <a href="' . $href . '">' . __( 'Edit configuration', 'wprus' ) . '</a>';
+		$link    = ' <a href="' . $href . '">' . __( 'Edit configuration', 'wp-remote-users-sync' ) . '</a>';
 		$class   = 'notice notice-error is-dismissible';
-		$message = __( 'WP Remote Users Sync is not ready. ', 'wprus' );
+		$message = __( 'WP Remote Users Sync is not ready. ', 'wp-remote-users-sync' );
 
 		printf( '<div class="%1$s"><p>%2$s</p></div>', $class, $message . $link . $this->error ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
@@ -240,7 +240,7 @@ class Wprus_Settings {
 			)
 		);
 
-		$title         = __( 'WP Remote Users Sync', 'wprus' );
+		$title         = __( 'WP Remote Users Sync', 'wp-remote-users-sync' );
 		$capability    = 'manage_options';
 		$menu_slug     = 'wprus';
 		$parent_slug   = 'options-general.php';
@@ -297,20 +297,20 @@ class Wprus_Settings {
 				'wprus_js_parameters',
 				array(
 					'ajax_url'               => admin_url( 'admin-ajax.php' ),
-					'delete_site_confirm'    => __( 'Are you sure you want to remove this site? It will only take effect after saving the settings.', 'wprus' ),
-					'undefined_error'        => __( 'An undefined error occured - please visit the permalinks settings page and try again.', 'wprus' ),
-					'test_success'           => __( 'All action settings match.', 'wprus' ),
-					'test_mismatches'        => __( 'Action settings differ between the two sites.', 'wprus' ),
-					'test_mismatch_details'  => __( 'An action will not synchronize unless it is enabled as Outgoing on the sending site and Incoming on the receiving site.', 'wprus' ),
-					'test_unavailable'       => __( 'The connection test could not be completed.', 'wprus' ),
-					'test_unknown_action'    => __( 'The remote site did not recognize the connection test request.', 'wprus' ),
-					'test_remote_disabled'   => __( 'Enabled here but disabled on the remote site.', 'wprus' ),
-					'test_remote_enabled'    => __( 'Disabled here but enabled on the remote site.', 'wprus' ),
-					'no_outgoing_meta'       => __( 'No eligible outgoing metadata keys were returned.', 'wprus' ),
-					'http_required'          => __( "The Remote Site address must start with \"http\".\nIdeally, only secure websites (address starting with \"https\") should be connected together.", 'wprus' ),
-					'invalid_file_name'      => __( 'Error: invalid file name. Please use a file exported with WP Remote Users Sync.', 'wprus' ),
-					'invalid_file'           => __( 'Error: invalid file. Please use a non-empty file exported with WP Remote Users Sync.', 'wprus' ),
-					'undefined_import_error' => __( 'Error: the server hung up unexpectedly. Please try to import users in smaller batches.', 'wprus' ),
+					'delete_site_confirm'    => __( 'Are you sure you want to remove this site? It will only take effect after saving the settings.', 'wp-remote-users-sync' ),
+					'undefined_error'        => __( 'An undefined error occured - please visit the permalinks settings page and try again.', 'wp-remote-users-sync' ),
+					'test_success'           => __( 'All action settings match.', 'wp-remote-users-sync' ),
+					'test_mismatches'        => __( 'Action settings differ between the two sites.', 'wp-remote-users-sync' ),
+					'test_mismatch_details'  => __( 'An action will not synchronize unless it is enabled as Outgoing on the sending site and Incoming on the receiving site.', 'wp-remote-users-sync' ),
+					'test_unavailable'       => __( 'The connection test could not be completed.', 'wp-remote-users-sync' ),
+					'test_unknown_action'    => __( 'The remote site did not recognize the connection test request.', 'wp-remote-users-sync' ),
+					'test_remote_disabled'   => __( 'Enabled here but disabled on the remote site.', 'wp-remote-users-sync' ),
+					'test_remote_enabled'    => __( 'Disabled here but enabled on the remote site.', 'wp-remote-users-sync' ),
+					'no_outgoing_meta'       => __( 'No eligible outgoing metadata keys were returned.', 'wp-remote-users-sync' ),
+					'http_required'          => __( "The Remote Site address must start with \"http\".\nIdeally, only secure websites (address starting with \"https\") should be connected together.", 'wp-remote-users-sync' ),
+					'invalid_file_name'      => __( 'Error: invalid file name. Please use a file exported with WP Remote Users Sync.', 'wp-remote-users-sync' ),
+					'invalid_file'           => __( 'Error: invalid file. Please use a non-empty file exported with WP Remote Users Sync.', 'wp-remote-users-sync' ),
+					'undefined_import_error' => __( 'Error: the server hung up unexpectedly. Please try to import users in smaller batches.', 'wp-remote-users-sync' ),
 					'username'               => $user->user_login,
 					'debug'                  => $debug,
 					'locale'                 => $locale,
@@ -386,42 +386,42 @@ class Wprus_Settings {
 		$roles        = $this->get_roles();
 		$metaboxes    = array(
 			'submitdiv'       => array(
-				'title'    => __( 'Save Settings', 'wprus' ),
+				'title'    => __( 'Save Settings', 'wp-remote-users-sync' ),
 				'callback' => 'get_submit_metabox',
 				'position' => 'side',
 				'priority' => 'high',
 				'data'     => null,
 			),
 			'site_add'        => array(
-				'title'    => __( 'Add Remote Site', 'wprus' ),
+				'title'    => __( 'Add Remote Site', 'wp-remote-users-sync' ),
 				'callback' => 'get_add_site_metabox',
 				'position' => 'side',
 				'priority' => 'default',
 				'data'     => null,
 			),
 			'encryption'      => array(
-				'title'    => __( 'Authentication & Encryption', 'wprus' ),
+				'title'    => __( 'Authentication & Encryption', 'wp-remote-users-sync' ),
 				'callback' => 'get_encryption_metabox',
 				'position' => 'normal',
 				'priority' => 'high',
 				'data'     => null,
 			),
 			'browser_support' => array(
-				'title'    => __( 'Browser Support', 'wprus' ),
+				'title'    => __( 'Browser Support', 'wp-remote-users-sync' ),
 				'callback' => 'get_browser_support_metabox',
 				'position' => 'normal',
 				'priority' => 'high',
 				'data'     => null,
 			),
 			'ip_whitelist'    => array(
-				'title'    => __( 'IP Whitelist', 'wprus' ),
+				'title'    => __( 'IP Whitelist', 'wp-remote-users-sync' ),
 				'callback' => 'get_ip_whitelist_metabox',
 				'position' => 'side',
 				'priority' => 'default',
 				'data'     => null,
 			),
 			'logs'            => array(
-				'title'    => __( 'Logs', 'wprus' ),
+				'title'    => __( 'Logs', 'wp-remote-users-sync' ),
 				'callback' => 'get_logs_metabox',
 				'position' => 'normal',
 				'priority' => 'high',
@@ -438,7 +438,7 @@ class Wprus_Settings {
 				),
 			),
 			'export'          => array(
-				'title'    => __( 'Export Users', 'wprus' ),
+				'title'    => __( 'Export Users', 'wp-remote-users-sync' ),
 				'callback' => 'get_export_metabox_template',
 				'position' => 'normal',
 				'priority' => 'default',
@@ -448,7 +448,7 @@ class Wprus_Settings {
 				),
 			),
 			'import'          => array(
-				'title'    => __( 'Import Users', 'wprus' ),
+				'title'    => __( 'Import Users', 'wp-remote-users-sync' ),
 				'callback' => 'get_import_metabox_template',
 				'position' => 'normal',
 				'priority' => 'default',
@@ -662,14 +662,13 @@ class Wprus_Settings {
 	public function plugin_main_page() {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( __( 'Sorry, you are not allowed to access this page.', 'wprus' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			wp_die( __( 'Sorry, you are not allowed to access this page.', 'wp-remote-users-sync' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 
 		global $hook_suffix;
 
 		do_action( 'wprus_settings_page_init' );
 		do_action( 'add_meta_boxes', $hook_suffix, null );
-
 		wprus_get_admin_template(
 			'main-settings-page.php',
 			array( 'hook_suffix' => $hook_suffix )
@@ -677,16 +676,17 @@ class Wprus_Settings {
 	}
 
 	/**
-	 * Fill missing settings with their default values.
+	 * Clean setting values and fill missing settings with defaults.
 	 *
 	 * @param mixed $settings Submitted settings.
-	 * @return array Settings with missing values filled.
+	 * @return array Cleaned settings with missing values filled.
 	 */
 	public function sanitize_settings( $settings ) {
-		$settings = ( is_array( $settings ) ) ? $settings : array();
+		$settings = is_array( $settings ) ? $settings : array();
 		$settings = $this->sanitize_encryption_settings( $settings );
 		$settings = $this->sanitize_logs_settings( $settings );
 		$settings = $this->sanitize_sites_settings( $settings );
+		$settings = $this->sanitize_ip_whitelist_settings( $settings );
 		$settings = $this->sanitize_browser_support_settings( $settings );
 
 		return apply_filters( 'wprus_sanitize_settings', $settings );
@@ -806,13 +806,11 @@ class Wprus_Settings {
 	 * @return array Default encryption settings.
 	 */
 	protected static function get_default_encryption_option() {
-		$default = array(
+		return array(
 			'token_expiry' => self::DEFAULT_TOKEN_EXPIRY_LENGTH,
 			'hmac_key'     => '',
 			'aes_key'      => '',
 		);
-
-		return $default;
 	}
 
 	/**
@@ -821,12 +819,10 @@ class Wprus_Settings {
 	 * @return array Default activity log settings.
 	 */
 	protected static function get_default_logs_option() {
-		$default = array(
+		return array(
 			'enable'  => false,
 			'min_num' => self::DEFAULT_MIN_LOG,
 		);
-
-		return $default;
 	}
 
 	/**
@@ -835,9 +831,7 @@ class Wprus_Settings {
 	 * @return array Empty connected site list.
 	 */
 	protected static function get_default_sites_option() {
-		$default = array();
-
-		return $default;
+		return array();
 	}
 
 	/**
@@ -846,179 +840,166 @@ class Wprus_Settings {
 	 * @return array Default browser support settings.
 	 */
 	protected static function get_default_browser_support_option() {
-		$default = array(
+		return array(
 			'force_login_logout_strict'         => false,
 			'force_disable_login_logout_strict' => false,
 			'silent_login_logout_strict'        => false,
 		);
-
-		return $default;
 	}
 
 	/**
-	 * Fill missing encryption settings with defaults.
+	 * Clean encryption settings and fill missing values with defaults.
 	 *
 	 * @param array $settings Current settings.
-	 * @return array Settings with encryption defaults.
+	 * @return array Settings with unchanged secret strings and a valid token duration.
 	 */
 	protected function sanitize_encryption_settings( $settings ) {
+		$encryption = isset( $settings['encryption'] ) && is_array( $settings['encryption'] )
+			? $settings['encryption']
+			: array();
 
-		if ( ! isset( $settings['encryption'] ) ) {
-			$settings['encryption'] = array();
+		foreach ( array( 'hmac_key', 'aes_key' ) as $key ) {
+			$encryption[ $key ] = isset( $encryption[ $key ] ) && is_string( $encryption[ $key ] )
+				? $encryption[ $key ]
+				: '';
 		}
 
-		if ( isset( $settings['encryption'] ) ) {
-
-			if ( empty( $settings['encryption']['hmac_key'] ) ) {
-				$settings['encryption']['hmac_key'] = '';
-			}
-
-			if ( empty( $settings['encryption']['aes_key'] ) ) {
-				$settings['encryption']['aes_key'] = '';
-			}
-
-			if ( empty( $settings['encryption']['token_expiry'] ) ) {
-				$settings['encryption']['token_expiry'] = self::DEFAULT_TOKEN_EXPIRY_LENGTH;
-			} else {
-				$settings['encryption']['token_expiry'] = absint( $settings['encryption']['token_expiry'] );
-			}
-		}
-
-		if ( ! isset( $settings['encryption'] ) ) {
-			$settings['encryption'] = array(
-				'token_expiry' => self::DEFAULT_TOKEN_EXPIRY_LENGTH,
-				'hmac_key'     => '',
-				'aes_key'      => '',
-			);
-		}
+		$expiry                     = isset( $encryption['token_expiry'] ) && is_numeric( $encryption['token_expiry'] )
+			? absint( $encryption['token_expiry'] )
+			: 0;
+		$encryption['token_expiry'] = $expiry > 0 ? $expiry : self::DEFAULT_TOKEN_EXPIRY_LENGTH;
+		$settings['encryption']     = $encryption;
 
 		return $settings;
 	}
 
 	/**
-	 * Fill missing connected site settings with defaults.
+	 * Clean connected site settings and fill missing values with defaults.
 	 *
 	 * @param array $settings Current settings.
-	 * @return array Settings with connected site defaults.
+	 * @return array Settings with cleaned site addresses, actions, roles, and metadata selections.
 	 */
 	protected function sanitize_sites_settings( $settings ) {
+		$settings['sites'] = isset( $settings['sites'] ) && is_array( $settings['sites'] )
+			? $settings['sites']
+			: array();
+		$endpoints         = is_array( self::$endpoints ) ? self::$endpoints : array();
 
-		if ( ! isset( $settings['sites'] ) ) {
-			$settings['sites'] = array();
-		}
+		foreach ( $settings['sites'] as $site_id => $site ) {
 
-		if ( ! empty( $settings['sites'] ) ) {
+			if ( ! is_array( $site ) || ! isset( $site['url'] ) || ! is_string( $site['url'] ) ) {
+				unset( $settings['sites'][ $site_id ] );
 
-			foreach ( $settings['sites'] as $site_id => $site ) {
-
-				if ( ! isset( $site['url'] ) ) {
-					unset( $settings['sites'][ $site_id ] );
-
-					continue;
-				}
-
-				if ( ! isset( $site['incoming_actions'] ) ) {
-					$settings['sites'][ $site_id ]['incoming_actions'] = array();
-				}
-
-				if ( ! isset( $site['outgoing_actions'] ) ) {
-					$settings['sites'][ $site_id ]['outgoing_actions'] = array();
-				}
-
-				if ( ! isset( $site['incoming_meta'] ) ) {
-					$settings['sites'][ $site_id ]['incoming_meta'] = array();
-				}
-
-				if ( ! isset( $site['outgoing_meta'] ) ) {
-					$settings['sites'][ $site_id ]['outgoing_meta'] = array();
-				}
-
-				if ( ! isset( $site['incoming_roles'] ) ) {
-					$settings['sites'][ $site_id ]['incoming_roles'] = array();
-				}
-
-				if ( ! isset( $site['incoming_roles_merge'] ) ) {
-					$settings['sites'][ $site_id ]['incoming_roles_merge'] = false;
-				}
-
-				if ( ! isset( $site['outgoing_roles'] ) ) {
-					$settings['sites'][ $site_id ]['outgoing_roles'] = array();
-				}
-
-				$default_actions                                   = array_fill_keys( self::$endpoints, '' );
-				$settings['sites'][ $site_id ]['incoming_actions'] = array_merge(
-					$default_actions,
-					$settings['sites'][ $site_id ]['incoming_actions']
-				);
-				$settings['sites'][ $site_id ]['outgoing_actions'] = array_merge(
-					$default_actions,
-					$settings['sites'][ $site_id ]['outgoing_actions']
-				);
+				continue;
 			}
+
+			$url   = esc_url_raw( $site['url'], array( 'http', 'https' ) );
+			$parts = wp_parse_url( $url );
+
+			if (
+				! is_array( $parts ) || empty( $parts['host'] ) ||
+				! isset( $parts['scheme'] ) ||
+				! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true )
+			) {
+				unset( $settings['sites'][ $site_id ] );
+
+				continue;
+			}
+
+			$site['url'] = $url;
+
+			foreach ( array( 'incoming_actions', 'outgoing_actions' ) as $field ) {
+				$submitted      = isset( $site[ $field ] ) && is_array( $site[ $field ] )
+					? $site[ $field ]
+					: array();
+				$site[ $field ] = array();
+
+				foreach ( $endpoints as $action ) {
+					$site[ $field ][ $action ] = isset( $submitted[ $action ] ) &&
+						is_scalar( $submitted[ $action ] ) && (bool) $submitted[ $action ];
+				}
+			}
+
+			foreach ( array( 'incoming_meta', 'outgoing_meta', 'incoming_roles', 'outgoing_roles' ) as $field ) {
+				$submitted = isset( $site[ $field ] ) && is_array( $site[ $field ] )
+					? $site[ $field ]
+					: array();
+				$cleaned   = array();
+
+				foreach ( $submitted as $value ) {
+
+					if ( ! is_string( $value ) ) {
+						continue;
+					}
+
+					$key = sanitize_key( $value );
+
+					if ( '' !== $key ) {
+						$cleaned[] = $key;
+					}
+				}
+
+				$site[ $field ] = array_values( array_unique( $cleaned ) );
+			}
+
+			$site['incoming_roles_merge']  = isset( $site['incoming_roles_merge'] ) &&
+				is_scalar( $site['incoming_roles_merge'] ) && (bool) $site['incoming_roles_merge'];
+			$settings['sites'][ $site_id ] = $site;
 		}
 
 		return $settings;
 	}
 
 	/**
-	 * Fill missing activity log settings with defaults.
+	 * Clean the allowed IP address text while preserving line breaks.
 	 *
 	 * @param array $settings Current settings.
-	 * @return array Settings with activity log defaults.
+	 * @return array Settings with cleaned allowed IP address text.
+	 */
+	protected function sanitize_ip_whitelist_settings( $settings ) {
+		$settings['ip_whitelist'] = isset( $settings['ip_whitelist'] ) && is_string( $settings['ip_whitelist'] )
+			? sanitize_textarea_field( $settings['ip_whitelist'] )
+			: '';
+
+		return $settings;
+	}
+
+	/**
+	 * Clean activity log settings and fill missing values with defaults.
+	 *
+	 * @param array $settings Current settings.
+	 * @return array Settings with a boolean log switch and a positive log minimum.
 	 */
 	protected function sanitize_logs_settings( $settings ) {
-
-		if ( isset( $settings['logs'] ) ) {
-
-			if ( empty( $settings['logs']['enable'] ) ) {
-				$settings['logs']['enable'] = false;
-			}
-
-			if ( empty( $settings['logs']['min_num'] ) ) {
-				$settings['logs']['min_num'] = self::DEFAULT_MIN_LOG;
-			}
-		}
-
-		if ( ! isset( $settings['logs'] ) ) {
-			$settings['logs'] = array(
-				'enable'  => false,
-				'min_num' => self::DEFAULT_MIN_LOG,
-			);
-		}
+		$logs             = isset( $settings['logs'] ) && is_array( $settings['logs'] )
+			? $settings['logs']
+			: array();
+		$logs['enable']   = isset( $logs['enable'] ) && is_scalar( $logs['enable'] ) && (bool) $logs['enable'];
+		$minimum          = isset( $logs['min_num'] ) && is_numeric( $logs['min_num'] )
+			? absint( $logs['min_num'] )
+			: 0;
+		$logs['min_num']  = $minimum > 0 ? $minimum : self::DEFAULT_MIN_LOG;
+		$settings['logs'] = $logs;
 
 		return $settings;
 	}
 
 	/**
-	 * Fill missing browser support settings with defaults.
+	 * Clean browser support settings and fill missing values with defaults.
 	 *
 	 * @param array $settings Current settings.
-	 * @return array Settings with browser support defaults.
+	 * @return array Settings with boolean browser support switches.
 	 */
 	protected function sanitize_browser_support_settings( $settings ) {
+		$browser = isset( $settings['browser_support'] ) && is_array( $settings['browser_support'] )
+			? $settings['browser_support']
+			: array();
 
-		if ( isset( $settings['browser_support'] ) ) {
-
-			if ( empty( $settings['browser_support']['force_login_logout_strict'] ) ) {
-				$settings['browser_support']['force_login_logout_strict'] = false;
-			}
-
-			if ( empty( $settings['browser_support']['force_disable_login_logout_strict'] ) ) {
-				$settings['browser_support']['force_disable_login_logout_strict'] = false;
-			}
-
-			if ( empty( $settings['browser_support']['silent_login_logout_strict'] ) ) {
-				$settings['browser_support']['silent_login_logout_strict'] = false;
-			}
+		foreach ( array( 'force_login_logout_strict', 'force_disable_login_logout_strict', 'silent_login_logout_strict' ) as $key ) {
+			$browser[ $key ] = isset( $browser[ $key ] ) && is_scalar( $browser[ $key ] ) && (bool) $browser[ $key ];
 		}
 
-		if ( ! isset( $settings['browser_support'] ) ) {
-			$settings['browser_support'] = array(
-				'force_login_logout_strict'         => false,
-				'force_disable_login_logout_strict' => false,
-				'silent_login_logout_strict'        => false,
-			);
-		}
+		$settings['browser_support'] = $browser;
 
 		return $settings;
 	}

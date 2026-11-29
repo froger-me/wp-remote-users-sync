@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WP Remote Users Sync\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-12 00:00+0800\n"
+"POT-Creation-Date: 2026-11-29 03:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: \n"
@@ -13,25 +13,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Loco https://localise.biz/\n"
+"X-Domain: wp-remote-users-sync\n"
 "X-Loco-Version: 2.3.3; wp-5.4"
 
-#: inc/templates/admin/encryption-metabox.php:63
-msgid "IMPORTANT: All connected sites belong to the same trusted group. Only connect sites you fully trust, and make sure every site in the group is equally trusted."
-msgstr ""
-
-#: inc/templates/admin/main-settings-page.php:54
-msgid "Connected sites share the same credentials and must be mutually trusted. Per-site settings control synchronization behavior, not access permissions."
-msgstr ""
-
-#: inc/templates/admin/help.php:128
-msgid "WP Remote Users Sync is designed for mutually trusted WordPress installations. All connected sites share the same encryption and signature credentials, establishing trust across the group rather than identifying individual sites independently."
-msgstr ""
-
-#: inc/templates/admin/help.php:131
-msgid "Per-site action settings control synchronization behavior, not access permissions. All connected sites must therefore be equally trusted."
-msgstr ""
-
-#: inc/templates/admin/help.php:127
+#: inc/templates/admin/help.php:139
 msgid ""
 " - All communications are encrypted using the AES-256-CBC algorithm with a "
 "randomly generated Initialisation Vector to ensure their confidentiality ; "
@@ -39,7 +24,7 @@ msgid ""
 "(the same value on all the connected websites)."
 msgstr ""
 
-#: inc/templates/admin/help.php:130
+#: inc/templates/admin/help.php:142
 msgid ""
 " - All communications are signed with a hash using the SHA256 algorithm to "
 "ensure their integrity ; it is recommended to use a strong, randomly "
@@ -47,7 +32,7 @@ msgid ""
 "."
 msgstr ""
 
-#: inc/templates/admin/help.php:133
+#: inc/templates/admin/help.php:145
 msgid ""
 " - All communications rely on an authentication token (randomly generated). "
 "Asynchronous actions (Login & Logout by default) use a single-use token "
@@ -57,13 +42,13 @@ msgid ""
 "be the same duration on all the connected websites). "
 msgstr ""
 
-#. %s is the error code
+#. %s is the error code.
 #: inc/api/admin/class-wprus-admin-test.php:191
 #, php-format
 msgid " - code: %s - "
 msgstr ""
 
-#: inc/templates/admin/help.php:44
+#: inc/templates/admin/help.php:49
 msgid ""
 " - Does not fire an action of its own per se ; this action determines "
 "whether roles should be synchronised or ignored during Create and Update "
@@ -71,20 +56,20 @@ msgid ""
 "roles."
 msgstr ""
 
-#: inc/templates/admin/help.php:30
+#: inc/templates/admin/help.php:35
 msgid ""
 " - Fired when a user is created. The expected result is a synchronised user "
 "created on all registered remote sites accepting incoming Create actions "
 "(see Password, Roles and Metadata below for caveats)."
 msgstr ""
 
-#: inc/templates/admin/help.php:37
+#: inc/templates/admin/help.php:42
 msgid ""
 " - Fired when a user is deleted. The expected result is the user being "
 "deleted on all registered remote sites accepting incoming Delete actions."
 msgstr ""
 
-#: inc/templates/admin/help.php:33
+#: inc/templates/admin/help.php:38
 msgid ""
 " - Fired when a user is updated, either by the user themselves or another "
 "user. The expected result is up to date and synchronised user information on "
@@ -92,33 +77,33 @@ msgid ""
 "Roles and Metadata below for caveats)."
 msgstr ""
 
-#: inc/templates/admin/help.php:22
+#: inc/templates/admin/help.php:27
 msgid ""
 " - Fired when a user logs in. The expected result is a user logged in on all "
 "registered remote sites accepting incoming Login actions."
 msgstr ""
 
-#: inc/templates/admin/help.php:26
+#: inc/templates/admin/help.php:31
 msgid ""
 " - Fired when a user logs out. The expected result is a user logged out on "
 "all registered remote sites accepting incoming Logout actions."
 msgstr ""
 
-#: inc/templates/admin/help.php:40
+#: inc/templates/admin/help.php:45
 msgid ""
 " - Fired when a user resets their password. The expected result is the "
 "password being reset for the user on all registered remote sites accepting "
 "incoming Password actions."
 msgstr ""
 
-#: inc/templates/admin/help.php:49
+#: inc/templates/admin/help.php:54
 msgid ""
 " - Fired when one or several user metadata are added / created / deleted, "
 "depending on specified transferred outgoing and accepted incoming metadata "
 "keys."
 msgstr ""
 
-#: inc/templates/admin/help.php:136
+#: inc/templates/admin/help.php:148
 msgid ""
 " - IP addresses are verified using the REMOTE_ADDR server environment "
 "variable, which cannot be faked (unless the servers or the network "
@@ -126,7 +111,7 @@ msgid ""
 "bigger issues to worry about)."
 msgstr ""
 
-#: inc/templates/admin/help.php:219
+#: inc/templates/admin/help.php:231
 msgid ""
 "\"administrator\" and \"custom_role1\" are not part of the accepted roles ; "
 "was the list of accepted roles left empty to accept all roles, "
@@ -134,103 +119,48 @@ msgid ""
 "accepted anyway"
 msgstr ""
 
-#: inc/templates/admin/help.php:222
+#: inc/templates/admin/help.php:234
 msgid ""
 "\"shop_manager\" is part of the accepted roles, and is a valid role on Site 2"
 msgstr ""
 
-#: inc/class-wprus-logger.php:213
+#: inc/class-wprus-logger.php:333
 msgid "(No message)"
 msgstr ""
 
-#: inc/templates/admin/help.php:162
+#: inc/templates/admin/help.php:174
 msgid ""
 "A second token renewal request to try again (blocking as well ; token "
 "renewal is tried again only once in case the first request failed, with a 5 "
 "seconds timeout by default)"
 msgstr ""
 
-#: inc/templates/admin/help.php:159
+#: inc/templates/admin/help.php:171
 msgid ""
 "A token renewal request that fails (blocking: a response is needed to save "
 "the token for later user, with a 1 second timeout by default)"
 msgstr ""
 
-#: inc/templates/admin/help.php:205
+#: inc/templates/admin/help.php:217
 msgid ""
 "A user john_doe56 with the role \"administrator\", \"shop_manager\" and "
 "\"custom_role1\" on Site 1, and \"author\" on Site 2"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:433
+#: inc/api/class-wprus-api-abstract.php:473
 msgid "Access granted"
 msgstr ""
 
-#: inc/templates/admin/encryption-metabox.php:24
+#: inc/api/class-wprus-api-identity.php:473
+msgid "Account not created"
+msgstr ""
+
+#: inc/templates/admin/encryption-metabox.php:35
 msgid "Action Encryption Key"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:763
+#: inc/api/class-wprus-api-abstract.php:811
 msgid "Action not sent because a security token could not be obtained."
-msgstr ""
-
-#: inc/templates/admin/encryption-metabox.php:38
-msgid "Action Signature Key"
-msgstr ""
-
-#: inc/templates/admin/encryption-metabox.php:12
-msgid "Action Token Validity Duration"
-msgstr ""
-
-#: inc/templates/admin/help.php:76
-msgid ""
-"Activate and check the logs on both local and remote sites when testing (WP "
-"Remote Users Sync > Activity Logs > Enable Logs) ; try to find any "
-"discrepancies and adjust the settings"
-msgstr ""
-
-#: inc/templates/admin/main-settings-page.php:18
-msgid "Activity Logs"
-msgstr ""
-
-#: inc/templates/admin/add-site-metabox.php:9
-msgid "Add"
-msgstr ""
-
-#: inc/class-wprus-settings.php:264
-msgid "Add Remote Site"
-msgstr ""
-
-#. %1$s is the url of the script ; %2$s is the action called
-#, php-format
-#: inc/api/class-wprus-api-abstract.php:1171
-msgid "Added %1$s async URL in %2$s"
-msgstr ""
-
-#: inc/class-wprus-logger.php:45
-msgid "Alert"
-msgstr ""
-
-#. Author of the plugin
-msgid "Alexandre Froger"
-msgstr ""
-
-#: inc/templates/admin/authorization-metabox.php:24
-msgid "Allow Anonymous Sync Operations"
-msgstr ""
-
-#: inc/templates/admin/help.php:165
-msgid "An action request (non-blocking: a response is not needed)"
-msgstr ""
-
-#: inc/class-wprus-settings.php:189
-msgid ""
-"An undefined error occured - please visit the permalinks settings page and "
-"try again."
-msgstr ""
-
-#: inc/class-wprus-settings.php:302
-msgid "All action settings match."
 msgstr ""
 
 #: inc/class-wprus-settings.php:303
@@ -238,28 +168,69 @@ msgstr ""
 msgid "Action settings differ between the two sites."
 msgstr ""
 
+#: inc/templates/admin/encryption-metabox.php:49
+msgid "Action Signature Key"
+msgstr ""
+
+#: inc/templates/admin/encryption-metabox.php:23
+msgid "Action Token Validity Duration"
+msgstr ""
+
+#: inc/templates/admin/help.php:82
+msgid ""
+"Activate and check the logs on both local and remote sites when testing (WP "
+"Remote Users Sync > Activity Logs > Enable Logs) ; try to find any "
+"discrepancies and adjust the settings"
+msgstr ""
+
+#: inc/templates/admin/main-settings-page.php:29
+msgid "Activity Logs"
+msgstr ""
+
+#: inc/templates/admin/add-site-metabox.php:14
+msgid "Add"
+msgstr ""
+
+#: inc/class-wprus-settings.php:396
+msgid "Add Remote Site"
+msgstr ""
+
+#. %1$s is the url of the script ; %2$s is the action called.
+#: inc/api/class-wprus-api-abstract.php:1291
+#, php-format
+msgid "Added %1$s async URL in %2$s"
+msgstr ""
+
+#: inc/class-wprus-logger.php:82
+msgid "Alert"
+msgstr ""
+
+#. Author of the plugin
+msgid "Alexandre Froger"
+msgstr ""
+
+#: inc/class-wprus-settings.php:302
+msgid "All action settings match."
+msgstr ""
+
+#: inc/templates/admin/authorization-metabox.php:40
+msgid "Allow Anonymous Sync Operations"
+msgstr ""
+
+#: inc/templates/admin/help.php:177
+msgid "An action request (non-blocking: a response is not needed)"
+msgstr ""
+
 #: inc/class-wprus-settings.php:304
-msgid "An action will not synchronize unless it is enabled as Outgoing on the sending site and Incoming on the receiving site."
+msgid ""
+"An action will not synchronize unless it is enabled as Outgoing on the "
+"sending site and Incoming on the receiving site."
 msgstr ""
 
-#: inc/class-wprus-settings.php:305
-msgid "The connection test could not be completed."
-msgstr ""
-
-#: inc/class-wprus-settings.php:306
-msgid "The remote site did not recognize the connection test request."
-msgstr ""
-
-#: inc/class-wprus-settings.php:307
-msgid "Enabled here but disabled on the remote site."
-msgstr ""
-
-#: inc/class-wprus-settings.php:308
-msgid "Disabled here but enabled on the remote site."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-test.php:72
-msgid "Invalid connection test request."
+#: inc/class-wprus-settings.php:301
+msgid ""
+"An undefined error occured - please visit the permalinks settings page and "
+"try again."
 msgstr ""
 
 #: inc/api/admin/class-wprus-admin-test.php:192
@@ -268,13 +239,13 @@ msgid ""
 "again."
 msgstr ""
 
-#: inc/class-wprus-settings.php:188
+#: inc/class-wprus-settings.php:300
 msgid ""
 "Are you sure you want to remove this site? It will only take effect after "
 "saving the settings."
 msgstr ""
 
-#: inc/templates/admin/help.php:170
+#: inc/templates/admin/help.php:182
 msgid ""
 "Asynchronous actions (Login & Logout by default) are the most costly: the "
 "operations themselves are not blocking, but their Action Tokens have to be "
@@ -282,7 +253,7 @@ msgid ""
 "for security reasons when firing actions from the browser."
 msgstr ""
 
-#: inc/templates/admin/help.php:171
+#: inc/templates/admin/help.php:183
 msgid ""
 "Asynchronous actions are also potentially more susceptible to failure in "
 "case of network issues, such as if the page load is interrupted or the "
@@ -290,15 +261,15 @@ msgid ""
 "as these actions require authentication cookie manipulations."
 msgstr ""
 
-#: inc/class-wprus-settings.php:271
+#: inc/class-wprus-settings.php:403
 msgid "Authentication & Encryption"
 msgstr ""
 
-#: inc/templates/admin/help.php:133
+#: inc/templates/admin/help.php:145
 msgid "Authentication tokens"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:11
+#: inc/templates/admin/browser-support-metabox.php:22
 msgid ""
 "Because Safari and browsers on iOS devices do not allow cross-domain cookie "
 "manipulation by default for privacy reasons, Login User Action in these "
@@ -306,7 +277,7 @@ msgid ""
 "the user in all browsers."
 msgstr ""
 
-#: inc/templates/admin/help.php:88
+#: inc/templates/admin/help.php:94
 msgid ""
 "Because these browsers prevent cross-domain third-party cookie manipulation "
 "by default, explicit redirections to log in users and destroying all the "
@@ -315,152 +286,166 @@ msgid ""
 "Google account."
 msgstr ""
 
-#: inc/templates/admin/help.php:59
+#: inc/templates/admin/help.php:64
 msgid ""
 "Before opening a new thread in the WordPress Support forum, please check the "
 "following:"
 msgstr ""
 
-#: inc/templates/admin/help.php:208
+#: inc/templates/admin/help.php:220
 msgid ""
 "Both Site 1 and Site 2 have WooCommerce enabled, therefore the role "
 "\"shop_manager\" exists on both sites, but \"custom_role1\" does not exist "
 "on Site 2."
 msgstr ""
 
-#: inc/class-wprus-settings.php:278
+#: inc/class-wprus-settings.php:410
 msgid "Browser Support"
 msgstr ""
 
-#: inc/templates/admin/help.php:261
+#: inc/templates/admin/help.php:273
 msgid "Can it be tested on localhost first?"
 msgstr ""
 
-#. %d is the current number of log entries
-#: inc/class-wprus-logger.php:160 inc/templates/admin/logs-metabox.php:27
+#. %d is the current number of log entries.
+#: inc/class-wprus-logger.php:241 inc/templates/admin/logs-metabox.php:48
 msgid "Clear All (%d entries)"
 msgstr ""
 
-#: inc/templates/admin/help.php:245
+#: inc/templates/admin/help.php:80
+msgid ""
+"Click Test for each saved site. The result reports every Action setting "
+"difference or a connection error."
+msgstr ""
+
+#: inc/templates/admin/help.php:257
 msgid ""
 "Communications are encrypted, signed, token-validated and IP-validated to "
 "make the process as secure as possible."
 msgstr ""
 
-#: inc/templates/admin/help.php:195
+#: inc/templates/admin/main-settings-page.php:54
+msgid ""
+"Connected sites share the same credentials and must be mutually trusted. Per-"
+"site settings control synchronization behavior, not access permissions."
+msgstr ""
+
+#: inc/templates/admin/help.php:207
 msgid "Consider the following scenario:"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:200
+#: inc/api/class-wprus-api-abstract.php:218
 msgid "Could not decrypt data: invalid bundle."
 msgstr ""
 
-#. %1$s is the username; %2$s is the action; %3$s is the remote site URL
+#. %1$s is the username; %2$s is the action; %3$s is the remote site URL.
+#: inc/api/class-wprus-api-abstract.php:799
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:751
 msgid ""
 "Could not obtain a token for username \"%1$s\"; action \"%2$s\" was not sent "
 "to %3$s."
 msgstr ""
 
-#: inc/class-wprus-settings.php:89
-#: inc/templates/admin/help.php:30
-#: inc/api/admin/class-wprus-admin-test.php:82
+#: inc/class-wprus-settings.php:181 inc/api/admin/class-wprus-admin-test.php:82
+#: inc/templates/admin/help.php:35
 msgid "Create"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-create.php:127
+#. %s is the username.
+#: inc/api/class-wprus-api-create.php:165
 #, php-format
 msgid "Create action - firing action for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-create.php:67
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-create.php:89
 #, php-format
 msgid "Create action - successfully created user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %1$s is the error ; %2$s is the username ; %3$s is the caller
-#: inc/api/class-wprus-api-create.php:52
+#. %1$s is the error; %2$s is the username; %3$s is the caller.
+#: inc/api/class-wprus-api-create.php:74
 #, php-format
 msgid "Create action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-create.php:87
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-create.php:115
 #, php-format
 msgid "Create action failed - incoming create action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-update.php:32 inc/api/class-wprus-api-create.php:23
+#: inc/api/class-wprus-api-update.php:53 inc/api/class-wprus-api-create.php:40
 msgid "Create action failed - received invalid data."
 msgstr ""
 
-#: inc/class-wprus-settings.php:91
-#: inc/templates/admin/help.php:37
-#: inc/api/admin/class-wprus-admin-test.php:84
+#: inc/class-wprus-settings.php:183 inc/api/admin/class-wprus-admin-test.php:84
+#: inc/templates/admin/help.php:42
 msgid "Delete"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-delete.php:116
+#. %s is the username.
+#: inc/api/class-wprus-api-delete.php:156
 #, php-format
 msgid "Delete action - firing action for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller, %3$s is the reassign username
-#: inc/api/class-wprus-api-delete.php:73
+#. %1$s is the username, %2$s is the caller, %3$s is the reassign username.
+#: inc/api/class-wprus-api-delete.php:103
 #, php-format
 msgid ""
 "Delete action - successfully deleted user \"%1$s\" from %2$s and reassigned "
 "content to %3$s."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller, %3$s is the reassign username
-#: inc/api/class-wprus-api-delete.php:61
+#. %1$s is the username, %2$s is the caller, %3$s is the reassign username.
+#: inc/api/class-wprus-api-delete.php:91
 #, php-format
 msgid ""
 "Delete action - successfully deleted user \"%1$s\" from %2$s but failed to "
 "reassign content to %3$s."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-delete.php:85
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-delete.php:115
 #, php-format
 msgid "Delete action - successfully deleted user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-delete.php:97
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-delete.php:128
 #, php-format
 msgid "Delete action failed - incoming delete action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-delete.php:22
+#: inc/api/class-wprus-api-delete.php:39
 msgid "Delete action failed - received invalid data."
 msgstr ""
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-delete.php:50
+#. %1$s is the username ; %2$s is the caller.
+#: inc/api/class-wprus-api-delete.php:72
 #, php-format
 msgid "Delete action failed - user \"%1$s\" from %2$s was not found locally."
 msgstr ""
 
-#: inc/templates/admin/help.php:143
+#: inc/templates/admin/help.php:155
 msgid ""
 "Despite these strong security measures, administrators use this plugin at "
 "their own risk ; the author will not be held liable for any damages "
 "resulting from the use of WP Remote Users Sync."
 msgstr ""
 
-#: inc/templates/admin/authorization-metabox.php:28
+#: inc/templates/admin/authorization-metabox.php:44
 msgid ""
 "Disable checking the origin of the actions received by the current site "
 "before synchronising."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:49
+#: inc/class-wprus-settings.php:308
+msgid "Disabled here but enabled on the remote site."
+msgstr ""
+
+#: inc/templates/admin/browser-support-metabox.php:60
 msgid ""
 "Displaying a message makes the redirection take a longer time, but it "
 "provides information to the end user for a better user experience. "
@@ -468,16 +453,20 @@ msgid ""
 "during login."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:74
+#: inc/templates/admin/export-metabox.php:90
 msgid "Download "
 msgstr ""
 
-#: inc/class-wprus-settings.php:120
+#: inc/class-wprus-settings.php:222
 msgid "Edit configuration"
 msgstr ""
 
-#: inc/templates/admin/logs-metabox.php:12
+#: inc/templates/admin/logs-metabox.php:33
 msgid "Enable Logs"
+msgstr ""
+
+#: inc/class-wprus-settings.php:307
+msgid "Enabled here but disabled on the remote site."
 msgstr ""
 
 #: inc/api/admin/class-wprus-admin-test.php:168
@@ -485,149 +474,127 @@ msgstr ""
 msgid "Error contacting the remote site: "
 msgstr ""
 
-#: inc/class-wprus-settings.php:191
+#: inc/class-wprus-settings.php:311
 msgid ""
 "Error: invalid file name. Please use a file exported with WP Remote Users "
 "Sync."
 msgstr ""
 
-#: inc/class-wprus-settings.php:192
+#: inc/class-wprus-settings.php:312
 msgid ""
 "Error: invalid file. Please use a non-empty file exported with WP Remote "
 "Users Sync."
 msgstr ""
 
-#: inc/class-wprus-settings.php:193
+#: inc/class-wprus-settings.php:313
 msgid ""
 "Error: the server hung up unexpectedly. Please try to import users in "
 "smaller batches."
 msgstr ""
 
-#: inc/class-wprus-logger.php:150
-#: inc/api/admin/class-wprus-api-admin.php:152
-#: inc/api/admin/class-wprus-api-admin.php:158
+#: inc/class-wprus-logger.php:220 inc/class-wprus-logger.php:231
+#: inc/class-wprus-logger.php:258 inc/class-wprus-logger.php:269
+#: inc/api/admin/class-wprus-api-admin.php:153
+#: inc/api/admin/class-wprus-api-admin.php:159
 msgid "Error: unauthorized access - please reload the page and try again."
 msgstr ""
 
-#: inc/templates/admin/help.php:67
+#: inc/templates/admin/help.php:72
 msgid "exactly"
 msgstr ""
 
-#: inc/templates/admin/help.php:113
+#: inc/templates/admin/help.php:119
 msgid ""
 "Existing users remain untouched, until an enabled incoming action is "
 "received from a remote site."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:68
+#: inc/templates/admin/export-metabox.php:84
 msgid "Export "
 msgstr ""
 
-#: inc/templates/admin/help.php:278
-msgid "Export all users"
-msgstr ""
-
-#: inc/templates/admin/help.php:290
-msgid ""
-"Export batches of users - for example, to export 500 users at a time, Max # "
-"is set to 500 and Offset to 0, 500, 1,000, 1,500, 2,000... and the export "
-"operation is repeated until there are no more users to export."
-msgstr ""
-
-#: inc/class-wprus-settings.php:309
+#: inc/class-wprus-settings.php:441
 msgid "Export Users"
 msgstr ""
 
-#: inc/templates/admin/help.php:287
-msgid "Export users with or without specified metadata"
-msgstr ""
-
-#: inc/templates/admin/help.php:284
-msgid "Export users with or without their roles"
-msgstr ""
-
-#: inc/templates/admin/help.php:281
-msgid "Export users with specified roles"
-msgstr ""
-
-#: inc/templates/admin/export-metabox.php:54
+#: inc/templates/admin/export-metabox.php:70
 msgid "Export users with their roles"
 msgstr ""
 
-#: inc/templates/admin/help.php:298
-msgid ""
-"Exported files are not directly accessible by URL: only administrators can "
-"access them."
-msgstr ""
-
-#: inc/templates/admin/encryption-metabox.php:16
+#: inc/templates/admin/encryption-metabox.php:27
 msgid ""
 "Expressed in seconds, the duration after which generated action tokens "
 "expire and need to be renewed."
 msgstr ""
 
-#: inc/templates/admin/help.php:234
+#: inc/templates/admin/help.php:246
 msgid ""
 "Extra user information can be synchronised too out of the box as long as "
 "they are stored in the user metadata."
 msgstr ""
 
-#: inc/class-wprus.php:35
+#: inc/class-wprus.php:74
 msgid "Failed to create the necessary database table(s)."
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:287
+#: inc/api/class-wprus-api-abstract.php:306
 msgid "Failed to create token - invalid payload"
 msgstr ""
 
-#. %s is the url of the caller
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:954
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:906
 msgid "Failed to renew token for %s"
 msgstr ""
 
-#. %s is the url of the caller
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:939
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:891
 msgid "Failed to renew token for %s - retrying..."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:45
+#: inc/templates/admin/export-metabox.php:61
 msgid "Filter users by role (leave empty to export all users):"
 msgstr ""
 
-#: inc/templates/admin/help.php:137
+#: inc/templates/admin/help.php:149
 msgid ""
 "For all synchronous actions, because they are fired server-side, IP "
 "verification can be enabled using the IP Whitelist setting with IP addresses "
 "to be compared against the remote IP address."
 msgstr ""
 
-#: inc/templates/admin/help.php:235
+#: inc/templates/admin/help.php:247
 msgid ""
 "For example, it means all the address and profile information in WooCommerce "
 "can be synchronised, but not the orders status or subscription status."
 msgstr ""
 
-#: inc/templates/admin/help.php:115
+#: inc/templates/admin/help.php:121 inc/templates/admin/help.php:285
 msgid ""
-"For existing user databases in need of immediate synchronisation, WP Remote "
-"Users Sync provides its own user import/export tool."
+"For existing user databases in need of immediate synchronisation, "
+"administrators should use a third-party user import and export tool to "
+"transfer users between sites."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:29
+#: inc/templates/admin/browser-support-metabox.php:40
 msgid "Force Disable Login Redirects & Logout Everywhere"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:16
+#: inc/templates/admin/browser-support-metabox.php:27
 msgid "Force Login Redirects & Logout Everywhere"
 msgstr ""
 
-#: inc/templates/admin/main-settings-page.php:24
+#: inc/templates/admin/site-metabox.php:109
+#: inc/templates/admin/site-metabox-template.php:98
+msgid "Get remote Outgoing metadata keys"
+msgstr ""
+
+#: inc/templates/admin/main-settings-page.php:35
 msgid "Help"
 msgstr ""
 
-#: inc/templates/admin/help.php:316
+#: inc/templates/admin/help.php:302
 msgid ""
 "Help is provided for general enquiries and bug fixes only: feature requests, "
 "extra integration or conflict resolution with third-party themes or plugins, "
@@ -635,19 +602,19 @@ msgid ""
 "fee (transfer method and amount at the discretion of the plugin author)."
 msgstr ""
 
-#: inc/templates/admin/help.php:130
+#: inc/templates/admin/help.php:142
 msgid "HMAC signature"
 msgstr ""
 
-#: inc/templates/admin/help.php:188
+#: inc/templates/admin/help.php:200
 msgid "How are user roles handled when a user is synchronised?"
 msgstr ""
 
-#: inc/templates/admin/help.php:11
+#: inc/templates/admin/help.php:16
 msgid "How does it work?"
 msgstr ""
 
-#: inc/templates/admin/help.php:270
+#: inc/templates/admin/help.php:282
 msgid "How to export users from this site and import them into a remote site?"
 msgstr ""
 
@@ -659,15 +626,15 @@ msgstr ""
 msgid "https://github.com/froger-me/wp-remote-users-sync"
 msgstr ""
 
-#: inc/templates/admin/encryption-metabox.php:42
+#: inc/templates/admin/encryption-metabox.php:53
 msgid "Ideally a random string, used to authenticate remote operations data."
 msgstr ""
 
-#: inc/templates/admin/encryption-metabox.php:28
+#: inc/templates/admin/encryption-metabox.php:39
 msgid "Ideally a random string, used to encrypt remote operations data."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:35
+#: inc/templates/admin/browser-support-metabox.php:46
 msgid ""
 "If checked and if the connected remote sites are on different top level "
 "domains, Login and Logout User Action in Safari and browsers on iOS devices "
@@ -675,252 +642,277 @@ msgid ""
 "in their browser settings."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:21
+#: inc/templates/admin/browser-support-metabox.php:32
 msgid ""
 "If checked, all browsers will behave like Safari and browsers on iOS devices."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:48
+#: inc/templates/admin/browser-support-metabox.php:59
 msgid ""
 "If checked, strict redirects will be done silently without message displayed "
 "to the end user."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:39
+#: inc/templates/admin/export-metabox.php:55
 msgid ""
 "If not empty, only the users corresponding to the specified usernames will "
 "be included at export."
 msgstr ""
 
-#: inc/templates/admin/help.php:256
+#: inc/templates/admin/help.php:268
 msgid ""
 "If other actions for this user are fired before that (Login, Logout, Delete, "
 "Password, Metadata), nothing will happen, and an action failure log entry "
 "will be recorded if the \"Enable Logs\" box is checked."
 msgstr ""
 
-#: inc/templates/admin/help.php:255
+#: inc/templates/admin/help.php:267
 msgid ""
 "If the incoming Create action is enabled along with the incoming Update "
 "action, the user will be synchronised on the remote website upon user update."
 msgstr ""
 
-#: inc/templates/admin/help.php:46
+#: inc/templates/admin/help.php:51
 msgid ""
 "If the incoming roles do not exist on or are not accepted by the remote site,"
 " they are ignored."
 msgstr ""
 
-#: inc/templates/admin/help.php:34
+#: inc/templates/admin/help.php:39
 msgid ""
 "If the user does not exist on the remote site and the incoming Create action "
 "is enabled, a synchronised user is created instead."
 msgstr ""
 
-#: inc/templates/admin/import-metabox.php:15
+#: inc/api/class-wprus-api-meta.php:515
+msgid "Ignored an invalid metadata exclusion expression."
+msgstr ""
+
+#: inc/templates/admin/import-metabox.php:20
 msgid "Import"
 msgstr ""
 
-#: inc/class-wprus-settings.php:319
+#: inc/class-wprus-settings.php:451
 msgid "Import Users"
 msgstr ""
 
-#: inc/templates/admin/help.php:293
-msgid "Import users into the remote site using the file(s) previously exported"
+#: inc/templates/admin/encryption-metabox.php:63
+msgid ""
+"IMPORTANT: All connected sites belong to the same trusted group. Only "
+"connect sites you fully trust, and make sure every site in the group is "
+"equally trusted."
 msgstr ""
 
-#: inc/templates/admin/encryption-metabox.php:32
-#: inc/templates/admin/encryption-metabox.php:46
+#: inc/templates/admin/encryption-metabox.php:43
+#: inc/templates/admin/encryption-metabox.php:57
 msgid "IMPORTANT: For security reasons, keep this value ABSOLUTELY SECRET."
 msgstr ""
 
-#: inc/templates/admin/help.php:85
+#: inc/templates/admin/help.php:91
 msgid ""
 "In Safari and iOS browsers, why do I see a \"Processing...\" message on "
 "Login, and why are users logged out everywhere on Logout?"
 msgstr ""
 
-#: inc/templates/admin/help.php:155
+#: inc/templates/admin/site-metabox.php:68
+#: inc/templates/admin/site-metabox-template.php:58
+msgid ""
+"In the \"Incoming Actions\" section of the settings on the remote site, use "
+"the \"Get remote Outgoing metadata keys\" button if the keys selected above "
+"are not provided for selection in the \"List of metadata to accept\"."
+msgstr ""
+
+#: inc/templates/admin/help.php:167
 msgid ""
 "In the worst case scenario, three requests are made to EACH remote site when "
 "doing synchronisation:"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:57
-#: inc/templates/admin/site-metabox-template.php:57
+#: inc/templates/admin/site-metabox.php:82
+#: inc/templates/admin/site-metabox-template.php:72
 msgid "Incoming Actions"
 msgstr ""
 
-#: inc/class-wprus-logger.php:42
+#: inc/class-wprus-logger.php:79
 msgid "Info"
 msgstr ""
 
-#: inc/templates/admin/help.php:136
+#: inc/api/admin/class-wprus-api-admin.php:79
+msgid "Invalid administrative request."
+msgstr ""
+
+#: inc/api/admin/class-wprus-admin-test.php:72
+msgid "Invalid connection test request."
+msgstr ""
+
+#: inc/api/admin/class-wprus-admin-meta.php:66
+msgid "Invalid outgoing metadata request."
+msgstr ""
+
+#: inc/templates/admin/help.php:148
 msgid "IP verification"
 msgstr ""
 
-#: inc/class-wprus-settings.php:285
+#: inc/class-wprus-settings.php:417
 msgid "IP Whitelist"
 msgstr ""
 
-#: inc/templates/admin/help.php:142
+#: inc/templates/admin/help.php:154
 msgid "It is HIGHLY recommended to only connect https-enabled websites."
 msgstr ""
 
-#: inc/templates/admin/help.php:141
+#: inc/templates/admin/help.php:153
 msgid "It is HIGHLY recommended to use the IP Whitelist setting."
 msgstr ""
 
-#: inc/templates/admin/help.php:56
+#: inc/templates/admin/help.php:61
 msgid "It's not working!"
 msgstr ""
 
-#: inc/templates/admin/help.php:225
+#: inc/templates/admin/help.php:237
 msgid ""
 "john_doe56's new synchronised roles on Site 2 are \"author\" and "
 "\"shop_manager\""
 msgstr ""
 
-#: inc/templates/admin/ip-whitelist-metabox.php:13
+#: inc/templates/admin/ip-whitelist-metabox.php:24
 msgid "Leave blank to accept any IP address (not recommended)."
 msgstr ""
 
-#: inc/templates/admin/ip-whitelist-metabox.php:11
+#: inc/templates/admin/ip-whitelist-metabox.php:22
 msgid ""
 "List of IP addresses and/or CIDRs of remote sites to authorise (one IP "
 "address or CIDR per line)."
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:113
-#: inc/templates/admin/site-metabox-template.php:103
+#: inc/templates/admin/site-metabox.php:100
+#: inc/templates/admin/site-metabox-template.php:90
 msgid "List of metadata to accept (leave empty to accept none):"
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:58
+#: inc/templates/admin/export-metabox.php:74
 msgid "List of metadata to export (leave empty to export none):"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:36
-#: inc/templates/admin/site-metabox-template.php:36
+#: inc/templates/admin/site-metabox.php:60
+#: inc/templates/admin/site-metabox-template.php:50
 msgid "List of metadata to transfer (leave empty to transfer none):"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:93
-#: inc/templates/admin/site-metabox-template.php:92
+#: inc/templates/admin/site-metabox.php:112
+#: inc/templates/admin/site-metabox-template.php:100
 msgid "List of roles to accept (leave empty to accept all):"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:46
-#: inc/templates/admin/site-metabox-template.php:46
+#: inc/templates/admin/site-metabox.php:71
+#: inc/templates/admin/site-metabox-template.php:61
 msgid "List of roles to transfer (leave empty to transfer none):"
 msgstr ""
 
-#: inc/templates/admin/help.php:18
+#: inc/templates/admin/help.php:23
 msgid "List of supported actions by default:"
 msgstr ""
 
-#: inc/class-wprus-settings.php:87
-#: inc/templates/admin/help.php:22
-#: inc/api/admin/class-wprus-admin-test.php:80
+#: inc/class-wprus-settings.php:179 inc/api/admin/class-wprus-admin-test.php:80
+#: inc/templates/admin/help.php:27
 msgid "Login"
 msgstr ""
 
-#: inc/templates/admin/help.php:96
+#: inc/templates/admin/help.php:102
 msgid "Login & Logout are not working"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-login.php:140
+#. %s is the username.
+#: inc/api/class-wprus-api-login.php:199
 #, php-format
 msgid "Login action - enqueueing asynchronous actions for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-login.php:95
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-login.php:141
 #, php-format
 msgid "Login action - successfully logged in user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-login.php:106
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-login.php:153
 #, php-format
 msgid "Login action aborted - user \"%1$s\" from %2$s does not exist locally."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-login.php:118
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-login.php:166
 #, php-format
 msgid "Login action failed - incoming login action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-login.php:70
+#: inc/api/class-wprus-api-login.php:116
 msgid "Login action failed - received invalid data."
 msgstr ""
 
-#: inc/templates/admin/help.php:99
+#: inc/templates/admin/help.php:105
 msgid ""
 "Login and Logout User Actions need to output some code in the browser to "
 "have an effect on the remote website because of the cookies used for "
 "authentication."
 msgstr ""
 
-#: inc/class-wprus-settings.php:88
-#: inc/templates/admin/help.php:26
-#: inc/api/admin/class-wprus-admin-test.php:81
+#: inc/class-wprus-settings.php:180 inc/api/admin/class-wprus-admin-test.php:81
+#: inc/templates/admin/help.php:31
 msgid "Logout"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-logout.php:162
+#. %s is the username.
+#: inc/api/class-wprus-api-logout.php:195
 #, php-format
 msgid "Logout action - enqueueing asynchronous actions for username \"%s\""
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-logout.php:167
+#. %s is the username.
+#: inc/api/class-wprus-api-logout.php:200
 #, php-format
 msgid "Logout action - immediately firing actions for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:100
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:121
 #, php-format
 msgid "Logout action - successfully logged out user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:111
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:133
 #, php-format
 msgid "Logout action aborted - user \"%1$s\" from %2$s does not exist locally."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:122
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:145
 #, php-format
 msgid "Logout action aborted - user \"%1$s\" from %2$s was not logged in."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-logout.php:134
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-logout.php:158
 #, php-format
 msgid "Logout action failed - incoming logout action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-logout.php:31
+#: inc/api/class-wprus-api-logout.php:52
 msgid "Logout action failed - received invalid data."
 msgstr ""
 
-#: inc/api/class-wprus-api-logout.php:64
+#: inc/api/class-wprus-api-logout.php:85
 msgid "Logout action failed - the user is already logged out."
 msgstr ""
 
-#: inc/api/class-wprus-api-logout.php:228
+#: inc/api/class-wprus-api-logout.php:263
 msgid ""
 "Logout action failed - user not found, WPRUS connected sites were not "
 "notified for logout action."
 msgstr ""
 
-#: inc/class-wprus-settings.php:292
+#: inc/class-wprus-settings.php:424
 msgid "Logs"
 msgstr ""
 
@@ -930,72 +922,71 @@ msgid ""
 "extracted."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:12
+#: inc/templates/admin/export-metabox.php:28
 msgid "Max. #"
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:16
+#: inc/templates/admin/export-metabox.php:32
 msgid "Maximum number of users to export. Leave at 0 to export all users."
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:102
-#: inc/templates/admin/site-metabox-template.php:101
+#: inc/templates/admin/site-metabox.php:121
+#: inc/templates/admin/site-metabox-template.php:109
 msgid "Merge with existing roles"
 msgstr ""
 
-#: inc/class-wprus-settings.php:94
-#: inc/templates/admin/help.php:49
-#: inc/api/admin/class-wprus-admin-test.php:87
+#: inc/class-wprus-settings.php:186 inc/api/admin/class-wprus-admin-test.php:87
+#: inc/templates/admin/help.php:54
 msgid "Metadata"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:205
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:311
 #, php-format
 msgid "Metadata action - added metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:219
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:325
 #, php-format
 msgid "Metadata action - deleted metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:238
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:352
 #, php-format
 msgid ""
 "Metadata action - failed to add metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:252
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:366
 #, php-format
 msgid ""
 "Metadata action - failed to delete metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:245
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:359
 #, php-format
 msgid ""
 "Metadata action - failed to update metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %s is the usernames
-#: inc/api/class-wprus-api-meta.php:305
+#. %s is the usernames.
+#: inc/api/class-wprus-api-meta.php:446
 #, php-format
 msgid "Metadata action - firing action for username(s) %s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:212
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:318
 #, php-format
 msgid "Metadata action - updated metadata %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:270
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:392
 #, php-format
 msgid ""
 "Metadata action aborted - metadata %1$s for user \"%2$s\" from %3$s not "
@@ -1003,61 +994,59 @@ msgid ""
 msgstr ""
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the sending site.
-#: inc/api/class-wprus-api-meta.php
+#: inc/api/class-wprus-api-meta.php:258
 #, php-format
 msgid "Metadata action blocked protected key %1$s for user \"%2$s\" from %3$s"
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-meta.php:288
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-meta.php:411
 #, php-format
 msgid "Metadata action failed - incoming metadata action not enabled for %s"
 msgstr ""
 
-#: inc/templates/admin/main-settings-page.php:21
+#: inc/templates/admin/main-settings-page.php:32
 msgid "Miscellaneous"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:608
-msgid ""
-"Mismatch Encryption settings - please make sure the action keys are "
-"correctly configured on both sites."
-msgstr ""
-
-#: inc/class-wprus-settings.php:105
+#: inc/class-wprus-settings.php:202
 msgid "Missing Authentication Key"
 msgstr ""
 
-#: inc/class-wprus-settings.php:104
+#: inc/class-wprus-settings.php:201
 msgid "Missing Encryption Key"
 msgstr ""
 
-#. %1$s is the WordPress support forum URL, %2$s is the Github URL
-#: inc/templates/admin/help.php:310
+#. %1$s is the WordPress support forum URL, %2$s is the GitHub URL.
+#: inc/templates/admin/help.php:296
 #, php-format
 msgid ""
 "More help can be found on %1$s for general inquiries and on %2$s for "
 "advanced troubleshooting."
 msgstr ""
 
-#: inc/templates/admin/help.php:123
+#: inc/templates/admin/help.php:135
 msgid ""
 "Multiple layers of security are in place to protect the privacy, integrity "
 "and authenticity of communications between connected sites:"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:23
+#: inc/class-wprus-settings.php:309
+msgid "No eligible outgoing metadata keys were returned."
+msgstr ""
+
+#: inc/templates/admin/browser-support-metabox.php:34
 msgid ""
 "Note: the Login User Action takes a significantly longer time to process "
 "when using explicit redirections, particularly if many remote sites are "
 "connected."
 msgstr ""
 
-#: inc/templates/admin/logs-metabox.php:20
+#: inc/templates/admin/logs-metabox.php:41
 msgid "Number of Log Entries"
 msgstr ""
 
-#: inc/templates/admin/logs-metabox.php:32
+#: inc/templates/admin/logs-metabox.php:53
 msgid ""
 "Number of log entries to display, and the minimum number of rows to keep in "
 "the database during cleanup. Logs are cleaned up automatically every hour. "
@@ -1065,11 +1054,11 @@ msgid ""
 "of rows in the database, and clicking it deletes all of them."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:24
+#: inc/templates/admin/export-metabox.php:40
 msgid "Offset"
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:28
+#: inc/templates/admin/export-metabox.php:44
 msgid ""
 "Offset results - users are ordered by username by default ; this option is "
 "useful when exporting users in batches."
@@ -1087,80 +1076,82 @@ msgid ""
 "permalinks are up to date by visiting the permalinks settings page."
 msgstr ""
 
-#: inc/templates/admin/help.php:297
-msgid ""
-"Once downloaded, the files are automatically deleted. In case some files "
-"were not downloaded and remained on the server, the containing directory is "
-"also cleaned daily."
-msgstr ""
-
-#: inc/templates/admin/help.php:80
+#: inc/templates/admin/help.php:86
 msgid ""
 "Only then should you open a support thread, with as much information as "
 "possible, including logs (with critical information obfuscated if necessary)."
 msgstr ""
 
-#: inc/templates/admin/help.php:127
+#: inc/templates/admin/help.php:139
 msgid "OpenSSL encryption"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:11
-#: inc/templates/admin/site-metabox-template.php:11
+#: inc/templates/admin/site-metabox.php:42
+#: inc/templates/admin/site-metabox-template.php:32
 msgid "Outgoing Actions"
 msgstr ""
 
-#: inc/templates/admin/help.php:172
+#: inc/templates/admin/help.php:184
 msgid "Overall, performances should be marginally impacted."
 msgstr ""
 
-#: inc/class-wprus-settings.php:92
-#: inc/templates/admin/help.php:40
-#: inc/api/admin/class-wprus-admin-test.php:85
+#: inc/class-wprus-settings.php:184 inc/api/admin/class-wprus-admin-test.php:85
+#: inc/templates/admin/help.php:45
 msgid "Password"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-password.php:162
+#. %s is the username.
+#: inc/api/class-wprus-api-password.php:222
 #, php-format
 msgid "Password action - firing action reset for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-password.php:108
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:154
 #, php-format
 msgid ""
 "Password action - password successfully reset for user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-password.php:119
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:166
 #, php-format
 msgid ""
 "Password action aborted - cannot reset, user \"%1$s\" from %2$s does not "
 "exist locally."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-password.php:131
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-password.php:179
 #, php-format
 msgid "Password action failed - incoming password action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-password.php:87
+#: inc/api/class-wprus-api-password.php:133
 msgid "Password action failed - received invalid data."
 msgstr ""
 
-#: inc/templates/admin/help.php:244
+#: inc/templates/admin/help.php:256
 msgid ""
 "Passwords are automatically synchronised as long as the Password action is "
 "enabled (outgoing and incoming respectively)."
 msgstr ""
 
-#: inc/templates/admin/help.php:246
+#: inc/templates/admin/help.php:258
 msgid "Passwords are NEVER communicated or stored in plain text."
 msgstr ""
 
-#: inc/templates/admin/help.php:169
+#: inc/api/admin/class-wprus-admin-test.php:169
+msgid "Payload error - "
+msgstr ""
+
+#: inc/templates/admin/help.php:132
+msgid ""
+"Per-site action settings control synchronization behavior, not access "
+"permissions. All connected sites must therefore be equally trusted."
+msgstr ""
+
+#: inc/templates/admin/help.php:181
 msgid ""
 "Performance degradations are mitigated by the fact that Action Tokens "
 "(blocking request) are saved for a period of time for synchronous actions, "
@@ -1168,7 +1159,7 @@ msgid ""
 "performed on users (not on every page load)."
 msgstr ""
 
-#: inc/templates/admin/help.php:105
+#: inc/templates/admin/help.php:111
 msgid ""
 "Please also note that unless \"Force Login Redirects & Logout Everywhere\" "
 "is active, or if \"Force Disable Login Redirects & Logout Everywhere\" "
@@ -1178,182 +1169,189 @@ msgid ""
 "connected websites are on different domains."
 msgstr ""
 
-#: inc/templates/admin/help.php:91
+#: inc/templates/admin/help.php:97
 msgid ""
 "Please note that the Login User Action takes a significantly longer time to "
 "process when using explicit redirections, particularly if many remote sites "
 "are connected."
 msgstr ""
 
-#: inc/templates/redirect-processing.php:88
+#: inc/templates/redirect-processing.php:95
 msgid "Processing..."
 msgstr ""
 
-#: inc/templates/admin/authorization-metabox.php:12
+#: inc/templates/admin/authorization-metabox.php:28
 msgid "Proxy IP Address"
 msgstr ""
 
-#: inc/templates/admin/help.php:77
+#: inc/templates/admin/help.php:83
 msgid ""
 "Read the Resolved threads of the support forum - your issue might have "
 "already been addressed there"
 msgstr ""
 
-#. %1$s is the url of the endpoint ; %2$s is the action called
+#. %1$s is the url of the endpoint ; %2$s is the action called.
+#: inc/api/class-wprus-api-abstract.php:1243
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:1123
 msgid "Ready to redirect to %1$s async URL in %2$s"
 msgstr ""
 
-#: inc/templates/admin/logs-metabox.php:41
+#: inc/templates/admin/logs-metabox.php:62
 msgid "Refresh"
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:18
+#: inc/templates/admin/export-metabox.php:34
 msgid ""
 "Remark: on sites with a large number of users, it is recommended to export "
 "users in multiple batches with the help of the \"Offset\" option below."
 msgstr ""
 
-#: inc/templates/admin/main-settings-page.php:12
+#: inc/templates/admin/main-settings-page.php:23
 msgid "Remote Sites"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:108
-#: inc/templates/admin/site-metabox-template.php:106
+#: inc/templates/admin/site-metabox.php:132
+#: inc/templates/admin/site-metabox-template.php:119
 msgid "Remove site configuration"
 msgstr ""
 
-#. %s is the url of the caller
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:911
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:863
 msgid "Renewing token for %s"
 msgstr ""
 
-#: inc/templates/admin/import-metabox.php:17
+#: inc/templates/admin/import-metabox.php:22
 msgid "Requires a file previously exported with WP Remote Users Sync"
 msgstr ""
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-role.php:48 inc/api/class-wprus-api-role.php:78
+#. %1$s is the meta_key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-role.php:93 inc/api/class-wprus-api-role.php:127
 #, php-format
 msgid ""
 "Role action aborted - role %1$s for user \"%2$s\" from %3$s not accepted"
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-role.php:96
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-role.php:167
 #, php-format
 msgid "Role action failed - incoming role action not enabled for %s"
 msgstr ""
 
-#: inc/class-wprus-settings.php:93
-#: inc/templates/admin/help.php:44
-#: inc/api/admin/class-wprus-admin-test.php:86
+#: inc/class-wprus-settings.php:185 inc/api/admin/class-wprus-admin-test.php:86
+#: inc/templates/admin/help.php:49
 msgid "Roles"
 msgstr ""
 
-#: inc/templates/admin/help.php:191
+#: inc/templates/admin/help.php:203
 msgid ""
 "Roles can be synchronised when the Create and Update actions are fired, with "
 "the Role action enabled, and matching transferred and accepted role settings."
 msgstr ""
 
-#: inc/templates/admin/submit-settings-metabox.php:12
+#: inc/templates/admin/submit-settings-metabox.php:17
 msgid "Save"
 msgstr ""
 
-#: inc/class-wprus-settings.php:257
+#: inc/class-wprus-settings.php:389
 msgid "Save Settings"
 msgstr ""
 
-#: inc/templates/admin/main-settings-page.php:15
+#: inc/templates/admin/main-settings-page.php:26
 msgid "Security"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:50
+#: inc/class-wprus-settings.php:134
+msgid "Settings"
+msgstr ""
+
+#: inc/templates/admin/browser-support-metabox.php:61
 msgid ""
 "Silent redirection is faster, but if many Remote Sites need to be contacted "
 "at login, the end user does not get any information as to why the current "
 "operation is taking time."
 msgstr ""
 
-#: inc/templates/admin/help.php:199
+#: inc/templates/admin/help.php:211
 msgid ""
 "Site 1 with outgoing Create, Update and Role actions enabled, with roles "
 "\"administrator\", \"shop_manager\" and \"custom_role1\" in the \"List of "
 "roles to transfer\" field"
 msgstr ""
 
-#: inc/templates/admin/help.php:216
+#: inc/templates/admin/help.php:228
 msgid ""
 "Site 2 receives  \"administrator\", \"shop_manager\" and \"custom_role1\" "
 "along with john_doe56's data"
 msgstr ""
 
-#: inc/templates/admin/help.php:202
+#: inc/templates/admin/help.php:214
 msgid ""
 "Site 2 with incoming Create, Update and Role actions enabled, with role "
 "\"shop_manager\" in the \"List of roles to accept\" field, and the \"Merge "
 "with existing roles\" box checked"
 msgstr ""
 
-#: inc/class-wprus-settings.php:470
+#: inc/class-wprus-settings.php:665
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
-#: inc/templates/admin/export-metabox.php:34
+#: inc/templates/admin/export-metabox.php:50
 msgid "Specified Users Only"
 msgstr ""
 
-#: inc/templates/admin/main-settings-page.php:43
+#: inc/templates/admin/main-settings-page.php:57
 msgid "Start with adding a Remote Site"
 msgstr ""
 
-#: inc/class-wprus-logger.php:43
+#: inc/class-wprus-logger.php:80
 msgid "Success"
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:13
-#: inc/templates/admin/site-metabox-template.php:13
+#: inc/templates/admin/site-metabox.php:44
+#: inc/templates/admin/site-metabox-template.php:34
 msgid ""
 "Synchronise user data for actions happening on the current site, sent to the "
 "remote site."
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:59
-#: inc/templates/admin/site-metabox-template.php:59
+#: inc/templates/admin/site-metabox.php:84
+#: inc/templates/admin/site-metabox-template.php:74
 msgid ""
 "Synchronise user data for actions happening on the remote site, received by "
 "the current site."
 msgstr ""
 
 #. Description of the plugin
-msgid "Synchronise WordPress Users across Multiple Sites."
+msgid ""
+"Synchronise WordPress users across connected sites while checking account "
+"identities before registration and incoming changes."
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:29
-#: inc/templates/admin/site-metabox.php:75
-#: inc/templates/admin/site-metabox-template.php:29
-#: inc/templates/admin/site-metabox-template.php:75
+#: inc/templates/admin/site-metabox.php:127
+#: inc/templates/admin/site-metabox-template.php:115
 msgid "Test"
 msgstr ""
 
-#: inc/templates/admin/authorization-metabox.php:16
+#: inc/class-wprus-settings.php:305
+msgid "The connection test could not be completed."
+msgstr ""
+
+#: inc/templates/admin/authorization-metabox.php:32
 msgid "The IP address the current site exposes to the internet."
 msgstr ""
 
-#: inc/templates/admin/help.php:175
+#: inc/templates/admin/help.php:187
 msgid "The main takeaway is this: "
 msgstr ""
 
-#: inc/templates/admin/help.php:179
+#: inc/templates/admin/help.php:191
 msgid ""
 "The more websites are connected, the bigger the relatively negative impact "
 "on performances."
 msgstr ""
 
-#: inc/templates/admin/help.php:23
+#: inc/templates/admin/help.php:28
 msgid ""
 "The page needs to load without interruption and the network between the user "
 "and the remote sites be accessible for it to take effect, because this "
@@ -1361,7 +1359,7 @@ msgid ""
 "asynchronously in the footer of the page after login)."
 msgstr ""
 
-#: inc/templates/admin/help.php:27
+#: inc/templates/admin/help.php:32
 msgid ""
 "The page needs to load without interruption and the network between the user "
 "and the remote sites be accessible for it to take effect, because this "
@@ -1369,19 +1367,35 @@ msgid ""
 "asynchronously in the footer of the page after logout)."
 msgstr ""
 
-#: inc/class-wprus-settings.php:190
+#: inc/class-wprus-settings.php:310
 msgid ""
 "The Remote Site address must start with \"http\".\n"
 "Ideally, only secure websites (address starting with \"https\") should be "
 "connected together."
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:456
+#: inc/class-wprus-settings.php:306
+msgid "The remote site did not recognize the connection test request."
+msgstr ""
+
+#: inc/api/admin/class-wprus-admin-meta.php:92
+msgid "The remote site is not configured."
+msgstr ""
+
+#: inc/api/admin/class-wprus-admin-meta.php:127
+msgid "The remote site returned invalid metadata."
+msgstr ""
+
+#: inc/api/class-wprus-api-abstract.php:501
 msgid "The remote website encountered the following error: "
 msgstr ""
 
-#. %1$s is the bold englisg word "exactly" ; %2$s is 'http'; %3$s is 'https'; %4$s is 'home' option key in the database ; %5$s is 'wp_options' table name
-#: inc/templates/admin/help.php:66
+#: inc/api/admin/class-wprus-admin-meta.php:72
+msgid "The requesting site is not configured."
+msgstr ""
+
+#. %1$s is the bold English word "exactly"; %2$s is "http"; %3$s is "https"; %4$s is the "home" option key; %5$s is the "wp_options" table name.
+#: inc/templates/admin/help.php:71
 #, php-format
 msgid ""
 "The URLs used in settings of WP Remote Users Sync %1$s match the URL in your "
@@ -1392,35 +1406,39 @@ msgid ""
 "abusively overwritten by plugins or themes."
 msgstr ""
 
-#: inc/templates/admin/help.php:311
+#: inc/templates/admin/help.php:297
 msgid "the WordPress support forum"
 msgstr ""
 
-#: inc/templates/admin/help.php:182
+#: inc/templates/admin/help.php:194
 msgid ""
 "The worse the connection between the remote sites is, the bigger the "
 "relatively negative impact on performances."
 msgstr ""
 
-#: inc/templates/admin/help.php:15
+#: inc/templates/admin/help.php:20
 msgid ""
 "There is no \"Master Website\": each site is working independently, firing "
 "and receiving actions depending on each site's configuration."
 msgstr ""
 
-#: inc/templates/admin/help.php:41
+#: inc/templates/admin/help.php:46
 msgid ""
 "This action also determines whether the passwords are synchronised or should "
 "be ignored during Create and Update actions."
 msgstr ""
 
-#: inc/templates/admin/help.php:50
+#: inc/templates/admin/help.php:55
 msgid ""
 "This action is particularly useful to synchronise user data added by plugins "
 "(such as address information in WooCommerce)."
 msgstr ""
 
-#: inc/templates/admin/help.php:265
+#: inc/api/class-wprus-api-identity.php:245
+msgid "This email address is already in use."
+msgstr ""
+
+#: inc/templates/admin/help.php:277
 msgid ""
 "This means that two websites in localhost (behind virtual hosts, for example)"
 " can communicate. However, if one of the websites is on localhost and the "
@@ -1428,144 +1446,151 @@ msgid ""
 "to communicate."
 msgstr ""
 
-#: inc/templates/admin/help.php:152
+#: inc/templates/admin/help.php:164
 msgid ""
 "This means the impact on performances depends on the response time between "
 "the connected websites."
 msgstr ""
 
-#: inc/templates/admin/help.php:236
+#: inc/api/class-wprus-api-identity.php:243
+msgid "This username is already in use. Please choose another."
+msgstr ""
+
+#: inc/templates/admin/help.php:248
 msgid ""
 "To enable extra information synchronisation, the Metadata action is used "
 "along with specified metadata keys in the transferred and accepted metadata "
 "fields."
 msgstr ""
 
-#: inc/templates/admin/ip-whitelist-metabox.php:12
+#: inc/templates/admin/ip-whitelist-metabox.php:23
 msgid ""
 "To find the IP addresses, use the \"Test\" button on remote sites while Logs "
 "are enabled and check the local log results."
 msgstr ""
 
-#: inc/templates/admin/site-metabox.php:107
+#: inc/templates/admin/site-metabox.php:131
 msgid "Toggle all actions"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:270
+#: inc/api/class-wprus-api-abstract.php:289
 msgid "Token"
 msgstr ""
 
-#. %1$s is the remote site ; %2$s is the action
+#. %1$s is the remote site ; %2$s is the action.
+#: inc/api/class-wprus-api-abstract.php:299
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:280
 msgid "Token created: site %1$s - action \"%2$s\""
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:438
+#: inc/api/admin/class-wprus-admin-meta.php:98
+msgid "Unable to identify the current user."
+msgstr ""
+
+#: inc/api/admin/class-wprus-admin-meta.php:119
+msgid "Unable to retrieve outgoing metadata from the remote site."
+msgstr ""
+
+#: inc/api/class-wprus-api-abstract.php:480
 msgid "Unauthorized access (invalid method)"
 msgstr ""
 
-#. %s is the remote IP address
+#. %s is the remote IP address.
+#: inc/api/class-wprus-api-abstract.php:477
 #, php-format
-#: inc/api/class-wprus-api-abstract.php:436
 msgid "Unauthorized access (invalid remote IP address %s)"
 msgstr ""
 
-#: inc/api/class-wprus-api-abstract.php:405
+#: inc/api/class-wprus-api-abstract.php:442
 msgid "Unauthorized access (invalid token)"
 msgstr ""
 
-#: inc/templates/admin/help.php:45
+#: inc/api/admin/class-wprus-api-admin.php:109
+msgid "Unknown administrative action."
+msgstr ""
+
+#: inc/templates/admin/help.php:50
 msgid ""
 "Unless the \"Merge with existing roles\" option is selected, the roles of "
 "the user are replaced with incoming roles."
 msgstr ""
 
-#: inc/class-wprus-settings.php:90
-#: inc/templates/admin/help.php:33
-#: inc/api/admin/class-wprus-admin-test.php:83
+#: inc/class-wprus-settings.php:182 inc/api/admin/class-wprus-admin-test.php:83
+#: inc/templates/admin/help.php:38
 msgid "Update"
 msgstr ""
 
-#. %s is the username
-#: inc/api/class-wprus-api-update.php:191
+#. %s is the username.
+#: inc/api/class-wprus-api-update.php:241
 #, php-format
 msgid "Update action - firing action for username \"%s\""
 msgstr ""
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-update.php:96
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:129
 #, php-format
 msgid "Update action - successfully updated user \"%1$s\" from %2$s."
 msgstr ""
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-update.php:112
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:145
 #, php-format
 msgid ""
 "Update action aborted - performed Create action instead: \"%1$s\" from %2$s "
 "was not found locally."
 msgstr ""
 
-#. %1$s is the error ; %2$s is the username ; %3$s is the caller
-#: inc/api/class-wprus-api-update.php:81
+#. %1$s is the error; %2$s is the username; %3$s is the caller.
+#: inc/api/class-wprus-api-update.php:112
 #, php-format
 msgid "Update action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr ""
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-update.php:62
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:88
 #, php-format
 msgid ""
 "Update action failed - \"%1$s\" from %2$s does not exist locally and the "
 "incoming Create action is not enabled."
 msgstr ""
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-update.php:132
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-update.php:171
 #, php-format
 msgid "Update action failed - incoming update action not enabled for %s"
 msgstr ""
 
-#: inc/templates/admin/import-metabox.php:15
+#: inc/templates/admin/import-metabox.php:20
 msgid "Upload File"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:42
+#: inc/templates/admin/browser-support-metabox.php:53
 msgid "Use Silent Redirection"
 msgstr ""
 
-#: inc/templates/admin/authorization-metabox.php:18
+#: inc/templates/admin/authorization-metabox.php:34
 msgid ""
 "Used by the remote sites to determine the origin of incoming actions. Leave "
 "empty if the server IP address is not altered before reaching the remote "
 "sites."
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:22
+#: inc/templates/admin/browser-support-metabox.php:33
 msgid ""
 "Useful to make sure Login and Logout User Actions work in all browsers, even "
 "if cross-domain cookies have been manually turned off in the browser's "
 "settings."
 msgstr ""
 
-#: inc/templates/admin/help.php:299
-msgid "User passwords cannot be and are NOT exported."
-msgstr ""
-
-#: inc/templates/admin/help.php:114
+#: inc/templates/admin/help.php:120
 msgid ""
 "Users existing on one site and not the other will not be synchronised unless "
 "the user is actually updated AND both Create and Update actions are enabled "
 "on the site where the user does not exist."
 msgstr ""
 
-#: inc/templates/admin/import-metabox.php:12
+#: inc/templates/admin/import-metabox.php:17
 msgid "Users File"
-msgstr ""
-
-#: inc/templates/admin/help.php:80
-msgid "Click Test for each saved site. The result reports every Action setting difference or a connection error."
 msgstr ""
 
 #: inc/templates/admin/help.php:81
@@ -1573,25 +1598,25 @@ msgid ""
 "Visit the permalinks page of each connected site (Settings > Permalinks)"
 msgstr ""
 
-#: inc/class-wprus-logger.php:44
+#: inc/class-wprus-logger.php:81
 msgid "Warning"
 msgstr ""
 
-#: inc/templates/admin/browser-support-metabox.php:9
+#: inc/templates/admin/browser-support-metabox.php:20
 msgid ""
 "WARNING: Make sure these settings are the same for all the websites to "
 "synchronise."
 msgstr ""
 
-#: inc/templates/admin/encryption-metabox.php:18
-#: inc/templates/admin/encryption-metabox.php:30
-#: inc/templates/admin/encryption-metabox.php:44
+#: inc/templates/admin/encryption-metabox.php:29
+#: inc/templates/admin/encryption-metabox.php:41
+#: inc/templates/admin/encryption-metabox.php:55
 msgid ""
 "WARNING: Make sure this value is the same for all the websites to "
 "synchronise."
 msgstr ""
 
-#: inc/templates/admin/authorization-metabox.php:30
+#: inc/templates/admin/authorization-metabox.php:46
 msgid ""
 "WARNING: this option can potentially open the website and its assciated "
 "connected sites to malicious operations. This is to be used ONLY in case of "
@@ -1599,33 +1624,44 @@ msgid ""
 "site, such as prior to using the WP-CLI tool to manipulate user data."
 msgstr ""
 
-#: inc/templates/admin/help.php:231
+#: inc/api/class-wprus-api-identity.php:247
+msgid ""
+"We could not complete your registration right now. Please try again later."
+msgstr ""
+
+#: inc/api/class-wprus-api-identity.php:472
+msgid ""
+"We could not create your account right now. Please try again later or "
+"contact the site administrator."
+msgstr ""
+
+#: inc/templates/admin/help.php:243
 msgid ""
 "What about extra user information? (WooCommerce / Ultimate Member / other "
 "plugin adding user information)"
 msgstr ""
 
-#: inc/templates/admin/help.php:241
+#: inc/templates/admin/help.php:253
 msgid "What about user passwords?"
 msgstr ""
 
-#: inc/templates/admin/help.php:110
+#: inc/templates/admin/help.php:116
 msgid "What happens to existing users after activating WP Remote Users Sync?"
 msgstr ""
 
-#: inc/templates/admin/help.php:252
+#: inc/templates/admin/help.php:264
 msgid "What if the user to synchronise does not exist on the remote site?"
 msgstr ""
 
-#: inc/templates/admin/help.php:148
+#: inc/templates/admin/help.php:160
 msgid "What is the impact on performances?"
 msgstr ""
 
-#: inc/templates/admin/help.php:120
+#: inc/templates/admin/help.php:126
 msgid "What security measures are in place?"
 msgstr ""
 
-#: inc/templates/admin/help.php:102
+#: inc/templates/admin/help.php:108
 msgid ""
 "What this means in practice is that if your theme or a third party plugin "
 "allows users to login/logout without page reload, WP Remote Users Sync "
@@ -1634,7 +1670,7 @@ msgid ""
 "logged in or logged out is actually reloaded."
 msgstr ""
 
-#: inc/templates/admin/help.php:192
+#: inc/templates/admin/help.php:204
 msgid ""
 "When synchronising, the following role are assigned exclusively to the user "
 "and will not be merged: administrator, editor, author, contributor, "
@@ -1642,33 +1678,29 @@ msgid ""
 "\"Merge with existing roles\" box is checked."
 msgstr ""
 
-#: inc/templates/admin/help.php:212
+#: inc/templates/admin/help.php:224
 msgid ""
 "When the user john_doe56 is updated on Site 1, the following happens on Site "
 "2:"
 msgstr ""
 
-#: inc/templates/admin/help.php:304
+#: inc/templates/admin/help.php:290
 msgid "Where to find more help?"
 msgstr ""
 
-#: inc/templates/admin/help.php:274
-msgid "With it, administrators can:"
-msgstr ""
-
-#: inc/templates/admin/help.php:247
+#: inc/templates/admin/help.php:259
 msgid ""
 "WP Remote User Sync integrates with any plugin updating passwords provided "
 "they do so respecting WordPress standards."
 msgstr ""
 
 #. Name of the plugin
-#: inc/class-wprus-settings.php:136
-#: inc/templates/admin/main-settings-page.php:9
+#: inc/class-wprus-settings.php:243
+#: inc/templates/admin/main-settings-page.php:20
 msgid "WP Remote Users Sync"
 msgstr ""
 
-#: inc/templates/admin/help.php:14
+#: inc/templates/admin/help.php:19
 msgid ""
 "WP Remote Users Sync \"listens\" to changes related to WordPress users, and "
 "fires outgoing \"actions\" to registered remote sites. The registered remote "
@@ -1676,68 +1708,26 @@ msgid ""
 "react accordingly."
 msgstr ""
 
-#: inc/class-wprus-settings.php:122
+#: inc/templates/admin/help.php:129
+msgid ""
+"WP Remote Users Sync is designed for mutually trusted WordPress "
+"installations. All connected sites share the same encryption and signature "
+"credentials, establishing trust across the group rather than identifying "
+"individual sites independently."
+msgstr ""
+
+#: inc/class-wprus-settings.php:224
 msgid "WP Remote Users Sync is not ready. "
 msgstr ""
 
-#: inc/templates/admin/help.php:151
+#: inc/templates/admin/help.php:163
 msgid ""
 "WP Remote Users Sync needs to communicate with the remote sites to actually "
 "synchronise users."
 msgstr ""
 
-#: inc/templates/admin/help.php:273
-msgid "WP Remote Users Sync provides its own user import/export tool."
-msgstr ""
-
-#: inc/templates/admin/help.php:264
+#: inc/templates/admin/help.php:276
 msgid ""
 "Yes - as long as the websites can reach each other, WP Remote User Sync will "
 "work."
-msgstr ""
-
-#: inc/api/admin/class-wprus-api-admin.php:78
-msgid "Invalid administrative request."
-msgstr ""
-
-#: inc/api/admin/class-wprus-api-admin.php:108
-msgid "Unknown administrative action."
-msgstr ""
-
-#: inc/templates/admin/site-metabox.php:123
-#: inc/templates/admin/site-metabox-template.php:112
-msgid "Get remote Outgoing metadata keys"
-msgstr ""
-
-#: inc/templates/admin/site-metabox.php:75
-#: inc/templates/admin/site-metabox-template.php:65
-msgid "In the \"Incoming Actions\" section of the settings on the remote site, use the \"Get remote Outgoing metadata keys\" button if the keys selected above are not provided for selection in the \"List of metadata to accept\"."
-msgstr ""
-
-#: inc/class-wprus-settings.php:301
-msgid "No eligible outgoing metadata keys were returned."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:66
-msgid "Invalid outgoing metadata request."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:72
-msgid "The requesting site is not configured."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:92
-msgid "The remote site is not configured."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:98
-msgid "Unable to identify the current user."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:120
-msgid "Unable to retrieve outgoing metadata from the remote site."
-msgstr ""
-
-#: inc/api/admin/class-wprus-admin-meta.php:128
-msgid "The remote site returned invalid metadata."
 msgstr ""

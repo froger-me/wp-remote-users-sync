@@ -76,7 +76,7 @@ class Wprus_Api_Admin extends Wprus_Api_Abstract {
 			! $this->settings->get_site( $_data['base_url'] ) ||
 			( isset( $_data['data']['base_url'] ) && $_data['data']['base_url'] !== $_data['base_url'] )
 		) {
-			return new WP_Error( 'wprus_invalid_admin_request', __( 'Invalid administrative request.', 'wprus' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wprus_invalid_admin_request', __( 'Invalid administrative request.', 'wp-remote-users-sync' ), array( 'status' => 400 ) );
 		}
 
 		$handlers = array();
@@ -106,7 +106,7 @@ class Wprus_Api_Admin extends Wprus_Api_Abstract {
 			! is_string( $handler[1] ) ||
 			! method_exists( $handler[0], $handler[1] )
 		) {
-			return new WP_Error( 'wprus_unknown_admin_action', __( 'Unknown administrative action.', 'wprus' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wprus_unknown_admin_action', __( 'Unknown administrative action.', 'wp-remote-users-sync' ), array( 'status' => 400 ) );
 		}
 
 		return $handler[0]->{$handler[1]}( $_data['data'] );
@@ -150,13 +150,13 @@ class Wprus_Api_Admin extends Wprus_Api_Abstract {
 	public function authorize_local_ajax_request() {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ), 403 );
+			wp_send_json_error( __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ), 403 );
 		}
 
 		$nonce = filter_input( INPUT_POST, 'nonce', FILTER_UNSAFE_RAW );
 
 		if ( ! wp_verify_nonce( $nonce, 'wprus_test_nonce' ) ) {
-			wp_send_json_error( __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ) );
+			wp_send_json_error( __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ) );
 		}
 	}
 }

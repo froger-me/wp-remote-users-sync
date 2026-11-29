@@ -39,9 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div data-url="<?php echo esc_attr( $site['url'] ); ?>" class="wprus-container" data-postbox_class="wprus-site wprus-togglable">
 	<input type="hidden" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][url]" value="<?php echo esc_attr( $site['url'] ); ?>" >
 	<div class="outgoing_actions">
-		<h4><?php esc_html_e( 'Outgoing Actions', 'wprus' ); ?></h4>
+		<h4><?php esc_html_e( 'Outgoing Actions', 'wp-remote-users-sync' ); ?></h4>
 		<p class="howto">
-			<?php esc_html_e( 'Synchronise user data for actions happening on the current site, sent to the remote site.', 'wprus' ); ?>
+			<?php esc_html_e( 'Synchronise user data for actions happening on the current site, sent to the remote site.', 'wp-remote-users-sync' ); ?>
 		</p>
 		<table class="wprus-actions">
 			<?php foreach ( $site['outgoing_actions'] as $action_type => $action_value ) : ?>
@@ -57,7 +57,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</table>
 		<hr/>
 		<div class="row-outgoing-metadata wprus-site-row">
-			<label for=""><?php esc_html_e( 'List of metadata to transfer (leave empty to transfer none):', 'wprus' ); ?></label>
+			<label for=""><?php esc_html_e( 'List of metadata to transfer (leave empty to transfer none):', 'wp-remote-users-sync' ); ?></label>
 			<select class="wprus-select" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][outgoing_meta][]" multiple>
 			<?php if ( ! empty( $meta_keys ) ) : ?>
 				<?php foreach ( $meta_keys as $meta_key ) : ?>
@@ -65,10 +65,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endforeach; ?>
 			<?php endif; ?>
 			</select>
-			<p class="description"><?php esc_html_e( 'In the "Incoming Actions" section of the settings on the remote site, use the "Get remote Outgoing metadata keys" button if the keys selected above are not provided for selection in the "List of metadata to accept".', 'wprus' ); ?>
+			<p class="description"><?php esc_html_e( 'In the "Incoming Actions" section of the settings on the remote site, use the "Get remote Outgoing metadata keys" button if the keys selected above are not provided for selection in the "List of metadata to accept".', 'wp-remote-users-sync' ); ?>
 		</div>
 		<div class="row-outgoing-roles wprus-site-row">
-			<label for=""><?php esc_html_e( 'List of roles to transfer (leave empty to transfer none):', 'wprus' ); ?></label>
+			<label for=""><?php esc_html_e( 'List of roles to transfer (leave empty to transfer none):', 'wp-remote-users-sync' ); ?></label>
 			<select class="wprus-select" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][outgoing_roles][]" multiple>
 			<?php if ( ! empty( $roles ) ) : ?>
 				<?php foreach ( $roles as $user_role ) : ?>
@@ -79,9 +79,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</div>
 	<div class="incoming_actions">
-		<h4><?php esc_html_e( 'Incoming Actions', 'wprus' ); ?></h4>
+		<h4><?php esc_html_e( 'Incoming Actions', 'wp-remote-users-sync' ); ?></h4>
 		<p class="howto">
-			<?php esc_html_e( 'Synchronise user data for actions happening on the remote site, received by the current site.', 'wprus' ); ?>
+			<?php esc_html_e( 'Synchronise user data for actions happening on the remote site, received by the current site.', 'wp-remote-users-sync' ); ?>
 		</p>
 		<table class="wprus-actions">
 			<?php foreach ( $site['incoming_actions'] as $action_type => $action_value ) : ?>
@@ -97,7 +97,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</table>
 		<hr/>
 		<div class="row-incoming-metadata wprus-site-row">
-			<label for=""><?php esc_html_e( 'List of metadata to accept (leave empty to accept none):', 'wprus' ); ?></label>
+			<label for=""><?php esc_html_e( 'List of metadata to accept (leave empty to accept none):', 'wp-remote-users-sync' ); ?></label>
 			<select class="wprus-select-tag" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][incoming_meta][]" multiple>
 			<?php $meta_keys = array_unique( array_merge( $meta_keys, $site['incoming_meta'] ) ); ?>
 			<?php if ( ! empty( $meta_keys ) ) : ?>
@@ -106,10 +106,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endforeach; ?>
 			<?php endif; ?>
 			</select>
-			<p><button type="button" class="button wprus-match-outgoing-meta"><?php esc_html_e( 'Get remote Outgoing metadata keys', 'wprus' ); ?></button></p>
+			<p><button type="button" class="button wprus-match-outgoing-meta"><?php esc_html_e( 'Get remote Outgoing metadata keys', 'wp-remote-users-sync' ); ?></button></p>
 		</div>
 		<div class="row-incoming-roles wprus-site-row">
-			<label for=""><?php esc_html_e( 'List of roles to accept (leave empty to accept all):', 'wprus' ); ?></label>
+			<label for=""><?php esc_html_e( 'List of roles to accept (leave empty to accept all):', 'wp-remote-users-sync' ); ?></label>
 			<select class="wprus-select" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][incoming_roles][]" multiple>
 			<?php if ( ! empty( $roles ) ) : ?>
 				<?php foreach ( $roles as $user_role ) : ?>
@@ -118,18 +118,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 			</select>
 			<div class="incoming-roles-options">
-				<input type="checkbox" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][incoming_roles_merge]" <?php checked( (bool) $site['incoming_roles_merge'], true ); ?> value="1"><label><?php esc_html_e( 'Merge with existing roles', 'wprus' ); ?></label>
+				<input type="checkbox" name="wprus[sites][<?php echo esc_attr( $site_id ); ?>][incoming_roles_merge]" <?php checked( (bool) $site['incoming_roles_merge'], true ); ?> value="1"><label><?php esc_html_e( 'Merge with existing roles', 'wp-remote-users-sync' ); ?></label>
 			</div>
 		</div>
 	</div>
 	<div class="wprus-site-footer">
 		<div class="wprus-site-test">
-			<button type="button" class="button"><?php esc_html_e( 'Test', 'wprus' ); ?></button>
+			<button type="button" class="button"><?php esc_html_e( 'Test', 'wp-remote-users-sync' ); ?></button>
 			<span class="spinner"></span>
 		</div>
 		<div class="wprus-site-links">
-			<a class="toggle check" href="#"><?php esc_html_e( 'Toggle all actions', 'wprus' ); ?></a>
-			<a class="deletion" href="#"><?php esc_html_e( 'Remove site configuration', 'wprus' ); ?></a>
+			<a class="toggle check" href="#"><?php esc_html_e( 'Toggle all actions', 'wp-remote-users-sync' ); ?></a>
+			<a class="deletion" href="#"><?php esc_html_e( 'Remove site configuration', 'wp-remote-users-sync' ); ?></a>
 		</div>
 		<div class="wprus-site-test-result" aria-live="polite"></div>
 	</div>

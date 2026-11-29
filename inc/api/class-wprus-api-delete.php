@@ -36,7 +36,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 		if ( ! $this->validate( $data ) ) {
 			$this->set_response_error( 'invalid_delete_request', 400 );
 			Wprus_Logger::log(
-				__( 'Delete action failed - received invalid data.', 'wprus' ),
+				__( 'Delete action failed - received invalid data.', 'wp-remote-users-sync' ),
 				'alert',
 				'db_log'
 			);
@@ -69,7 +69,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username ; %2$s is the caller.
-						__( 'Delete action failed - user "%1$s" from %2$s was not found locally.', 'wprus' ),
+						__( 'Delete action failed - user "%1$s" from %2$s was not found locally.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -88,7 +88,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller, %3$s is the reassign username.
-						__( 'Delete action - successfully deleted user "%1$s" from %2$s but failed to reassign content to %3$s.', 'wprus' ),
+						__( 'Delete action - successfully deleted user "%1$s" from %2$s but failed to reassign content to %3$s.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url'],
 						$data['reassign_username']
@@ -100,7 +100,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller, %3$s is the reassign username.
-						__( 'Delete action - successfully deleted user "%1$s" from %2$s and reassigned content to %3$s.', 'wprus' ),
+						__( 'Delete action - successfully deleted user "%1$s" from %2$s and reassigned content to %3$s.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url'],
 						$data['reassign_username']
@@ -112,7 +112,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Delete action - successfully deleted user "%1$s" from %2$s.', 'wprus' ),
+						__( 'Delete action - successfully deleted user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -125,7 +125,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Delete action failed - incoming delete action not enabled for %s', 'wprus' ),
+					__( 'Delete action failed - incoming delete action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -153,7 +153,7 @@ class Wprus_Api_Delete extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the username.
-					__( 'Delete action - firing action for username "%s"', 'wprus' ),
+					__( 'Delete action - firing action for username "%s"', 'wp-remote-users-sync' ),
 					$user->user_login
 				),
 				'info',

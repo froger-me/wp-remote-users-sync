@@ -215,7 +215,7 @@ abstract class Wprus_Api_Abstract {
 		if ( $payload ) {
 			$data = json_decode( $payload, true );
 		} else {
-			Wprus_Logger::log( __( 'Could not decrypt data: invalid bundle.', 'wprus' ) );
+			Wprus_Logger::log( __( 'Could not decrypt data: invalid bundle.', 'wp-remote-users-sync' ) );
 		}
 
 		return $data;
@@ -286,7 +286,7 @@ abstract class Wprus_Api_Abstract {
 		}
 
 		if ( $token_info ) {
-			$action_label   = isset( $data['action'] ) ? $data['action'] : __( 'Token', 'wprus' );
+			$action_label   = isset( $data['action'] ) ? $data['action'] : __( 'Token', 'wp-remote-users-sync' );
 			$settings_class = self::$settings_class;
 			$class_vars     = get_class_vars( $settings_class );
 
@@ -296,14 +296,14 @@ abstract class Wprus_Api_Abstract {
 
 			Wprus_Logger::log(
 				// translators: %1$s is the remote site ; %2$s is the action.
-				sprintf( __( 'Token created: site %1$s - action "%2$s"', 'wprus' ), $data['base_url'], $action_label ),
+				sprintf( __( 'Token created: site %1$s - action "%2$s"', 'wp-remote-users-sync' ), $data['base_url'], $action_label ),
 				'info',
 				'db_log'
 			);
 			wp_send_json( $token_info );
 		}
 
-		Wprus_Logger::log( __( 'Failed to create token - invalid payload', 'wprus' ), 'alert', 'db_log' );
+		Wprus_Logger::log( __( 'Failed to create token - invalid payload', 'wp-remote-users-sync' ), 'alert', 'db_log' );
 
 		wp_send_json_error( array( 'code' => $valid_request ? 'token_creation_failed' : 'invalid_token_request' ), $valid_request ? 500 : 400 );
 	}
@@ -439,7 +439,7 @@ abstract class Wprus_Api_Abstract {
 
 		if ( ! is_string( $token ) || ! Wprus_Nonce::validate_nonce( $token ) ) {
 			$error_code = 'invalid_token';
-			$message    = __( 'Unauthorized access (invalid token)', 'wprus' );
+			$message    = __( 'Unauthorized access (invalid token)', 'wp-remote-users-sync' );
 		} else {
 
 			if ( 'get' === $this->method ) {
@@ -470,14 +470,14 @@ abstract class Wprus_Api_Abstract {
 			);
 
 			if ( $is_authorized_remote ) {
-				$message = __( 'Access granted', 'wprus' );
+				$message = __( 'Access granted', 'wp-remote-users-sync' );
 			} elseif ( 'post' === $this->method && self::$ip_whitelist ) {
 				$error_code = 'ip_not_allowed';
 				// translators: %s is the remote IP address.
-				$message = sprintf( __( 'Unauthorized access (invalid remote IP address %s)', 'wprus' ), $remote_addr );
+				$message = sprintf( __( 'Unauthorized access (invalid remote IP address %s)', 'wp-remote-users-sync' ), $remote_addr );
 			} else {
 				$error_code = 'method_not_allowed';
-				$message    = __( 'Unauthorized access (invalid method)', 'wprus' );
+				$message    = __( 'Unauthorized access (invalid method)', 'wp-remote-users-sync' );
 			}
 		}
 
@@ -498,7 +498,7 @@ abstract class Wprus_Api_Abstract {
 				wp_send_json_error(
 					array(
 						'code'    => $error_code,
-						'message' => __( 'The remote website encountered the following error: ', 'wprus' ) . $message,
+						'message' => __( 'The remote website encountered the following error: ', 'wp-remote-users-sync' ) . $message,
 					),
 					403
 				);
@@ -796,7 +796,7 @@ abstract class Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %1$s is the username; %2$s is the action; %3$s is the remote site URL.
-					__( 'Could not obtain a token for username "%1$s"; action "%2$s" was not sent to %3$s.', 'wprus' ),
+					__( 'Could not obtain a token for username "%1$s"; action "%2$s" was not sent to %3$s.', 'wp-remote-users-sync' ),
 					$data['username'],
 					$endpoint,
 					$url
@@ -808,7 +808,7 @@ abstract class Wprus_Api_Abstract {
 			return array(
 				'headers'          => array(),
 				'response_code'    => 0,
-				'response_message' => __( 'Action not sent because a security token could not be obtained.', 'wprus' ),
+				'response_message' => __( 'Action not sent because a security token could not be obtained.', 'wp-remote-users-sync' ),
 				'body'             => '',
 			);
 		}
@@ -908,7 +908,7 @@ abstract class Wprus_Api_Abstract {
 			$timeout = apply_filters( 'wprus_request_token_timeout', 1 );
 
 			// translators: %s is the url of the caller.
-			Wprus_Logger::log( sprintf( __( 'Renewing token for %s', 'wprus' ), $payload['base_url'] ), 'info', 'db_log' );
+			Wprus_Logger::log( sprintf( __( 'Renewing token for %s', 'wp-remote-users-sync' ), $payload['base_url'] ), 'info', 'db_log' );
 		} else {
 			$timeout = apply_filters( 'wprus_request_token_retry_timeout', 5 );
 		}
@@ -936,7 +936,7 @@ abstract class Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Failed to renew token for %s - retrying...', 'wprus' ),
+					__( 'Failed to renew token for %s - retrying...', 'wp-remote-users-sync' ),
 					$payload['base_url']
 				),
 				'warning',
@@ -951,7 +951,7 @@ abstract class Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Failed to renew token for %s', 'wprus' ),
+					__( 'Failed to renew token for %s', 'wp-remote-users-sync' ),
 					$payload['base_url']
 				),
 				'alert',
@@ -1240,7 +1240,7 @@ abstract class Wprus_Api_Abstract {
 		Wprus_Logger::log(
 			sprintf(
 				// translators: %1$s is the url of the endpoint ; %2$s is the action called.
-				__( 'Ready to redirect to %1$s async URL in %2$s', 'wprus' ),
+				__( 'Ready to redirect to %1$s async URL in %2$s', 'wp-remote-users-sync' ),
 				$async_url,
 				current_filter()
 			),
@@ -1288,7 +1288,7 @@ abstract class Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %1$s is the url of the script ; %2$s is the action called.
-					__( 'Added %1$s async URL in %2$s', 'wprus' ),
+					__( 'Added %1$s async URL in %2$s', 'wp-remote-users-sync' ),
 					$async_url,
 					current_filter()
 				),

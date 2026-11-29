@@ -243,7 +243,7 @@ test('the administrator can save and clear allowed IP addresses', async ({ page 
   await page.goto(settings);
   await security();
   try {
-    await page.locator('#wprus_ip_whitelist').fill('192.0.2.0/24\n198.51.100.2');
+    await page.locator('#wprus_ip_whitelist').fill('<b>192.0.2.0/24</b>\n198.51.100.2');
     await page.locator('#submit').click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
     await security();

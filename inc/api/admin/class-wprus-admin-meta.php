@@ -63,13 +63,13 @@ class Wprus_Admin_Meta {
 	public function handle_outgoing_meta_notification( $data ) {
 
 		if ( ! is_array( $data ) || empty( $data['base_url'] ) || ! is_string( $data['base_url'] ) ) {
-			return new WP_Error( 'wprus_invalid_outgoing_meta_request', __( 'Invalid outgoing metadata request.', 'wprus' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wprus_invalid_outgoing_meta_request', __( 'Invalid outgoing metadata request.', 'wp-remote-users-sync' ), array( 'status' => 400 ) );
 		}
 
 		$site = $this->settings->get_site( $data['base_url'] );
 
 		if ( ! $site || ! isset( $site['url'] ) || untrailingslashit( $site['url'] ) !== untrailingslashit( $data['base_url'] ) ) {
-			return new WP_Error( 'wprus_unknown_outgoing_meta_site', __( 'The requesting site is not configured.', 'wprus' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wprus_unknown_outgoing_meta_site', __( 'The requesting site is not configured.', 'wp-remote-users-sync' ), array( 'status' => 400 ) );
 		}
 
 		return isset( $site['outgoing_meta'] ) && is_array( $site['outgoing_meta'] )
@@ -89,13 +89,13 @@ class Wprus_Admin_Meta {
 		$site = is_string( $url ) ? $this->settings->get_site( $url ) : false;
 
 		if ( ! $site || ! isset( $site['url'] ) || untrailingslashit( $site['url'] ) !== untrailingslashit( $url ) ) {
-			wp_send_json_error( __( 'The remote site is not configured.', 'wprus' ), 400 );
+			wp_send_json_error( __( 'The remote site is not configured.', 'wp-remote-users-sync' ), 400 );
 		}
 
 		$user = wp_get_current_user();
 
 		if ( ! $user->exists() || '' === $user->user_login ) {
-			wp_send_json_error( __( 'Unable to identify the current user.', 'wprus' ), 403 );
+			wp_send_json_error( __( 'Unable to identify the current user.', 'wp-remote-users-sync' ), 403 );
 		}
 
 		$payload  = array(
@@ -116,7 +116,7 @@ class Wprus_Admin_Meta {
 		) {
 			$message = ( is_array( $decoded ) && isset( $decoded['data'] ) && is_string( $decoded['data'] ) )
 				? $decoded['data']
-				: __( 'Unable to retrieve outgoing metadata from the remote site.', 'wprus' );
+				: __( 'Unable to retrieve outgoing metadata from the remote site.', 'wp-remote-users-sync' );
 
 			wp_send_json_error( $message );
 		}
@@ -124,7 +124,7 @@ class Wprus_Admin_Meta {
 		$keys = $decoded['data'];
 
 		if ( array_keys( $keys ) !== array_keys( array_values( $keys ) ) ) {
-			wp_send_json_error( __( 'The remote site returned invalid metadata.', 'wprus' ) );
+			wp_send_json_error( __( 'The remote site returned invalid metadata.', 'wp-remote-users-sync' ) );
 		}
 
 		wp_send_json_success( $this->filter_outgoing_meta_keys( $keys ) );

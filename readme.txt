@@ -4,7 +4,7 @@ Donate link: https://paypal.me/frogerme
 Tags: sync, share login, multiple sites
 Requires at least: 4.9.5
 Tested up to: 7.2
-Stable tag: 2.4.0
+Stable tag: 2.4.1
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -193,6 +193,11 @@ More help can be found on <a href="https://wordpress.org/support/plugin/wp-remot
 Help is provided for previously unanswered general enquiries and bug fixes only: feature requests, extra integration or conflict resolution with third-party themes or plugins, and specific setup troubleshooting requests will not be addressed (Website administrators must contact a third-party developer).
 
 == Changelog ==
+
+= 2.4.1 =
+* Improve cookie handling.
+* Improve settings sanitization.
+* Change plugin translation domain to match the plugin slug.
 
 = 2.4.0 =
 * Replace the separate Action test buttons with one test per connected site that reports every Action setting difference or connection error.

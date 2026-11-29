@@ -69,7 +69,7 @@ class Wprus_Admin_Test {
 			! is_array( $data['actions']['incoming'] ) ||
 			! is_array( $data['actions']['outgoing'] )
 		) {
-			return new WP_Error( 'wprus_invalid_test', __( 'Invalid connection test request.', 'wprus' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wprus_invalid_test', __( 'Invalid connection test request.', 'wp-remote-users-sync' ), array( 'status' => 400 ) );
 		}
 
 		$failures = array();
@@ -77,14 +77,14 @@ class Wprus_Admin_Test {
 			apply_filters(
 				'wprus_actions',
 				array(
-					'login'    => __( 'Login', 'wprus' ),
-					'logout'   => __( 'Logout', 'wprus' ),
-					'create'   => __( 'Create', 'wprus' ),
-					'update'   => __( 'Update', 'wprus' ),
-					'delete'   => __( 'Delete', 'wprus' ),
-					'password' => __( 'Password', 'wprus' ),
-					'role'     => __( 'Roles', 'wprus' ),
-					'meta'     => __( 'Metadata', 'wprus' ),
+					'login'    => __( 'Login', 'wp-remote-users-sync' ),
+					'logout'   => __( 'Logout', 'wp-remote-users-sync' ),
+					'create'   => __( 'Create', 'wp-remote-users-sync' ),
+					'update'   => __( 'Update', 'wp-remote-users-sync' ),
+					'delete'   => __( 'Delete', 'wp-remote-users-sync' ),
+					'password' => __( 'Password', 'wp-remote-users-sync' ),
+					'role'     => __( 'Roles', 'wp-remote-users-sync' ),
+					'meta'     => __( 'Metadata', 'wp-remote-users-sync' ),
 				)
 			)
 		);
@@ -114,7 +114,7 @@ class Wprus_Admin_Test {
 		if ( $failures ) {
 			return new WP_Error(
 				'wprus_configuration_mismatch',
-				__( 'Action settings differ between the two sites.', 'wprus' ),
+				__( 'Action settings differ between the two sites.', 'wp-remote-users-sync' ),
 				array(
 					'status'  => 409,
 					'details' => array( 'failures' => $failures ),
@@ -146,7 +146,7 @@ class Wprus_Admin_Test {
 			! is_array( $data['actions']['incoming'] ) ||
 			! is_array( $data['actions']['outgoing'] )
 		) {
-			wp_send_json_error( __( 'Malformed data - the test request was received but the data could not be extracted.', 'wprus' ), 400 );
+			wp_send_json_error( __( 'Malformed data - the test request was received but the data could not be extracted.', 'wp-remote-users-sync' ), 400 );
 		}
 
 		$payload  = array(
@@ -165,8 +165,8 @@ class Wprus_Admin_Test {
 			$data = json_decode( $response['body'], true );
 
 			if ( JSON_ERROR_NONE !== json_last_error() ) {
-				$payload  = __( 'Error contacting the remote site: ', 'wprus' );
-				$payload .= __( 'Payload error - ' ) . json_last_error_msg();
+				$payload  = __( 'Error contacting the remote site: ', 'wp-remote-users-sync' );
+				$payload .= __( 'Payload error - ', 'wp-remote-users-sync' ) . json_last_error_msg();
 			} elseif ( is_array( $data ) && isset( $data['success'], $data['data'] ) ) {
 
 				if ( 200 === absint( $response['response_code'] ) && true === $data['success'] ) {
@@ -178,7 +178,7 @@ class Wprus_Admin_Test {
 		}
 
 		if ( ! $success && ! $payload ) {
-			$payload = __( 'Error contacting the remote site: ', 'wprus' );
+			$payload = __( 'Error contacting the remote site: ', 'wp-remote-users-sync' );
 
 			if (
 				! empty( $response['response_code'] ) &&
@@ -188,15 +188,15 @@ class Wprus_Admin_Test {
 				$payload .= $response['response_code'] . ' - ' . $response['response_message'];
 			} else {
 				// translators: %s is the error code.
-				$payload .= ( ! empty( $response['response_code'] ) ) ? sprintf( __( ' - code: %s - ', 'wprus' ), $response['response_code'] ) : '';
-				$payload .= __( 'an undefined error occured. Please make sure the address is correct and try again.', 'wprus' );
+				$payload .= ( ! empty( $response['response_code'] ) ) ? sprintf( __( ' - code: %s - ', 'wp-remote-users-sync' ), $response['response_code'] ) : '';
+				$payload .= __( 'an undefined error occured. Please make sure the address is correct and try again.', 'wp-remote-users-sync' );
 				$payload .= "\n";
-				$payload .= __( 'On the remote site, please make sure the plugin is activated and that the permalinks are up to date by visiting the permalinks settings page.', 'wprus' );
+				$payload .= __( 'On the remote site, please make sure the plugin is activated and that the permalinks are up to date by visiting the permalinks settings page.', 'wp-remote-users-sync' );
 			}
 
 			if ( 404 === absint( $response['response_code'] ) ) {
 				$payload .= "\n";
-				$payload .= __( 'On the remote site, please make sure the permalinks are not using the "Plain" option.', 'wprus' );
+				$payload .= __( 'On the remote site, please make sure the permalinks are not using the "Plain" option.', 'wp-remote-users-sync' );
 			}
 		}
 

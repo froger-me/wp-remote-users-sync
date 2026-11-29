@@ -113,7 +113,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 			$this->set_response_error( 'invalid_login_request', 400 );
 			Wprus_Logger::log(
 				array(
-					'message' => __( 'Login action failed - received invalid data.', 'wprus' ),
+					'message' => __( 'Login action failed - received invalid data.', 'wp-remote-users-sync' ),
 					'data'    => $data,
 				),
 				'alert',
@@ -138,7 +138,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Login action - successfully logged in user "%1$s" from %2$s.', 'wprus' ),
+						__( 'Login action - successfully logged in user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -150,7 +150,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Login action aborted - user "%1$s" from %2$s does not exist locally.', 'wprus' ),
+						__( 'Login action aborted - user "%1$s" from %2$s does not exist locally.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -163,7 +163,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Login action failed - incoming login action not enabled for %s', 'wprus' ),
+					__( 'Login action failed - incoming login action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -196,7 +196,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the username.
-					__( 'Login action - enqueueing asynchronous actions for username "%s"', 'wprus' ),
+					__( 'Login action - enqueueing asynchronous actions for username "%s"', 'wp-remote-users-sync' ),
 					$user->user_login
 				),
 				'info',

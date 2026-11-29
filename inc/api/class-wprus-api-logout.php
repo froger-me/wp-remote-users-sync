@@ -49,7 +49,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 		if ( ! $this->validate( $data ) ) {
 			$this->set_response_error( 'invalid_logout_request', 400 );
 			Wprus_Logger::log(
-				__( 'Logout action failed - received invalid data.', 'wprus' ),
+				__( 'Logout action failed - received invalid data.', 'wp-remote-users-sync' ),
 				'alert',
 				'db_log'
 			);
@@ -82,7 +82,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 		if ( ! get_current_user_id() ) {
 			$this->set_response_error( 'already_logged_out', 409 );
 			Wprus_Logger::log(
-				__( 'Logout action failed - the user is already logged out.', 'wprus' ),
+				__( 'Logout action failed - the user is already logged out.', 'wp-remote-users-sync' ),
 				'warning',
 				'db_log'
 			);
@@ -118,7 +118,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Logout action - successfully logged out user "%1$s" from %2$s.', 'wprus' ),
+						__( 'Logout action - successfully logged out user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -130,7 +130,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Logout action aborted - user "%1$s" from %2$s does not exist locally.', 'wprus' ),
+						__( 'Logout action aborted - user "%1$s" from %2$s does not exist locally.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -142,7 +142,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
-						__( 'Logout action aborted - user "%1$s" from %2$s was not logged in.', 'wprus' ),
+						__( 'Logout action aborted - user "%1$s" from %2$s was not logged in.', 'wp-remote-users-sync' ),
 						$data['username'],
 						$site['url']
 					),
@@ -155,7 +155,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Logout action failed - incoming logout action not enabled for %s', 'wprus' ),
+					__( 'Logout action failed - incoming logout action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -192,12 +192,12 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 		$message = $this->use_async() ?
 			sprintf(
 				// translators: %s is the username.
-				__( 'Logout action - enqueueing asynchronous actions for username "%s"', 'wprus' ),
+				__( 'Logout action - enqueueing asynchronous actions for username "%s"', 'wp-remote-users-sync' ),
 				$user->user_login
 			) :
 			sprintf(
 				// translators: %s is the username.
-				__( 'Logout action - immediately firing actions for username "%s"', 'wprus' ),
+				__( 'Logout action - immediately firing actions for username "%s"', 'wp-remote-users-sync' ),
 				$user->user_login
 			);
 
@@ -260,7 +260,7 @@ class Wprus_Api_Logout extends Wprus_Api_Abstract {
 
 			if ( ! $user ) {
 				Wprus_Logger::log(
-					__( 'Logout action failed - user not found, WPRUS connected sites were not notified for logout action.', 'wprus' ),
+					__( 'Logout action failed - user not found, WPRUS connected sites were not notified for logout action.', 'wp-remote-users-sync' ),
 					'warning',
 					'db_log'
 				);

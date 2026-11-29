@@ -37,7 +37,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 		if ( ! $this->validate( $data ) ) {
 			$this->set_response_error( 'invalid_create_request', 400 );
 			Wprus_Logger::log(
-				__( 'Create action failed - received invalid data.', 'wprus' ),
+				__( 'Create action failed - received invalid data.', 'wp-remote-users-sync' ),
 				'alert',
 				'db_log'
 			);
@@ -71,7 +71,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the error; %2$s is the username; %3$s is the caller.
-						__( 'Create action failed - "%1$s" for user "%2$s" from %3$s.', 'wprus' ),
+						__( 'Create action failed - "%1$s" for user "%2$s" from %3$s.', 'wp-remote-users-sync' ),
 						$maybe_user_id->get_error_message(),
 						$incoming_username,
 						$site['url']
@@ -86,7 +86,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 					array(
 						'message' => sprintf(
 							// translators: %1$s is the username, %2$s is the caller.
-							__( 'Create action - successfully created user "%1$s" from %2$s.', 'wprus' ),
+							__( 'Create action - successfully created user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
 							$incoming_username,
 							$site['url']
 						),
@@ -112,7 +112,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the URL of the caller.
-					__( 'Create action failed - incoming create action not enabled for %s', 'wprus' ),
+					__( 'Create action failed - incoming create action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -162,7 +162,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the username.
-					__( 'Create action - firing action for username "%s"', 'wprus' ),
+					__( 'Create action - firing action for username "%s"', 'wp-remote-users-sync' ),
 					$user->user_login
 				),
 				'info',

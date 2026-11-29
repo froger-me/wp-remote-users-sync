@@ -92,7 +92,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 							// translators: %1$s is the meta_key, %2$s is the username, %3$s is the caller.
 							__(
 								'Role action aborted - role %1$s for user "%2$s" from %3$s not accepted',
-								'wprus'
+								'wp-remote-users-sync'
 							),
 							$this->incoming_roles['set'],
 							$this->user->user_login,
@@ -126,7 +126,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 								// translators: %1$s is the meta_key, %2$s is the username, %3$s is the caller.
 								__(
 									'Role action aborted - role %1$s for user "%2$s" from %3$s not accepted',
-									'wprus'
+									'wp-remote-users-sync'
 								),
 								$role,
 								$this->user->user_login,
@@ -164,7 +164,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the url of the caller.
-					__( 'Role action failed - incoming role action not enabled for %s', 'wprus' ),
+					__( 'Role action failed - incoming role action not enabled for %s', 'wp-remote-users-sync' ),
 					$site['url']
 				),
 				'alert',

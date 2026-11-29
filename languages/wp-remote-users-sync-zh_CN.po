@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WP Remote Users Sync\n"
 "POT-Creation-Date: 2020-08-29 15:19+0000\n"
-"PO-Revision-Date: 2026-10-18 04:40+0000\n"
+"PO-Revision-Date: 2026-11-29 04:01+0000\n"
 "Last-Translator: Dan Froal\n"
 "Language-Team: Chinese (China)\n"
 "Language: zh_CN\n"
@@ -21,25 +21,10 @@ msgstr ""
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPathExcluded-0: *.min.js\n"
 "Report-Msgid-Bugs-To: \n"
+"X-Domain: wp-remote-users-sync\n"
 "X-Loco-Version: 2.4.3; wp-5.5"
 
-#: inc/templates/admin/encryption-metabox.php:63
-msgid "IMPORTANT: All connected sites belong to the same trusted group. Only connect sites you fully trust, and make sure every site in the group is equally trusted."
-msgstr "重要：所有连接的站点都属于同一个受信任的组。请只连接您完全信任的站点，并确保组中的每个站点都受到同等程度的信任。"
-
-#: inc/templates/admin/main-settings-page.php:54
-msgid "Connected sites share the same credentials and must be mutually trusted. Per-site settings control synchronization behavior, not access permissions."
-msgstr "连接的站点共享相同的凭据，必须相互信任。各站点的设置控制的是同步行为，而不是访问权限。"
-
-#: inc/templates/admin/help.php:128
-msgid "WP Remote Users Sync is designed for mutually trusted WordPress installations. All connected sites share the same encryption and signature credentials, establishing trust across the group rather than identifying individual sites independently."
-msgstr "WP Remote Users Sync 专为相互信任的 WordPress 站点设计。所有连接的站点共享相同的加密和签名凭据，信任关系因此建立在整个站点组之间，而不是分别识别各个站点。"
-
-#: inc/templates/admin/help.php:131
-msgid "Per-site action settings control synchronization behavior, not access permissions. All connected sites must therefore be equally trusted."
-msgstr "各站点的操作设置控制的是同步行为，而不是访问权限。因此，所有连接的站点都必须受到同等程度的信任。"
-
-#: inc/templates/admin/help.php:127
+#: inc/templates/admin/help.php:139
 msgid ""
 " - All communications are encrypted using the AES-256-CBC algorithm with a "
 "randomly generated Initialisation Vector to ensure their confidentiality ; "
@@ -49,7 +34,7 @@ msgstr ""
 " -使用随机生成的初始化矢量，使用AES-256-"
 "CBC算法对所有通信进行加密，以确保其机密性；建议使用随机生成的功能强大的操作加密密钥（在所有连接的网站上均使用相同的值）。"
 
-#: inc/templates/admin/help.php:130
+#: inc/templates/admin/help.php:142
 msgid ""
 " - All communications are signed with a hash using the SHA256 algorithm to "
 "ensure their integrity ; it is recommended to use a strong, randomly "
@@ -58,7 +43,7 @@ msgid ""
 msgstr ""
 " -所有通信均使用SHA256算法以散列进行签名，以确保其完整性；建议使用随机生成的功能强大的操作签名密钥（在所有连接的网站上均使用相同的值）。"
 
-#: inc/templates/admin/help.php:133
+#: inc/templates/admin/help.php:145
 msgid ""
 " - All communications rely on an authentication token (randomly generated). "
 "Asynchronous actions (Login & Logout by default) use a single-use token "
@@ -71,13 +56,13 @@ msgstr ""
 "所有通信都依赖于身份验证令牌（随机生成）。异步操作（默认为登录和注销）使用一次性令牌（真正的随机数），而同步操作使用仅在有限时间段内有效的令牌；建议将操作令牌有效期限保持相对较短（默认值为1800秒或30分钟，并且在所有连接的网站上的期限必须相同）。"
 " "
 
-#. %s is the error code
-#: inc/api/class-wprus-api-abstract.php:759
+#. %s is the error code.
+#: inc/api/admin/class-wprus-admin-test.php:191
 #, php-format
 msgid " - code: %s - "
 msgstr " - code: %s - "
 
-#: inc/templates/admin/help.php:44
+#: inc/templates/admin/help.php:49
 msgid ""
 " - Does not fire an action of its own per se ; this action determines "
 "whether roles should be synchronised or ignored during Create and Update "
@@ -85,7 +70,7 @@ msgid ""
 "roles."
 msgstr " -本身不采取行动;此操作确定在创建和更新操作期间应同步还是忽略角色，具体取决于指定的已转移传出角色和接受的传入角色。"
 
-#: inc/templates/admin/help.php:30
+#: inc/templates/admin/help.php:35
 msgid ""
 " - Fired when a user is created. The expected result is a synchronised user "
 "created on all registered remote sites accepting incoming Create actions "
@@ -93,13 +78,13 @@ msgid ""
 msgstr ""
 " -创建用户时触发。预期结果是在所有接受注册的远程站点上创建的同步用户上，该用户接受传入的创建操作（有关警告，请参见下面的密码、角色和元数据）。"
 
-#: inc/templates/admin/help.php:37
+#: inc/templates/admin/help.php:42
 msgid ""
 " - Fired when a user is deleted. The expected result is the user being "
 "deleted on all registered remote sites accepting incoming Delete actions."
 msgstr " -删除用户时触发。预期结果是在接受传入的删除操作的所有注册远程站点上删除用户。"
 
-#: inc/templates/admin/help.php:33
+#: inc/templates/admin/help.php:38
 msgid ""
 " - Fired when a user is updated, either by the user themselves or another "
 "user. The expected result is up to date and synchronised user information on "
@@ -109,33 +94,33 @@ msgstr ""
 " -"
 "由用户自己或另一个用户更新用户时触发。预期结果是最新的，并且在接受传入的更新操作的所有已注册远程站点上同步了用户信息（有关警告，请参阅下面的密码、角色和元数据）。"
 
-#: inc/templates/admin/help.php:22
+#: inc/templates/admin/help.php:27
 msgid ""
 " - Fired when a user logs in. The expected result is a user logged in on all "
 "registered remote sites accepting incoming Login actions."
 msgstr " -当用户登录时触发。预期结果是用户在所有接受远程登录操作的注册远程站点上登录。"
 
-#: inc/templates/admin/help.php:26
+#: inc/templates/admin/help.php:31
 msgid ""
 " - Fired when a user logs out. The expected result is a user logged out on "
 "all registered remote sites accepting incoming Logout actions."
 msgstr " -用户注销时触发。预期结果是用户在所有注册的远程站点上注销，接受传入的注销操作。"
 
-#: inc/templates/admin/help.php:40
+#: inc/templates/admin/help.php:45
 msgid ""
 " - Fired when a user resets their password. The expected result is the "
 "password being reset for the user on all registered remote sites accepting "
 "incoming Password actions."
 msgstr " -当用户重置密码时触发。预期结果是在所有接受传入密码操作的注册远程站点上为用户重置密码。"
 
-#: inc/templates/admin/help.php:49
+#: inc/templates/admin/help.php:54
 msgid ""
 " - Fired when one or several user metadata are added / created / deleted, "
 "depending on specified transferred outgoing and accepted incoming metadata "
 "keys."
 msgstr " -根据指定的传输传出和接受的传入元数据密钥，添加/创建/删除一个或多个用户元数据时触发。"
 
-#: inc/templates/admin/help.php:136
+#: inc/templates/admin/help.php:148
 msgid ""
 " - IP addresses are verified using the REMOTE_ADDR server environment "
 "variable, which cannot be faked (unless the servers or the network "
@@ -145,13 +130,7 @@ msgstr ""
 " -"
 "使用REMOTE_ADDR服务器环境变量验证了IP地址，该环境变量不能被伪造（除非服务器或网络基础结构已经受到严重破坏，在这种情况下，您需要担心更大的问题）。"
 
-#. %1$s is the sync action name, %2$s is the current site URL, %3$s is the remote IP, %4$s is the direction
-#: inc/api/class-wprus-api-abstract.php:684
-#, php-format
-msgid "\"%1$s\" action is not activated on %2$s with remote IP %3$s (%4$s)."
-msgstr "在具有远程IP%3$s（%4$s）的%2$s上未激活“%1$s”操作。"
-
-#: inc/templates/admin/help.php:219
+#: inc/templates/admin/help.php:231
 msgid ""
 "\"administrator\" and \"custom_role1\" are not part of the accepted roles ; "
 "was the list of accepted roles left empty to accept all roles, "
@@ -160,55 +139,64 @@ msgid ""
 msgstr ""
 "“administrator”和“custom_role1”不属于公认角色；是保留为空以接受所有角色的已接受角色列表，“custom_role1”在站点2上不是有效角色，无论如何也不会被接受"
 
-#: inc/templates/admin/help.php:222
+#: inc/templates/admin/help.php:234
 msgid ""
 "\"shop_manager\" is part of the accepted roles, and is a valid role on Site 2"
 msgstr "“shop_manager”是已接受角色的一部分，并且是站点2上的有效角色"
 
-#: inc/class-wprus-logger.php:213
+#: inc/class-wprus-logger.php:333
 msgid "(No message)"
 msgstr "（无信息）"
 
-#: inc/templates/admin/help.php:162
+#: inc/templates/admin/help.php:174
 msgid ""
 "A second token renewal request to try again (blocking as well ; token "
 "renewal is tried again only once in case the first request failed, with a 5 "
 "seconds timeout by default)"
 msgstr "第二个令牌更新请求重试一次（也阻塞；在第一个请求失败的情况下，令牌更新仅重试一次，默认情况下为5秒超时）"
 
-#: inc/templates/admin/help.php:159
+#: inc/templates/admin/help.php:171
 msgid ""
 "A token renewal request that fails (blocking: a response is needed to save "
 "the token for later user, with a 1 second timeout by default)"
 msgstr "令牌续约请求失败（阻止：需要响应以将令牌保存给以后的用户，默认情况下为1秒超时）"
 
-#: inc/templates/admin/help.php:205
+#: inc/templates/admin/help.php:217
 msgid ""
 "A user john_doe56 with the role \"administrator\", \"shop_manager\" and "
 "\"custom_role1\" on Site 1, and \"author\" on Site 2"
 msgstr "用户john_doe56在站点1上的角色为“管理员”、“shop_manager”和“custom_role1”，在站点2上的角色为“作者”"
 
-#: inc/api/class-wprus-api-abstract.php:402
+#: inc/api/class-wprus-api-abstract.php:473
 msgid "Access granted"
 msgstr "登录成功"
 
-#: inc/templates/admin/encryption-metabox.php:24
+#: inc/api/class-wprus-api-identity.php:473
+msgid "Account not created"
+msgstr "未创建账户"
+
+#: inc/templates/admin/encryption-metabox.php:35
 msgid "Action Encryption Key"
 msgstr "操作加密密钥"
 
-#: inc/api/class-wprus-api-abstract.php:914
+#: inc/api/class-wprus-api-abstract.php:811
 msgid "Action not sent because a security token could not be obtained."
 msgstr "由于无法获取安全令牌，操作未发送。"
 
-#: inc/templates/admin/encryption-metabox.php:38
+#: inc/class-wprus-settings.php:303
+#: inc/api/admin/class-wprus-admin-test.php:117
+msgid "Action settings differ between the two sites."
+msgstr "两个站点的操作设置不一致。"
+
+#: inc/templates/admin/encryption-metabox.php:49
 msgid "Action Signature Key"
 msgstr "操作签名密钥"
 
-#: inc/templates/admin/encryption-metabox.php:12
+#: inc/templates/admin/encryption-metabox.php:23
 msgid "Action Token Validity Duration"
 msgstr "动作令牌有效期"
 
-#: inc/templates/admin/help.php:76
+#: inc/templates/admin/help.php:82
 msgid ""
 "Activate and check the logs on both local and remote sites when testing (WP "
 "Remote Users Sync > Activity Logs > Enable Logs) ; try to find any "
@@ -216,25 +204,25 @@ msgid ""
 msgstr ""
 "测试时，请在本地站点和远程站点上启用并检查日志（WP Remote Users Sync > 活动日志 > 启用日志）；查找任何不一致并调整设置"
 
-#: inc/templates/admin/main-settings-page.php:18
+#: inc/templates/admin/main-settings-page.php:29
 msgid "Activity Logs"
 msgstr "活动日志"
 
-#: inc/templates/admin/add-site-metabox.php:9
+#: inc/templates/admin/add-site-metabox.php:14
 msgid "Add"
 msgstr "添加"
 
-#: inc/class-wprus-settings.php:264
+#: inc/class-wprus-settings.php:396
 msgid "Add Remote Site"
 msgstr "添加远程站点"
 
-#. %1$s is the url of the script ; %2$s is the action called
-#: inc/api/class-wprus-api-abstract.php:1294
+#. %1$s is the url of the script ; %2$s is the action called.
+#: inc/api/class-wprus-api-abstract.php:1291
 #, php-format
 msgid "Added %1$s async URL in %2$s"
 msgstr "已在%2$s中添加%1$s异步网址"
 
-#: inc/class-wprus-logger.php:45
+#: inc/class-wprus-logger.php:82
 msgid "Alert"
 msgstr "提醒"
 
@@ -242,33 +230,43 @@ msgstr "提醒"
 msgid "Alexandre Froger"
 msgstr "Alexandre Froger"
 
-#: inc/templates/admin/authorization-metabox.php:24
+#: inc/class-wprus-settings.php:302
+msgid "All action settings match."
+msgstr "所有操作设置均一致。"
+
+#: inc/templates/admin/authorization-metabox.php:40
 msgid "Allow Anonymous Sync Operations"
 msgstr "允许匿名同步操作"
 
-#: inc/templates/admin/help.php:165
+#: inc/templates/admin/help.php:177
 msgid "An action request (non-blocking: a response is not needed)"
 msgstr "操作请求（不阻塞：不需要响应）"
 
-#: inc/class-wprus-settings.php:189
+#: inc/class-wprus-settings.php:304
+msgid ""
+"An action will not synchronize unless it is enabled as Outgoing on the "
+"sending site and Incoming on the receiving site."
+msgstr "只有在发送站点启用相应的传出操作，并在接收站点启用相应的传入操作后，该操作才会同步。"
+
+#: inc/class-wprus-settings.php:301
 msgid ""
 "An undefined error occured - please visit the permalinks settings page and "
 "try again."
 msgstr "发生未定义的错误-请访问永久链接设置页面，然后重试。"
 
-#: inc/api/class-wprus-api-abstract.php:760
+#: inc/api/admin/class-wprus-admin-test.php:192
 msgid ""
 "an undefined error occured. Please make sure the address is correct and try "
 "again."
 msgstr "发生未定义的错误。请确保地址正确，然后重试。"
 
-#: inc/class-wprus-settings.php:188
+#: inc/class-wprus-settings.php:300
 msgid ""
 "Are you sure you want to remove this site? It will only take effect after "
 "saving the settings."
 msgstr "您确定要删除此网站吗？该设置仅在保存设置后生效。"
 
-#: inc/templates/admin/help.php:170
+#: inc/templates/admin/help.php:182
 msgid ""
 "Asynchronous actions (Login & Logout by default) are the most costly: the "
 "operations themselves are not blocking, but their Action Tokens have to be "
@@ -277,7 +275,7 @@ msgid ""
 msgstr ""
 "异步操作（默认情况下为“登录”和“注销”）代价最高：操作本身并未阻塞，但是每次都必须事先更新其操作令牌：出于安全原因，在浏览器触发操作时必须使用真正的随机数、一次性令牌。"
 
-#: inc/templates/admin/help.php:171
+#: inc/templates/admin/help.php:183
 msgid ""
 "Asynchronous actions are also potentially more susceptible to failure in "
 "case of network issues, such as if the page load is interrupted or the "
@@ -286,15 +284,15 @@ msgid ""
 msgstr ""
 "如果出现网络问题，例如页面加载中断或浏览器中的排队脚本调用失败，异步操作也很可能会导致失败。这是必要的权衡，因为这些操作需要身份验证Cookie的操作。"
 
-#: inc/class-wprus-settings.php:271
+#: inc/class-wprus-settings.php:403
 msgid "Authentication & Encryption"
 msgstr "身份验证和加密"
 
-#: inc/templates/admin/help.php:133
+#: inc/templates/admin/help.php:145
 msgid "Authentication tokens"
 msgstr "认证令牌"
 
-#: inc/templates/admin/browser-support-metabox.php:11
+#: inc/templates/admin/browser-support-metabox.php:22
 msgid ""
 "Because Safari and browsers on iOS devices do not allow cross-domain cookie "
 "manipulation by default for privacy reasons, Login User Action in these "
@@ -304,7 +302,7 @@ msgstr ""
 "出于隐私原因，Safari 和 iOS 设备上的浏览器默认不允许跨域 Cookie "
 "操作，因此这些浏览器中的“登录”用户操作通过明确重定向完成，而“注销”用户操作会让用户在所有浏览器中注销。"
 
-#: inc/templates/admin/help.php:88
+#: inc/templates/admin/help.php:94
 msgid ""
 "Because these browsers prevent cross-domain third-party cookie manipulation "
 "by default, explicit redirections to log in users and destroying all the "
@@ -315,13 +313,13 @@ msgstr ""
 "由于这些浏览器默认阻止跨域第三方 Cookie 操作，因此必须通过明确重定向让用户登录，并在注销时销毁所有用户会话。此方法仅操作第一方 "
 "Cookie，类似于使用 Google 帐号登录 YouTube。"
 
-#: inc/templates/admin/help.php:59
+#: inc/templates/admin/help.php:64
 msgid ""
 "Before opening a new thread in the WordPress Support forum, please check the "
 "following:"
 msgstr "在 WordPress 支持论坛中发布新主题之前，请检查以下事项："
 
-#: inc/templates/admin/help.php:208
+#: inc/templates/admin/help.php:220
 msgid ""
 "Both Site 1 and Site 2 have WooCommerce enabled, therefore the role "
 "\"shop_manager\" exists on both sites, but \"custom_role1\" does not exist "
@@ -329,122 +327,136 @@ msgid ""
 msgstr ""
 "站点1和站点2都启用了WooCommerce，因此两个站点上都存在角色“shop_manager”，而站点2上不存在“custom_role1”角色。"
 
-#: inc/class-wprus-settings.php:278
+#: inc/class-wprus-settings.php:410
 msgid "Browser Support"
 msgstr "浏览器支持"
 
-#: inc/templates/admin/help.php:261
+#: inc/templates/admin/help.php:273
 msgid "Can it be tested on localhost first?"
 msgstr "可以先在本地主机上对其进行测试吗？"
 
-#. %d is the current number of log entries
-#: inc/class-wprus-logger.php:160 inc/templates/admin/logs-metabox.php:27
+#. %d is the current number of log entries.
+#: inc/class-wprus-logger.php:241 inc/templates/admin/logs-metabox.php:48
 msgid "Clear All (%d entries)"
 msgstr "全部删除（%d个条目）"
 
-#: inc/templates/admin/help.php:245
+#: inc/templates/admin/help.php:80
+msgid ""
+"Click Test for each saved site. The result reports every Action setting "
+"difference or a connection error."
+msgstr "对每个已保存的站点点击“测试”。测试结果会列出所有操作设置差异或连接错误。"
+
+#: inc/templates/admin/help.php:257
 msgid ""
 "Communications are encrypted, signed, token-validated and IP-validated to "
 "make the process as secure as possible."
 msgstr "通信经过加密、签名、令牌验证和IP验证，以使过程尽可能安全。"
 
-#: inc/templates/admin/help.php:195
+#: inc/templates/admin/main-settings-page.php:54
+msgid ""
+"Connected sites share the same credentials and must be mutually trusted. Per-"
+"site settings control synchronization behavior, not access permissions."
+msgstr "连接的站点共享相同的凭据，必须相互信任。各站点的设置控制的是同步行为，而不是访问权限。"
+
+#: inc/templates/admin/help.php:207
 msgid "Consider the following scenario:"
 msgstr "请考虑以下情形："
 
-#: inc/api/class-wprus-api-abstract.php:199
+#: inc/api/class-wprus-api-abstract.php:218
 msgid "Could not decrypt data: invalid bundle."
 msgstr "无法解密数据：无效的捆绑包。"
 
-#. %1$s is the username; %2$s is the action; %3$s is the remote site URL
-#: inc/api/class-wprus-api-abstract.php:902
+#. %1$s is the username; %2$s is the action; %3$s is the remote site URL.
+#: inc/api/class-wprus-api-abstract.php:799
 #, php-format
 msgid ""
 "Could not obtain a token for username \"%1$s\"; action \"%2$s\" was not sent "
 "to %3$s."
 msgstr "无法获取用户名“%1$s”的令牌；操作“%2$s”未发送到 %3$s。"
 
-#: inc/class-wprus-settings.php:89 inc/templates/admin/help.php:30
+#: inc/class-wprus-settings.php:181 inc/api/admin/class-wprus-admin-test.php:82
+#: inc/templates/admin/help.php:35
 msgid "Create"
 msgstr "创建"
 
-#. %s is the username
-#: inc/api/class-wprus-api-create.php:127
+#. %s is the username.
+#: inc/api/class-wprus-api-create.php:165
 #, php-format
 msgid "Create action - firing action for username \"%s\""
 msgstr "创建操作-为用户名“%s”触发操作"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-create.php:67
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-create.php:89
 #, php-format
 msgid "Create action - successfully created user \"%1$s\" from %2$s."
 msgstr "创建操作-已成功从%2$s创建用户“%1$s”。"
 
-#. %1$s is the error ; %2$s is the username ; %3$s is the caller
-#: inc/api/class-wprus-api-create.php:52
+#. %1$s is the error; %2$s is the username; %3$s is the caller.
+#: inc/api/class-wprus-api-create.php:74
 #, php-format
 msgid "Create action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr "创建操作失败-来自“%3$s”的用户“%2$s”的“%1$s”。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-create.php:87
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-create.php:115
 #, php-format
 msgid "Create action failed - incoming create action not enabled for %s"
 msgstr "创建操作失败-未为%s启用传入的创建操作"
 
-#: inc/api/class-wprus-api-update.php:32 inc/api/class-wprus-api-create.php:23
+#: inc/api/class-wprus-api-update.php:53 inc/api/class-wprus-api-create.php:40
 msgid "Create action failed - received invalid data."
 msgstr "创建操作失败-接收到无效数据。"
 
-#: inc/class-wprus-settings.php:91 inc/templates/admin/help.php:37
+#: inc/class-wprus-settings.php:183 inc/api/admin/class-wprus-admin-test.php:84
+#: inc/templates/admin/help.php:42
 msgid "Delete"
 msgstr "删除"
 
-#. %s is the username
-#: inc/api/class-wprus-api-delete.php:116
+#. %s is the username.
+#: inc/api/class-wprus-api-delete.php:156
 #, php-format
 msgid "Delete action - firing action for username \"%s\""
 msgstr "删除操作-用户名“%s”的触发操作"
 
-#. %1$s is the username, %2$s is the caller, %3$s is the reassign username
-#: inc/api/class-wprus-api-delete.php:73
+#. %1$s is the username, %2$s is the caller, %3$s is the reassign username.
+#: inc/api/class-wprus-api-delete.php:103
 #, php-format
 msgid ""
 "Delete action - successfully deleted user \"%1$s\" from %2$s and reassigned "
 "content to %3$s."
 msgstr "删除操作-成功将用户“%1$s”从%2$s中删除，并将内容重新分配给了%3$s。"
 
-#. %1$s is the username, %2$s is the caller, %3$s is the reassign username
-#: inc/api/class-wprus-api-delete.php:61
+#. %1$s is the username, %2$s is the caller, %3$s is the reassign username.
+#: inc/api/class-wprus-api-delete.php:91
 #, php-format
 msgid ""
 "Delete action - successfully deleted user \"%1$s\" from %2$s but failed to "
 "reassign content to %3$s."
 msgstr "删除操作-已成功从%2$s中删除用户“%1$s”，但未能将内容重新分配给%3$s。"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-delete.php:85
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-delete.php:115
 #, php-format
 msgid "Delete action - successfully deleted user \"%1$s\" from %2$s."
 msgstr "删除操作-已成功从%2$s中删除用户“%1$s”。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-delete.php:97
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-delete.php:128
 #, php-format
 msgid "Delete action failed - incoming delete action not enabled for %s"
 msgstr "删除操作失败-未为%s启用传入的删除操作"
 
-#: inc/api/class-wprus-api-delete.php:22
+#: inc/api/class-wprus-api-delete.php:39
 msgid "Delete action failed - received invalid data."
 msgstr "删除操作失败-接收到无效数据。"
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-delete.php:50
+#. %1$s is the username ; %2$s is the caller.
+#: inc/api/class-wprus-api-delete.php:72
 #, php-format
 msgid "Delete action failed - user \"%1$s\" from %2$s was not found locally."
 msgstr "删除操作失败-在本地找不到%2$s中的用户“%1$s”。"
 
-#: inc/templates/admin/help.php:143
+#: inc/templates/admin/help.php:155
 msgid ""
 "Despite these strong security measures, administrators use this plugin at "
 "their own risk ; the author will not be held liable for any damages "
@@ -452,13 +464,17 @@ msgid ""
 msgstr ""
 "尽管采取了这些强大的安全措施，管理员仍需自行承担使用此插件的风险。对于因使用WP Remote Users Sync而造成的任何损失，作者概不负责。"
 
-#: inc/templates/admin/authorization-metabox.php:28
+#: inc/templates/admin/authorization-metabox.php:44
 msgid ""
 "Disable checking the origin of the actions received by the current site "
 "before synchronising."
 msgstr "同步之前，请禁用检查当前站点接收到的操作的来源。"
 
-#: inc/templates/admin/browser-support-metabox.php:49
+#: inc/class-wprus-settings.php:308
+msgid "Disabled here but enabled on the remote site."
+msgstr "本站点已禁用，但远程站点已启用。"
+
+#: inc/templates/admin/browser-support-metabox.php:60
 msgid ""
 "Displaying a message makes the redirection take a longer time, but it "
 "provides information to the end user for a better user experience. "
@@ -466,173 +482,148 @@ msgid ""
 "during login."
 msgstr "显示消息会使重定向耗时更长，但能向最终用户提供信息，从而改善使用体验。如果登录时只联系少量远程站点，建议选中此选项。"
 
-#: inc/templates/admin/export-metabox.php:74
+#: inc/templates/admin/export-metabox.php:90
 msgid "Download "
 msgstr "下载 "
 
-#: inc/class-wprus-settings.php:120
+#: inc/class-wprus-settings.php:222
 msgid "Edit configuration"
 msgstr "编辑配置"
 
-#: inc/templates/admin/logs-metabox.php:12
+#: inc/templates/admin/logs-metabox.php:33
 msgid "Enable Logs"
 msgstr "启用日志"
 
-#: inc/api/class-wprus-api-abstract.php:736
-#: inc/api/class-wprus-api-abstract.php:749
+#: inc/class-wprus-settings.php:307
+msgid "Enabled here but disabled on the remote site."
+msgstr "本站点已启用，但远程站点已禁用。"
+
+#: inc/api/admin/class-wprus-admin-test.php:168
+#: inc/api/admin/class-wprus-admin-test.php:181
 msgid "Error contacting the remote site: "
 msgstr "联系远程站点时出错： "
 
-#: inc/class-wprus-settings.php:191
+#: inc/class-wprus-settings.php:311
 msgid ""
 "Error: invalid file name. Please use a file exported with WP Remote Users "
 "Sync."
 msgstr "错误：无效的文件名。请使用通过WP Remote Users Sync导出的文件。"
 
-#: inc/class-wprus-settings.php:192
+#: inc/class-wprus-settings.php:312
 msgid ""
 "Error: invalid file. Please use a non-empty file exported with WP Remote "
 "Users Sync."
 msgstr "错误：文件无效。请使用随WP Remote Users Sync导出的非空文件。"
 
-#: inc/class-wprus-settings.php:193
+#: inc/class-wprus-settings.php:313
 msgid ""
 "Error: the server hung up unexpectedly. Please try to import users in "
 "smaller batches."
 msgstr "错误：服务器意外挂起。请尝试批量导入用户。"
 
-#: inc/class-wprus-logger.php:150 inc/api/class-wprus-api-abstract.php:704
+#: inc/class-wprus-logger.php:220 inc/class-wprus-logger.php:231
+#: inc/class-wprus-logger.php:258 inc/class-wprus-logger.php:269
+#: inc/api/admin/class-wprus-api-admin.php:153
+#: inc/api/admin/class-wprus-api-admin.php:159
 msgid "Error: unauthorized access - please reload the page and try again."
 msgstr "错误：未经授权的访问-请重新加载页面，然后重试。"
 
-#: inc/templates/admin/help.php:67
+#: inc/templates/admin/help.php:72
 msgid "exactly"
 msgstr "完全"
 
-#: inc/templates/admin/help.php:113
+#: inc/templates/admin/help.php:119
 msgid ""
 "Existing users remain untouched, until an enabled incoming action is "
 "received from a remote site."
 msgstr "现有用户保持不变，直到从远程站点收到已启用的传入操作。"
 
-#: inc/templates/admin/export-metabox.php:68
+#: inc/templates/admin/export-metabox.php:84
 msgid "Export "
 msgstr "导出 "
 
-#: inc/templates/admin/help.php:278
-msgid "Export all users"
-msgstr "导出所有用户"
-
-#: inc/templates/admin/help.php:290
-msgid ""
-"Export batches of users - for example, to export 500 users at a time, Max # "
-"is set to 500 and Offset to 0, 500, 1,000, 1,500, 2,000... and the export "
-"operation is repeated until there are no more users to export."
-msgstr ""
-"导出一批用户-例如，一次导出500个用户，将“最大数量”设置为500，将“偏移”设置为0、500、1,000、1,500、2,000 ..."
-"，并重复导出操作，直到没有更多用户要导出为止。"
-
-#: inc/class-wprus-settings.php:309
+#: inc/class-wprus-settings.php:441
 msgid "Export Users"
 msgstr "导出用户"
 
-#: inc/templates/admin/help.php:287
-msgid "Export users with or without specified metadata"
-msgstr "导出具有或不具有指定元数据的用户"
-
-#: inc/templates/admin/help.php:284
-msgid "Export users with or without their roles"
-msgstr "导出具有或不具有其角色的用户"
-
-#: inc/templates/admin/help.php:281
-msgid "Export users with specified roles"
-msgstr "导出具有指定角色的用户"
-
-#: inc/templates/admin/export-metabox.php:54
+#: inc/templates/admin/export-metabox.php:70
 msgid "Export users with their roles"
 msgstr "导出用户及其角色"
 
-#: inc/templates/admin/help.php:298
-msgid ""
-"Exported files are not directly accessible by URL: only administrators can "
-"access them."
-msgstr "通过网址不能直接访问导出的文件：只有管理员可以访问它们。"
-
-#: inc/templates/admin/encryption-metabox.php:16
+#: inc/templates/admin/encryption-metabox.php:27
 msgid ""
 "Expressed in seconds, the duration after which generated action tokens "
 "expire and need to be renewed."
 msgstr "以秒为单位表示，所生成的动作令牌到期并需要更新的持续时间。"
 
-#: inc/templates/admin/help.php:234
+#: inc/templates/admin/help.php:246
 msgid ""
 "Extra user information can be synchronised too out of the box as long as "
 "they are stored in the user metadata."
 msgstr "只要其他的用户信息存储在用户元数据中，它们也可以立即进行同步。"
 
-#: inc/class-wprus.php:35
+#: inc/class-wprus.php:74
 msgid "Failed to create the necessary database table(s)."
 msgstr "无法创建必要的数据库表。"
 
-#: inc/api/class-wprus-api-abstract.php:282
+#: inc/api/class-wprus-api-abstract.php:306
 msgid "Failed to create token - invalid payload"
 msgstr "无法创建令牌-有效载荷无效"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-abstract.php:1051
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:954
 #, php-format
 msgid "Failed to renew token for %s"
 msgstr "无法续签%s的令牌"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-abstract.php:1036
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:939
 #, php-format
 msgid "Failed to renew token for %s - retrying..."
 msgstr "无法为%s续订令牌-正在重试..."
 
-#: inc/templates/admin/export-metabox.php:45
+#: inc/templates/admin/export-metabox.php:61
 msgid "Filter users by role (leave empty to export all users):"
 msgstr "按角色过滤用户（留空以导出所有用户）："
 
-#: inc/templates/admin/help.php:137
+#: inc/templates/admin/help.php:149
 msgid ""
 "For all synchronous actions, because they are fired server-side, IP "
 "verification can be enabled using the IP Whitelist setting with IP addresses "
 "to be compared against the remote IP address."
 msgstr "对于所有同步操作，由于它们是在服务器端触发的，因此可以使用IP白名单设置启用IP验证，并将IP地址与远程IP地址进行比较。"
 
-#: inc/templates/admin/help.php:235
+#: inc/templates/admin/help.php:247
 msgid ""
 "For example, it means all the address and profile information in WooCommerce "
 "can be synchronised, but not the orders status or subscription status."
 msgstr "例如，这意味着可以同步WooCommerce中的所有地址和个人资料信息，但不能同步订单状态或订阅状态。"
 
-#: inc/templates/admin/help.php:115 inc/templates/admin/help.php:273
+#: inc/templates/admin/help.php:121 inc/templates/admin/help.php:285
 msgid ""
 "For existing user databases in need of immediate synchronisation, "
 "administrators should use a third-party user import and export tool to "
 "transfer users between sites."
 msgstr "对于需要立即同步的现有用户数据库，管理员应使用第三方用户导入和导出工具在站点之间传输用户。"
 
-#: inc/templates/admin/help.php:115
-msgid ""
-"For existing user databases in need of immediate synchronisation, WP Remote "
-"Users Sync provides its own user import/export tool."
-msgstr "对于需要立即同步的现有用户数据库，WP Remote Users Sync 提供了自己的用户导入和导出工具。"
-
-#: inc/templates/admin/browser-support-metabox.php:29
+#: inc/templates/admin/browser-support-metabox.php:40
 msgid "Force Disable Login Redirects & Logout Everywhere"
 msgstr "强制禁用登录重定向和全局注销"
 
-#: inc/templates/admin/browser-support-metabox.php:16
+#: inc/templates/admin/browser-support-metabox.php:27
 msgid "Force Login Redirects & Logout Everywhere"
 msgstr "强制登录重定向和全局注销"
 
-#: inc/templates/admin/main-settings-page.php:24
+#: inc/templates/admin/site-metabox.php:109
+#: inc/templates/admin/site-metabox-template.php:98
+msgid "Get remote Outgoing metadata keys"
+msgstr "获取远程站点的传出元数据键"
+
+#: inc/templates/admin/main-settings-page.php:35
 msgid "Help"
 msgstr "帮助"
 
-#: inc/templates/admin/help.php:316
+#: inc/templates/admin/help.php:302
 msgid ""
 "Help is provided for general enquiries and bug fixes only: feature requests, "
 "extra integration or conflict resolution with third-party themes or plugins, "
@@ -641,19 +632,19 @@ msgid ""
 msgstr ""
 "仅针对常规查询和错误修复提供帮助：功能请求，与第三方主题或插件的额外集成或冲突解决以及特定的设置疑难解答请求将免费解决（交易方法和金额由插件作者自行决定）。"
 
-#: inc/templates/admin/help.php:130
+#: inc/templates/admin/help.php:142
 msgid "HMAC signature"
 msgstr "HMAC签名"
 
-#: inc/templates/admin/help.php:188
+#: inc/templates/admin/help.php:200
 msgid "How are user roles handled when a user is synchronised?"
 msgstr "同步用户时如何处理用户角色？"
 
-#: inc/templates/admin/help.php:11
+#: inc/templates/admin/help.php:16
 msgid "How does it work?"
 msgstr "它是如何工作的？"
 
-#: inc/templates/admin/help.php:270
+#: inc/templates/admin/help.php:282
 msgid "How to export users from this site and import them into a remote site?"
 msgstr "如何从该站点导出用户并将其导入到远程站点？"
 
@@ -665,15 +656,15 @@ msgstr "https://froger.me/"
 msgid "https://github.com/froger-me/wp-remote-users-sync"
 msgstr "https://github.com/froger-me/wp-remote-users-sync"
 
-#: inc/templates/admin/encryption-metabox.php:42
+#: inc/templates/admin/encryption-metabox.php:53
 msgid "Ideally a random string, used to authenticate remote operations data."
 msgstr "理想情况下，是一个随机字符串，用于认证远程操作数据。"
 
-#: inc/templates/admin/encryption-metabox.php:28
+#: inc/templates/admin/encryption-metabox.php:39
 msgid "Ideally a random string, used to encrypt remote operations data."
 msgstr "理想情况下，是一个随机字符串，用于加密远程操作数据。"
 
-#: inc/templates/admin/browser-support-metabox.php:35
+#: inc/templates/admin/browser-support-metabox.php:46
 msgid ""
 "If checked and if the connected remote sites are on different top level "
 "domains, Login and Logout User Action in Safari and browsers on iOS devices "
@@ -683,24 +674,24 @@ msgstr ""
 "如果选中此项，并且连接的远程站点位于不同的顶级域名下，则 Safari 和 iOS "
 "设备浏览器中的“登录”和“注销”用户操作将无法工作，除非用户已在浏览器设置中手动允许跨站 Cookie 跟踪。"
 
-#: inc/templates/admin/browser-support-metabox.php:21
+#: inc/templates/admin/browser-support-metabox.php:32
 msgid ""
 "If checked, all browsers will behave like Safari and browsers on iOS devices."
 msgstr "如果选中此项，所有浏览器都将采用与 Safari 和 iOS 设备上的浏览器相同的行为。"
 
-#: inc/templates/admin/browser-support-metabox.php:48
+#: inc/templates/admin/browser-support-metabox.php:59
 msgid ""
 "If checked, strict redirects will be done silently without message displayed "
 "to the end user."
 msgstr "如果选中此项，严格重定向将静默执行，不会向最终用户显示消息。"
 
-#: inc/templates/admin/export-metabox.php:39
+#: inc/templates/admin/export-metabox.php:55
 msgid ""
 "If not empty, only the users corresponding to the specified usernames will "
 "be included at export."
 msgstr "如果此项不为空，导出时将仅包含与指定用户名对应的用户。"
 
-#: inc/templates/admin/help.php:256
+#: inc/templates/admin/help.php:268
 msgid ""
 "If other actions for this user are fired before that (Login, Logout, Delete, "
 "Password, Metadata), nothing will happen, and an action failure log entry "
@@ -708,301 +699,327 @@ msgid ""
 msgstr ""
 "如果在此之前触发了该用户的其他操作（登录、注销、删除、密码、元数据），则不会发生任何事情，并且如果选中了“启用日志”框，则将记录操作失败日志条目。"
 
-#: inc/templates/admin/help.php:255
+#: inc/templates/admin/help.php:267
 msgid ""
 "If the incoming Create action is enabled along with the incoming Update "
 "action, the user will be synchronised on the remote website upon user update."
 msgstr "如果启用了传入的“创建”操作以及传入的“更新”操作，则用户更新后，将在远程网站上同步用户。"
 
-#: inc/templates/admin/help.php:46
+#: inc/templates/admin/help.php:51
 msgid ""
 "If the incoming roles do not exist on or are not accepted by the remote site,"
 " they are ignored."
 msgstr "如果传入角色在远程站点上不存在或未被远程站点接受，则将忽略它们。"
 
-#: inc/templates/admin/help.php:34
+#: inc/templates/admin/help.php:39
 msgid ""
 "If the user does not exist on the remote site and the incoming Create action "
 "is enabled, a synchronised user is created instead."
 msgstr "如果远程站点上不存在该用户，并且启用了传入的“创建”操作，则会创建一个同步的用户。"
 
-#: inc/templates/admin/import-metabox.php:15
+#: inc/api/class-wprus-api-meta.php:515
+msgid "Ignored an invalid metadata exclusion expression."
+msgstr "已忽略一个无效的元数据排除表达式。"
+
+#: inc/templates/admin/import-metabox.php:20
 msgid "Import"
 msgstr "导入设置"
 
-#: inc/class-wprus-settings.php:319
+#: inc/class-wprus-settings.php:451
 msgid "Import Users"
 msgstr "导入用户"
 
-#: inc/templates/admin/help.php:293
-msgid "Import users into the remote site using the file(s) previously exported"
-msgstr "使用先前导出的文件将用户导入远程站点"
+#: inc/templates/admin/encryption-metabox.php:63
+msgid ""
+"IMPORTANT: All connected sites belong to the same trusted group. Only "
+"connect sites you fully trust, and make sure every site in the group is "
+"equally trusted."
+msgstr "重要：所有连接的站点都属于同一个受信任的组。请只连接您完全信任的站点，并确保组中的每个站点都受到同等程度的信任。"
 
-#: inc/templates/admin/encryption-metabox.php:32
-#: inc/templates/admin/encryption-metabox.php:46
+#: inc/templates/admin/encryption-metabox.php:43
+#: inc/templates/admin/encryption-metabox.php:57
 msgid "IMPORTANT: For security reasons, keep this value ABSOLUTELY SECRET."
 msgstr "重要信息：出于安全原因，请绝对保留此值。"
 
-#: inc/templates/admin/help.php:85
+#: inc/templates/admin/help.php:91
 msgid ""
 "In Safari and iOS browsers, why do I see a \"Processing...\" message on "
 "Login, and why are users logged out everywhere on Logout?"
 msgstr "为什么在 Safari 和 iOS 浏览器中登录时会看到“处理中……”消息，注销时用户会在所有位置注销？"
 
-#: inc/templates/admin/help.php:155
+#: inc/templates/admin/site-metabox.php:68
+#: inc/templates/admin/site-metabox-template.php:58
+msgid ""
+"In the \"Incoming Actions\" section of the settings on the remote site, use "
+"the \"Get remote Outgoing metadata keys\" button if the keys selected above "
+"are not provided for selection in the \"List of metadata to accept\"."
+msgstr "如果远程站点设置中的“传入操作”部分未在“要接受的元数据列表”中提供上方所选的键，请使用“获取远程站点的传出元数据键”按钮。"
+
+#: inc/templates/admin/help.php:167
 msgid ""
 "In the worst case scenario, three requests are made to EACH remote site when "
 "doing synchronisation:"
 msgstr "在最坏的情况下，同步时会向EACH远程站点发出三个请求："
 
-#: inc/api/class-wprus-api-abstract.php:625
-msgid "incoming"
-msgstr "传入"
-
-#: inc/templates/admin/site-metabox.php:57
-#: inc/templates/admin/site-metabox-template.php:57
+#: inc/templates/admin/site-metabox.php:82
+#: inc/templates/admin/site-metabox-template.php:72
 msgid "Incoming Actions"
 msgstr "传入操作"
 
-#: inc/class-wprus-logger.php:42
+#: inc/class-wprus-logger.php:79
 msgid "Info"
 msgstr "信息"
 
-#: inc/templates/admin/help.php:136
+#: inc/api/admin/class-wprus-api-admin.php:79
+msgid "Invalid administrative request."
+msgstr "无效的管理请求。"
+
+#: inc/api/admin/class-wprus-admin-test.php:72
+msgid "Invalid connection test request."
+msgstr "无效的连接测试请求。"
+
+#: inc/api/admin/class-wprus-admin-meta.php:66
+msgid "Invalid outgoing metadata request."
+msgstr "无效的传出元数据请求。"
+
+#: inc/templates/admin/help.php:148
 msgid "IP verification"
 msgstr "IP验证"
 
-#: inc/class-wprus-settings.php:285
+#: inc/class-wprus-settings.php:417
 msgid "IP Whitelist"
 msgstr "IP白名单"
 
-#: inc/templates/admin/help.php:142
+#: inc/templates/admin/help.php:154
 msgid "It is HIGHLY recommended to only connect https-enabled websites."
 msgstr "强烈建议仅连接启用了https的网站。"
 
-#: inc/templates/admin/help.php:141
+#: inc/templates/admin/help.php:153
 msgid "It is HIGHLY recommended to use the IP Whitelist setting."
 msgstr "强烈建议使用IP白名单设置。"
 
-#: inc/templates/admin/help.php:56
+#: inc/templates/admin/help.php:61
 msgid "It's not working!"
 msgstr "没用！"
 
-#: inc/templates/admin/help.php:225
+#: inc/templates/admin/help.php:237
 msgid ""
 "john_doe56's new synchronised roles on Site 2 are \"author\" and "
 "\"shop_manager\""
 msgstr "john_doe56在站点2上的新同步角色是“作者”和“shop_manager”"
 
-#: inc/templates/admin/ip-whitelist-metabox.php:13
+#: inc/templates/admin/ip-whitelist-metabox.php:24
 msgid "Leave blank to accept any IP address (not recommended)."
 msgstr "保留空白以接受任何IP地址（不建议）。"
 
-#: inc/templates/admin/ip-whitelist-metabox.php:11
+#: inc/templates/admin/ip-whitelist-metabox.php:22
 msgid ""
 "List of IP addresses and/or CIDRs of remote sites to authorise (one IP "
 "address or CIDR per line)."
 msgstr "要授权的远程站点 IP 地址和/或 CIDR 列表（每行一个 IP 地址或 CIDR）。"
 
-#: inc/templates/admin/site-metabox.php:113
-#: inc/templates/admin/site-metabox-template.php:103
+#: inc/templates/admin/site-metabox.php:100
+#: inc/templates/admin/site-metabox-template.php:90
 msgid "List of metadata to accept (leave empty to accept none):"
 msgstr "要接受的元数据列表（留空则不接受任何元数据）："
 
-#: inc/templates/admin/export-metabox.php:58
+#: inc/templates/admin/export-metabox.php:74
 msgid "List of metadata to export (leave empty to export none):"
 msgstr "要导出的元数据列表（留空则不导出）："
 
-#: inc/templates/admin/site-metabox.php:36
-#: inc/templates/admin/site-metabox-template.php:36
+#: inc/templates/admin/site-metabox.php:60
+#: inc/templates/admin/site-metabox-template.php:50
 msgid "List of metadata to transfer (leave empty to transfer none):"
 msgstr "要传输的元数据列表（留空则不传输）："
 
-#: inc/templates/admin/site-metabox.php:93
-#: inc/templates/admin/site-metabox-template.php:92
+#: inc/templates/admin/site-metabox.php:112
+#: inc/templates/admin/site-metabox-template.php:100
 msgid "List of roles to accept (leave empty to accept all):"
 msgstr "要接受的角色列表（留空以接受所有角色）："
 
-#: inc/templates/admin/site-metabox.php:46
-#: inc/templates/admin/site-metabox-template.php:46
+#: inc/templates/admin/site-metabox.php:71
+#: inc/templates/admin/site-metabox-template.php:61
 msgid "List of roles to transfer (leave empty to transfer none):"
 msgstr "要传输的角色列表（留空则不传输）："
 
-#: inc/templates/admin/help.php:18
+#: inc/templates/admin/help.php:23
 msgid "List of supported actions by default:"
 msgstr "默认情况下支持的操作列表："
 
-#: inc/class-wprus-settings.php:87 inc/templates/admin/help.php:22
+#: inc/class-wprus-settings.php:179 inc/api/admin/class-wprus-admin-test.php:80
+#: inc/templates/admin/help.php:27
 msgid "Login"
 msgstr "登录"
 
-#: inc/templates/admin/help.php:96
+#: inc/templates/admin/help.php:102
 msgid "Login & Logout are not working"
 msgstr "登录和注销不起作用"
 
-#. %s is the username
-#: inc/api/class-wprus-api-login.php:140
+#. %s is the username.
+#: inc/api/class-wprus-api-login.php:199
 #, php-format
 msgid "Login action - enqueueing asynchronous actions for username \"%s\""
 msgstr "登录操作-为用户名“%s”加入异步操作"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-login.php:95
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-login.php:141
 #, php-format
 msgid "Login action - successfully logged in user \"%1$s\" from %2$s."
 msgstr "登录操作-已成功从%2$s登录用户“%1$s”。"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-login.php:106
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-login.php:153
 #, php-format
 msgid "Login action aborted - user \"%1$s\" from %2$s does not exist locally."
 msgstr "登录操作被中止-%2$s中的用户“%1$s”在本地不存在。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-login.php:118
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-login.php:166
 #, php-format
 msgid "Login action failed - incoming login action not enabled for %s"
 msgstr "登录操作失败-未为%s启用传入的登录操作"
 
-#: inc/api/class-wprus-api-login.php:70
+#: inc/api/class-wprus-api-login.php:116
 msgid "Login action failed - received invalid data."
 msgstr "登录操作失败-接收到无效数据。"
 
-#: inc/templates/admin/help.php:99
+#: inc/templates/admin/help.php:105
 msgid ""
 "Login and Logout User Actions need to output some code in the browser to "
 "have an effect on the remote website because of the cookies used for "
 "authentication."
 msgstr "由于用于身份验证的cookie，登录和注销用户操作需要在浏览器中输出一些代码才能对远程网站产生影响。"
 
-#: inc/class-wprus-settings.php:88 inc/templates/admin/help.php:26
+#: inc/class-wprus-settings.php:180 inc/api/admin/class-wprus-admin-test.php:81
+#: inc/templates/admin/help.php:31
 msgid "Logout"
 msgstr "注销"
 
-#. %s is the username
-#: inc/api/class-wprus-api-logout.php:162
+#. %s is the username.
+#: inc/api/class-wprus-api-logout.php:195
 #, php-format
 msgid "Logout action - enqueueing asynchronous actions for username \"%s\""
 msgstr "注销操作-为用户名“%s”加入异步操作"
 
-#. %s is the username
-#: inc/api/class-wprus-api-logout.php:167
+#. %s is the username.
+#: inc/api/class-wprus-api-logout.php:200
 #, php-format
 msgid "Logout action - immediately firing actions for username \"%s\""
 msgstr "注销操作 - 立即为用户名“%s”触发操作"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:100
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:121
 #, php-format
 msgid "Logout action - successfully logged out user \"%1$s\" from %2$s."
 msgstr "注销操作-已成功从%2$s注销用户“%1$s”。"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:111
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:133
 #, php-format
 msgid "Logout action aborted - user \"%1$s\" from %2$s does not exist locally."
 msgstr "注销操作已中止-%2$s中的用户“%1$s”在本地不存在。"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-logout.php:122
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-logout.php:145
 #, php-format
 msgid "Logout action aborted - user \"%1$s\" from %2$s was not logged in."
 msgstr "注销操作已中止-来自%2$s的用户“%1$s”未登录。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-logout.php:134
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-logout.php:158
 #, php-format
 msgid "Logout action failed - incoming logout action not enabled for %s"
 msgstr "注销操作失败-未为%s启用传入注销操作"
 
-#: inc/api/class-wprus-api-logout.php:31
+#: inc/api/class-wprus-api-logout.php:52
 msgid "Logout action failed - received invalid data."
 msgstr "注销操作失败-接收到无效数据。"
 
-#: inc/api/class-wprus-api-logout.php:64
+#: inc/api/class-wprus-api-logout.php:85
 msgid "Logout action failed - the user is already logged out."
 msgstr "注销操作失败-用户已经注销。"
 
-#: inc/api/class-wprus-api-logout.php:228
+#: inc/api/class-wprus-api-logout.php:263
 msgid ""
 "Logout action failed - user not found, WPRUS connected sites were not "
 "notified for logout action."
 msgstr "注销操作失败 - 未找到用户，因此未向 WPRUS 连接的站点发送注销操作通知。"
 
-#: inc/class-wprus-settings.php:292
+#: inc/class-wprus-settings.php:424
 msgid "Logs"
 msgstr "日志"
 
-#: inc/api/class-wprus-api-abstract.php:620
+#: inc/api/admin/class-wprus-admin-test.php:149
 msgid ""
 "Malformed data - the test request was received but the data could not be "
 "extracted."
 msgstr "数据格式错误-收到测试请求，但无法提取数据。"
 
-#: inc/templates/admin/export-metabox.php:12
+#: inc/templates/admin/export-metabox.php:28
 msgid "Max. #"
 msgstr "最大 #"
 
-#: inc/templates/admin/export-metabox.php:16
+#: inc/templates/admin/export-metabox.php:32
 msgid "Maximum number of users to export. Leave at 0 to export all users."
 msgstr "导出的最大用户数。保留为0以导出所有用户。"
 
-#: inc/templates/admin/site-metabox.php:102
-#: inc/templates/admin/site-metabox-template.php:101
+#: inc/templates/admin/site-metabox.php:121
+#: inc/templates/admin/site-metabox-template.php:109
 msgid "Merge with existing roles"
 msgstr "与现有角色合并"
 
-#: inc/class-wprus-settings.php:94 inc/templates/admin/help.php:49
+#: inc/class-wprus-settings.php:186 inc/api/admin/class-wprus-admin-test.php:87
+#: inc/templates/admin/help.php:54
 msgid "Metadata"
 msgstr "元数据"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:205
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:311
 #, php-format
 msgid "Metadata action - added metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-为%3$s中的用户“%2$s”添加了元数据%1$s"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:219
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:325
 #, php-format
 msgid "Metadata action - deleted metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-已从%3$s中删除用户“%2$s”的元数据%1$s"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:238
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:352
 #, php-format
 msgid ""
 "Metadata action - failed to add metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法为%3$s中的用户“%2$s”添加元数据%1$s"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:252
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:366
 #, php-format
 msgid ""
 "Metadata action - failed to delete metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法从%3$s中删除用户“%2$s”的元数据%1$s"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:245
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:359
 #, php-format
 msgid ""
 "Metadata action - failed to update metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法从%3$s更新用户“%2$s”的元数据%1$s"
 
-#. %s is the usernames
-#: inc/api/class-wprus-api-meta.php:305
+#. %s is the usernames.
+#: inc/api/class-wprus-api-meta.php:446
 #, php-format
 msgid "Metadata action - firing action for username(s) %s"
 msgstr "元数据操作-用户名%s的触发操作"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:212
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:318
 #, php-format
 msgid "Metadata action - updated metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-已更新%3$s中用户“%2$s”的元数据%1$s"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-meta.php:270
+#. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-meta.php:392
 #, php-format
 msgid ""
 "Metadata action aborted - metadata %1$s for user \"%2$s\" from %3$s not "
@@ -1010,61 +1027,59 @@ msgid ""
 msgstr "元数据操作已中止-来自“%3$s”的用户“%2$s”的元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the sending site.
-#: inc/api/class-wprus-api-meta.php
+#: inc/api/class-wprus-api-meta.php:258
 #, php-format
 msgid "Metadata action blocked protected key %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作已阻止来自 %3$s 的用户“%2$s”的受保护字段 %1$s"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-meta.php:288
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-meta.php:411
 #, php-format
 msgid "Metadata action failed - incoming metadata action not enabled for %s"
 msgstr "元数据操作失败-未为%s启用传入的元数据操作"
 
-#: inc/templates/admin/main-settings-page.php:21
+#: inc/templates/admin/main-settings-page.php:32
 msgid "Miscellaneous"
 msgstr "其他"
 
-#: inc/api/class-wprus-api-abstract.php:608
-msgid ""
-"Mismatch Encryption settings - please make sure the action keys are "
-"correctly configured on both sites."
-msgstr "不匹配的加密设置-请确保在两个站点上正确配置了操作键。"
-
-#: inc/class-wprus-settings.php:105
+#: inc/class-wprus-settings.php:202
 msgid "Missing Authentication Key"
 msgstr "缺少验证密钥"
 
-#: inc/class-wprus-settings.php:104
+#: inc/class-wprus-settings.php:201
 msgid "Missing Encryption Key"
 msgstr "缺少加密密钥"
 
-#. %1$s is the WordPress support forum URL, %2$s is the Github URL
-#: inc/templates/admin/help.php:310
+#. %1$s is the WordPress support forum URL, %2$s is the GitHub URL.
+#: inc/templates/admin/help.php:296
 #, php-format
 msgid ""
 "More help can be found on %1$s for general inquiries and on %2$s for "
 "advanced troubleshooting."
 msgstr "有关一般咨询，请访问 %1$s；有关高级故障排除，请访问 %2$s。"
 
-#: inc/templates/admin/help.php:123
+#: inc/templates/admin/help.php:135
 msgid ""
 "Multiple layers of security are in place to protect the privacy, integrity "
 "and authenticity of communications between connected sites:"
 msgstr "多层安全措施可以保护连接站点之间通信的隐私，完整性和真实性："
 
-#: inc/templates/admin/browser-support-metabox.php:23
+#: inc/class-wprus-settings.php:309
+msgid "No eligible outgoing metadata keys were returned."
+msgstr "未返回符合条件的传出元数据键。"
+
+#: inc/templates/admin/browser-support-metabox.php:34
 msgid ""
 "Note: the Login User Action takes a significantly longer time to process "
 "when using explicit redirections, particularly if many remote sites are "
 "connected."
 msgstr "注意：使用明确重定向时，“登录”用户操作需要更长的处理时间，尤其是在连接了许多远程站点时。"
 
-#: inc/templates/admin/logs-metabox.php:20
+#: inc/templates/admin/logs-metabox.php:41
 msgid "Number of Log Entries"
 msgstr "日志条目数"
 
-#: inc/templates/admin/logs-metabox.php:32
+#: inc/templates/admin/logs-metabox.php:53
 msgid ""
 "Number of log entries to display, and the minimum number of rows to keep in "
 "the database during cleanup. Logs are cleaned up automatically every hour. "
@@ -1074,104 +1089,104 @@ msgstr ""
 "要显示的日志条目数，以及清理期间数据库中保留的最少行数。日志每小时自动清除一次。 "
 "“全部清除”按钮中指示的数字是数据库中当前的实际行数，单击此行将删除所有这些行。"
 
-#: inc/templates/admin/export-metabox.php:24
+#: inc/templates/admin/export-metabox.php:40
 msgid "Offset"
 msgstr "偏移"
 
-#: inc/templates/admin/export-metabox.php:28
+#: inc/templates/admin/export-metabox.php:44
 msgid ""
 "Offset results - users are ordered by username by default ; this option is "
 "useful when exporting users in batches."
 msgstr "偏移结果-默认情况下，用户按登录名排序；批量导出用户时，此选项很有用。"
 
-#: inc/api/class-wprus-api-abstract.php:767
+#: inc/api/admin/class-wprus-admin-test.php:199
 msgid ""
 "On the remote site, please make sure the permalinks are not using the "
 "\"Plain\" option."
 msgstr "在远程站点上，请确保固定链接未使用“朴素”选项。"
 
-#: inc/api/class-wprus-api-abstract.php:762
+#: inc/api/admin/class-wprus-admin-test.php:194
 msgid ""
 "On the remote site, please make sure the plugin is activated and that the "
 "permalinks are up to date by visiting the permalinks settings page."
 msgstr "在远程站点上，请访问“永久链接设置”页面，以确保插件已激活并且永久链接是最新的。"
 
-#: inc/templates/admin/help.php:297
-msgid ""
-"Once downloaded, the files are automatically deleted. In case some files "
-"were not downloaded and remained on the server, the containing directory is "
-"also cleaned daily."
-msgstr "下载后，文件将自动删除。如果某些文件没有下载并保留在服务器上，则还每天清理包含目录。"
-
-#: inc/templates/admin/help.php:80
+#: inc/templates/admin/help.php:86
 msgid ""
 "Only then should you open a support thread, with as much information as "
 "possible, including logs (with critical information obfuscated if necessary)."
 msgstr "只有这样，您才应该打开一条支持线程，其中包含尽可能多的信息，包括日志（必要时将重要信息混淆）。"
 
-#: inc/templates/admin/help.php:127
+#: inc/templates/admin/help.php:139
 msgid "OpenSSL encryption"
 msgstr "OpenSSL加密"
 
-#: inc/api/class-wprus-api-abstract.php:625
-msgid "outgoing"
-msgstr "传出"
-
-#: inc/templates/admin/site-metabox.php:11
-#: inc/templates/admin/site-metabox-template.php:11
+#: inc/templates/admin/site-metabox.php:42
+#: inc/templates/admin/site-metabox-template.php:32
 msgid "Outgoing Actions"
 msgstr "传出操作"
 
-#: inc/templates/admin/help.php:172
+#: inc/templates/admin/help.php:184
 msgid "Overall, performances should be marginally impacted."
 msgstr "总体而言，性能应受到轻微影响。"
 
-#: inc/class-wprus-settings.php:92 inc/templates/admin/help.php:40
+#: inc/class-wprus-settings.php:184 inc/api/admin/class-wprus-admin-test.php:85
+#: inc/templates/admin/help.php:45
 msgid "Password"
 msgstr "密码"
 
-#. %s is the username
-#: inc/api/class-wprus-api-password.php:162
+#. %s is the username.
+#: inc/api/class-wprus-api-password.php:222
 #, php-format
 msgid "Password action - firing action reset for username \"%s\""
 msgstr "密码操作-用户名“%s”的触发操作重置"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-password.php:108
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:154
 #, php-format
 msgid ""
 "Password action - password successfully reset for user \"%1$s\" from %2$s."
 msgstr "密码操作-已成功从%2$s为用户“%1$s”重置密码。"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-password.php:119
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:166
 #, php-format
 msgid ""
 "Password action aborted - cannot reset, user \"%1$s\" from %2$s does not "
 "exist locally."
 msgstr "密码操作已中止-无法重置，%2$s中的用户“%1$s”在本地不存在。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-password.php:131
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-password.php:179
 #, php-format
 msgid "Password action failed - incoming password action not enabled for %s"
 msgstr "密码操作失败-未为%s启用传入密码操作"
 
-#: inc/api/class-wprus-api-password.php:87
+#: inc/api/class-wprus-api-password.php:133
 msgid "Password action failed - received invalid data."
 msgstr "密码操作失败-接收到无效数据。"
 
-#: inc/templates/admin/help.php:244
+#: inc/templates/admin/help.php:256
 msgid ""
 "Passwords are automatically synchronised as long as the Password action is "
 "enabled (outgoing and incoming respectively)."
 msgstr "只要启用了密码操作（分别为传出和传入），密码就会自动同步。"
 
-#: inc/templates/admin/help.php:246
+#: inc/templates/admin/help.php:258
 msgid "Passwords are NEVER communicated or stored in plain text."
 msgstr "密码永远不会以纯文本形式传达或存储。"
 
-#: inc/templates/admin/help.php:169
+#: inc/api/admin/class-wprus-admin-test.php:169
+msgid "Payload error - "
+msgstr "请求数据错误 - "
+
+#: inc/templates/admin/help.php:132
+msgid ""
+"Per-site action settings control synchronization behavior, not access "
+"permissions. All connected sites must therefore be equally trusted."
+msgstr "各站点的操作设置控制的是同步行为，而不是访问权限。因此，所有连接的站点都必须受到同等程度的信任。"
+
+#: inc/templates/admin/help.php:181
 msgid ""
 "Performance degradations are mitigated by the fact that Action Tokens "
 "(blocking request) are saved for a period of time for synchronous actions, "
@@ -1179,7 +1194,7 @@ msgid ""
 "performed on users (not on every page load)."
 msgstr "通过为同步操作保存一段时间的操作令牌（阻止请求）以及仅在对用户执行操作时才触发操作（而不是在每次页面加载时）才触发操作，可以缓解性能下降。"
 
-#: inc/templates/admin/help.php:105
+#: inc/templates/admin/help.php:111
 msgid ""
 "Please also note that unless \"Force Login Redirects & Logout Everywhere\" "
 "is active, or if \"Force Disable Login Redirects & Logout Everywhere\" "
@@ -1191,105 +1206,110 @@ msgstr ""
 "另请注意，如果未启用“强制登录重定向和全局注销”，或启用了“其他”选项卡中“浏览器支持”部分的“强制禁用登录重定向和全局注销”选项，那么当连接的网站位于不同域名时，“登录”和“注销”用户操作将无法在阻止跨域第三方"
 " Cookie 操作的浏览器中工作。"
 
-#: inc/templates/admin/help.php:91
+#: inc/templates/admin/help.php:97
 msgid ""
 "Please note that the Login User Action takes a significantly longer time to "
 "process when using explicit redirections, particularly if many remote sites "
 "are connected."
 msgstr "请注意，使用明确重定向时，“登录”用户操作需要更长的处理时间，尤其是在连接了许多远程站点时。"
 
-#: inc/templates/redirect-processing.php:88
+#: inc/templates/redirect-processing.php:95
 msgid "Processing..."
 msgstr "处理中……"
 
-#: inc/templates/admin/authorization-metabox.php:12
+#: inc/templates/admin/authorization-metabox.php:28
 msgid "Proxy IP Address"
 msgstr "代理IP地址"
 
-#: inc/templates/admin/help.php:77
+#: inc/templates/admin/help.php:83
 msgid ""
 "Read the Resolved threads of the support forum - your issue might have "
 "already been addressed there"
 msgstr "阅读支持论坛的已解决主题-您的问题可能已在此处解决"
 
-#. %1$s is the url of the endpoint ; %2$s is the action called
-#: inc/api/class-wprus-api-abstract.php:1253
+#. %1$s is the url of the endpoint ; %2$s is the action called.
+#: inc/api/class-wprus-api-abstract.php:1243
 #, php-format
 msgid "Ready to redirect to %1$s async URL in %2$s"
 msgstr "已准备好在 %2$s 中重定向到异步 URL %1$s"
 
-#: inc/templates/admin/logs-metabox.php:41
+#: inc/templates/admin/logs-metabox.php:62
 msgid "Refresh"
 msgstr "刷新"
 
-#: inc/templates/admin/export-metabox.php:18
+#: inc/templates/admin/export-metabox.php:34
 msgid ""
 "Remark: on sites with a large number of users, it is recommended to export "
 "users in multiple batches with the help of the \"Offset\" option below."
 msgstr "备注：在具有大量用户的站点上，建议借助下面的“偏移”选项分批导出用户。"
 
-#: inc/templates/admin/main-settings-page.php:12
+#: inc/templates/admin/main-settings-page.php:23
 msgid "Remote Sites"
 msgstr "远程站点"
 
-#: inc/templates/admin/site-metabox.php:108
-#: inc/templates/admin/site-metabox-template.php:106
+#: inc/templates/admin/site-metabox.php:132
+#: inc/templates/admin/site-metabox-template.php:119
 msgid "Remove site configuration"
 msgstr "删除站点配置"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-abstract.php:1011
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-abstract.php:911
 #, php-format
 msgid "Renewing token for %s"
 msgstr "正在续订%s的令牌"
 
-#: inc/templates/admin/import-metabox.php:17
+#: inc/templates/admin/import-metabox.php:22
 msgid "Requires a file previously exported with WP Remote Users Sync"
 msgstr "需要先前通过WP Remote Users Sync导出的文件"
 
-#. %1$s is the meta_key, %2$s is the username, %3$s is the caller
-#: inc/api/class-wprus-api-role.php:48 inc/api/class-wprus-api-role.php:78
+#. %1$s is the meta_key, %2$s is the username, %3$s is the caller.
+#: inc/api/class-wprus-api-role.php:93 inc/api/class-wprus-api-role.php:127
 #, php-format
 msgid ""
 "Role action aborted - role %1$s for user \"%2$s\" from %3$s not accepted"
 msgstr "角色操作已中止-来自“%3$s”的用户“%2$s”的角色%1$s未被接受"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-role.php:96
+#. %s is the url of the caller.
+#: inc/api/class-wprus-api-role.php:167
 #, php-format
 msgid "Role action failed - incoming role action not enabled for %s"
 msgstr "角色操作失败-未为%s启用传入角色操作"
 
-#: inc/class-wprus-settings.php:93 inc/templates/admin/help.php:44
+#: inc/class-wprus-settings.php:185 inc/api/admin/class-wprus-admin-test.php:86
+#: inc/templates/admin/help.php:49
 msgid "Roles"
 msgstr "角色"
 
-#: inc/templates/admin/help.php:191
+#: inc/templates/admin/help.php:203
 msgid ""
 "Roles can be synchronised when the Create and Update actions are fired, with "
 "the Role action enabled, and matching transferred and accepted role settings."
 msgstr "触发“创建”和“更新”操作时，如果启用了“角色”操作，并且传输角色和接受角色的设置相匹配，则可以同步角色。"
 
-#: inc/templates/admin/submit-settings-metabox.php:12
+#: inc/templates/admin/submit-settings-metabox.php:17
 msgid "Save"
 msgstr "保存"
 
-#: inc/class-wprus-settings.php:257
+#: inc/class-wprus-settings.php:389
 msgid "Save Settings"
 msgstr "保存设置"
 
-#: inc/templates/admin/main-settings-page.php:15
+#: inc/templates/admin/main-settings-page.php:26
 msgid "Security"
 msgstr "安全"
 
-#: inc/templates/admin/browser-support-metabox.php:50
+#: inc/class-wprus-settings.php:134
+msgid "Settings"
+msgstr "设置"
+
+#: inc/templates/admin/browser-support-metabox.php:61
 msgid ""
 "Silent redirection is faster, but if many Remote Sites need to be contacted "
 "at login, the end user does not get any information as to why the current "
 "operation is taking time."
 msgstr "静默重定向速度更快，但如果登录时需要联系许多远程站点，最终用户将无法得知当前操作耗时的原因。"
 
-#: inc/templates/admin/help.php:199
+#: inc/templates/admin/help.php:211
 msgid ""
 "Site 1 with outgoing Create, Update and Role actions enabled, with roles "
 "\"administrator\", \"shop_manager\" and \"custom_role1\" in the \"List of "
@@ -1297,13 +1317,13 @@ msgid ""
 msgstr ""
 "启用了传出的“创建、更新和角色”操作的站点1，在“要转移的角色列表”字段中具有角色“管理员”、“shop_manager”和“custom_role1”"
 
-#: inc/templates/admin/help.php:216
+#: inc/templates/admin/help.php:228
 msgid ""
 "Site 2 receives  \"administrator\", \"shop_manager\" and \"custom_role1\" "
 "along with john_doe56's data"
 msgstr "站点2接收“管理员”、“shop_manager”和“custom_role1”以及john_doe56的数据"
 
-#: inc/templates/admin/help.php:202
+#: inc/templates/admin/help.php:214
 msgid ""
 "Site 2 with incoming Create, Update and Role actions enabled, with role "
 "\"shop_manager\" in the \"List of roles to accept\" field, and the \"Merge "
@@ -1311,62 +1331,66 @@ msgid ""
 msgstr ""
 "启用了传入的“创建、更新和角色操作”的站点2，在“要接受的角色列表”字段中选中了角色“shop_manager”，并选中了“与现有角色合并”框"
 
-#: inc/class-wprus-settings.php:470
+#: inc/class-wprus-settings.php:665
 msgid "Sorry, you are not allowed to access this page."
 msgstr "抱歉，您无权访问此页面。"
 
-#: inc/templates/admin/export-metabox.php:34
+#: inc/templates/admin/export-metabox.php:50
 msgid "Specified Users Only"
 msgstr "仅指定用户"
 
-#: inc/templates/admin/main-settings-page.php:43
+#: inc/templates/admin/main-settings-page.php:57
 msgid "Start with adding a Remote Site"
 msgstr "从添加远程站点开始"
 
-#: inc/class-wprus-logger.php:43
+#: inc/class-wprus-logger.php:80
 msgid "Success"
 msgstr "成功"
 
-#: inc/templates/admin/site-metabox.php:13
-#: inc/templates/admin/site-metabox-template.php:13
+#: inc/templates/admin/site-metabox.php:44
+#: inc/templates/admin/site-metabox-template.php:34
 msgid ""
 "Synchronise user data for actions happening on the current site, sent to the "
 "remote site."
 msgstr "为当前站点上发生的操作同步用户数据，并将其发送到远程站点。"
 
-#: inc/templates/admin/site-metabox.php:59
-#: inc/templates/admin/site-metabox-template.php:59
+#: inc/templates/admin/site-metabox.php:84
+#: inc/templates/admin/site-metabox-template.php:74
 msgid ""
 "Synchronise user data for actions happening on the remote site, received by "
 "the current site."
 msgstr "为当前站点接收到的远程站点上发生的操作同步用户数据。"
 
 #. Description of the plugin
-msgid "Synchronise WordPress Users across Multiple Sites."
-msgstr "跨多个站点同步WordPress用户。由WordPress大学 https://www.wpdaxue.com 提供简体中文支持。"
+msgid ""
+"Synchronise WordPress users across connected sites while checking account "
+"identities before registration and incoming changes."
+msgstr "在相互连接的站点之间同步 WordPress 用户，并在注册和接收账户变更前核验账户身份。"
 
-#: inc/templates/admin/site-metabox.php:29
-#: inc/templates/admin/site-metabox.php:75
-#: inc/templates/admin/site-metabox-template.php:29
-#: inc/templates/admin/site-metabox-template.php:75
+#: inc/templates/admin/site-metabox.php:127
+#: inc/templates/admin/site-metabox-template.php:115
 msgid "Test"
 msgstr "测试"
 
-#: inc/templates/admin/authorization-metabox.php:16
+#: inc/class-wprus-settings.php:305
+msgid "The connection test could not be completed."
+msgstr "无法完成连接测试。"
+
+#: inc/templates/admin/authorization-metabox.php:32
 msgid "The IP address the current site exposes to the internet."
 msgstr "当前站点公开到互联网的IP地址。"
 
-#: inc/templates/admin/help.php:175
+#: inc/templates/admin/help.php:187
 msgid "The main takeaway is this: "
 msgstr "主要要点是： "
 
-#: inc/templates/admin/help.php:179
+#: inc/templates/admin/help.php:191
 msgid ""
 "The more websites are connected, the bigger the relatively negative impact "
 "on performances."
 msgstr "网站的连接越多，对性能的负面影响就越大。"
 
-#: inc/templates/admin/help.php:23
+#: inc/templates/admin/help.php:28
 msgid ""
 "The page needs to load without interruption and the network between the user "
 "and the remote sites be accessible for it to take effect, because this "
@@ -1375,7 +1399,7 @@ msgid ""
 msgstr ""
 "该页面需要不间断地加载，并且可以访问用户和远程站点之间的网络才能使其生效，因为此操作依赖于浏览器Cookie（此操作由登录后页面页脚中的脚本异步触发） 。"
 
-#: inc/templates/admin/help.php:27
+#: inc/templates/admin/help.php:32
 msgid ""
 "The page needs to load without interruption and the network between the user "
 "and the remote sites be accessible for it to take effect, because this "
@@ -1384,7 +1408,7 @@ msgid ""
 msgstr ""
 "该页面需要不间断地加载，并且可以访问用户和远程站点之间的网络才能使其生效，因为此操作依赖于浏览器cookie（注销后页面脚注中的脚本会异步触发该操作） 。"
 
-#: inc/class-wprus-settings.php:190
+#: inc/class-wprus-settings.php:310
 msgid ""
 "The Remote Site address must start with \"http\".\n"
 "Ideally, only secure websites (address starting with \"https\") should be "
@@ -1393,12 +1417,28 @@ msgstr ""
 "远程站点地址必须以“http”开头。\n"
 "理想情况下，应仅将安全网站（地址以“https”开头）连接在一起。"
 
-#: inc/api/class-wprus-api-abstract.php:425
+#: inc/class-wprus-settings.php:306
+msgid "The remote site did not recognize the connection test request."
+msgstr "远程站点无法识别连接测试请求。"
+
+#: inc/api/admin/class-wprus-admin-meta.php:92
+msgid "The remote site is not configured."
+msgstr "尚未配置远程站点。"
+
+#: inc/api/admin/class-wprus-admin-meta.php:127
+msgid "The remote site returned invalid metadata."
+msgstr "远程站点返回了无效的元数据。"
+
+#: inc/api/class-wprus-api-abstract.php:501
 msgid "The remote website encountered the following error: "
 msgstr "远程网站遇到以下错误： "
 
-#. %1$s is the bold englisg word "exactly" ; %2$s is 'http'; %3$s is 'https'; %4$s is 'home' option key in the database ; %5$s is 'wp_options' table name
-#: inc/templates/admin/help.php:66
+#: inc/api/admin/class-wprus-admin-meta.php:72
+msgid "The requesting site is not configured."
+msgstr "尚未配置发起请求的站点。"
+
+#. %1$s is the bold English word "exactly"; %2$s is "http"; %3$s is "https"; %4$s is the "home" option key; %5$s is the "wp_options" table name.
+#: inc/templates/admin/help.php:71
 #, php-format
 msgid ""
 "The URLs used in settings of WP Remote Users Sync %1$s match the URL in your "
@@ -1412,35 +1452,39 @@ msgstr ""
 "%3$s）和子域名（www 与非 www）必须完全相同。还应检查 WordPress 数据库中 %5$s 表内的 %4$s "
 "选项，因为在某些情况下，插件或主题会错误地覆盖“设置 > 常规 > WordPress 地址（URL）”的内容。"
 
-#: inc/templates/admin/help.php:311
+#: inc/templates/admin/help.php:297
 msgid "the WordPress support forum"
 msgstr "WordPress支持论坛"
 
-#: inc/templates/admin/help.php:182
+#: inc/templates/admin/help.php:194
 msgid ""
 "The worse the connection between the remote sites is, the bigger the "
 "relatively negative impact on performances."
 msgstr "远程站点之间的连接越差，对性能的相对负面影响就越大。"
 
-#: inc/templates/admin/help.php:15
+#: inc/templates/admin/help.php:20
 msgid ""
 "There is no \"Master Website\": each site is working independently, firing "
 "and receiving actions depending on each site's configuration."
 msgstr "没有“主网站”：每个站点都在独立工作，并根据每个站点的配置触发和接收操作。"
 
-#: inc/templates/admin/help.php:41
+#: inc/templates/admin/help.php:46
 msgid ""
 "This action also determines whether the passwords are synchronised or should "
 "be ignored during Create and Update actions."
 msgstr "此操作还确定在创建和更新操作期间密码是同步的还是应忽略。"
 
-#: inc/templates/admin/help.php:50
+#: inc/templates/admin/help.php:55
 msgid ""
 "This action is particularly useful to synchronise user data added by plugins "
 "(such as address information in WooCommerce)."
 msgstr "此操作对于同步插件添加的用户数据（例如WooCommerce中的地址信息）特别有用。"
 
-#: inc/templates/admin/help.php:265
+#: inc/api/class-wprus-api-identity.php:245
+msgid "This email address is already in use."
+msgstr "此电子邮箱地址已被使用。"
+
+#: inc/templates/admin/help.php:277
 msgid ""
 "This means that two websites in localhost (behind virtual hosts, for example)"
 " can communicate. However, if one of the websites is on localhost and the "
@@ -1449,164 +1493,177 @@ msgid ""
 msgstr ""
 "这意味着localhost中的两个网站（例如，在虚拟主机后面）可以通信。但是，如果其中一个网站位于本地主机上，而另一个不在本地主机上，则无法进行令牌交换，并且这些网站将无法通信。"
 
-#: inc/templates/admin/help.php:152
+#: inc/templates/admin/help.php:164
 msgid ""
 "This means the impact on performances depends on the response time between "
 "the connected websites."
 msgstr "这意味着对性能的影响取决于所连接网站之间的响应时间。"
 
-#: inc/templates/admin/help.php:236
+#: inc/api/class-wprus-api-identity.php:243
+msgid "This username is already in use. Please choose another."
+msgstr "此用户名已被使用，请选择其他用户名。"
+
+#: inc/templates/admin/help.php:248
 msgid ""
 "To enable extra information synchronisation, the Metadata action is used "
 "along with specified metadata keys in the transferred and accepted metadata "
 "fields."
 msgstr "为了实现其他的信息同步，在传输和接受的元数据字段中将“元数据”操作与指定的元数据键一起使用。"
 
-#: inc/templates/admin/ip-whitelist-metabox.php:12
+#: inc/templates/admin/ip-whitelist-metabox.php:23
 msgid ""
 "To find the IP addresses, use the \"Test\" button on remote sites while Logs "
 "are enabled and check the local log results."
 msgstr "要查找IP地址，请在启用日志后使用远程站点上的“测试”按钮，并检查本地日志结果。"
 
-#: inc/templates/admin/site-metabox.php:107
+#: inc/templates/admin/site-metabox.php:131
 msgid "Toggle all actions"
 msgstr "切换所有操作"
 
-#: inc/api/class-wprus-api-abstract.php:265
+#: inc/api/class-wprus-api-abstract.php:289
 msgid "Token"
 msgstr "令牌"
 
-#. %1$s is the remote site ; %2$s is the action
-#: inc/api/class-wprus-api-abstract.php:275
+#. %1$s is the remote site ; %2$s is the action.
+#: inc/api/class-wprus-api-abstract.php:299
 #, php-format
 msgid "Token created: site %1$s - action \"%2$s\""
 msgstr "已创建令牌：网站%1$s-操作“%2$s”"
 
-#: inc/api/class-wprus-api-abstract.php:407
+#: inc/api/admin/class-wprus-admin-meta.php:98
+msgid "Unable to identify the current user."
+msgstr "无法识别当前用户。"
+
+#: inc/api/admin/class-wprus-admin-meta.php:119
+msgid "Unable to retrieve outgoing metadata from the remote site."
+msgstr "无法从远程站点获取传出元数据。"
+
+#: inc/api/class-wprus-api-abstract.php:480
 msgid "Unauthorized access (invalid method)"
 msgstr "未经授权的访问（无效方法）"
 
-#. %s is the remote IP address
-#: inc/api/class-wprus-api-abstract.php:405
+#. %s is the remote IP address.
+#: inc/api/class-wprus-api-abstract.php:477
 #, php-format
 msgid "Unauthorized access (invalid remote IP address %s)"
 msgstr "未经授权的访问（无效的远程IP地址%s）"
 
-#: inc/api/class-wprus-api-abstract.php:374
+#: inc/api/class-wprus-api-abstract.php:442
 msgid "Unauthorized access (invalid token)"
 msgstr "未经授权的访问（无效的令牌）"
 
-#: inc/templates/admin/help.php:45
+#: inc/api/admin/class-wprus-api-admin.php:109
+msgid "Unknown administrative action."
+msgstr "未知的管理操作。"
+
+#: inc/templates/admin/help.php:50
 msgid ""
 "Unless the \"Merge with existing roles\" option is selected, the roles of "
 "the user are replaced with incoming roles."
 msgstr "除非选择“与现有角色合并”选项，否则用户角色将替换为传入角色。"
 
-#: inc/class-wprus-settings.php:90 inc/templates/admin/help.php:33
+#: inc/class-wprus-settings.php:182 inc/api/admin/class-wprus-admin-test.php:83
+#: inc/templates/admin/help.php:38
 msgid "Update"
 msgstr "更新"
 
-#. %s is the username
-#: inc/api/class-wprus-api-update.php:191
+#. %s is the username.
+#: inc/api/class-wprus-api-update.php:241
 #, php-format
 msgid "Update action - firing action for username \"%s\""
 msgstr "更新操作-用户名“%s”的触发操作"
 
-#. %1$s is the username, %2$s is the caller
-#: inc/api/class-wprus-api-update.php:96
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:129
 #, php-format
 msgid "Update action - successfully updated user \"%1$s\" from %2$s."
 msgstr "更新操作-已成功从%2$s更新用户“%1$s”。"
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-update.php:112
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:145
 #, php-format
 msgid ""
 "Update action aborted - performed Create action instead: \"%1$s\" from %2$s "
 "was not found locally."
 msgstr "更新操作已中止-已执行创建操作：相反，在本地找不到%2$s中的“%1$s”。"
 
-#. %1$s is the error ; %2$s is the username ; %3$s is the caller
-#: inc/api/class-wprus-api-update.php:81
+#. %1$s is the error; %2$s is the username; %3$s is the caller.
+#: inc/api/class-wprus-api-update.php:112
 #, php-format
 msgid "Update action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr "更新操作失败-用户“%2$s”的“%1$s”来自%3$s。"
 
-#. %1$s is the username ; %2$s is the caller
-#: inc/api/class-wprus-api-update.php:62
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:88
 #, php-format
 msgid ""
 "Update action failed - \"%1$s\" from %2$s does not exist locally and the "
 "incoming Create action is not enabled."
 msgstr "更新操作失败-来自%2$s的“%1$s”在本地不存在，并且未启用传入的“创建”操作。"
 
-#. %s is the url of the caller
-#: inc/api/class-wprus-api-update.php:132
+#. %s is the URL of the caller.
+#: inc/api/class-wprus-api-update.php:171
 #, php-format
 msgid "Update action failed - incoming update action not enabled for %s"
 msgstr "更新操作失败-未为%s启用传入的更新操作"
 
-#: inc/templates/admin/import-metabox.php:15
+#: inc/templates/admin/import-metabox.php:20
 msgid "Upload File"
 msgstr "上传文件"
 
-#: inc/templates/admin/browser-support-metabox.php:42
+#: inc/templates/admin/browser-support-metabox.php:53
 msgid "Use Silent Redirection"
 msgstr "使用静默重定向"
 
-#: inc/templates/admin/authorization-metabox.php:18
+#: inc/templates/admin/authorization-metabox.php:34
 msgid ""
 "Used by the remote sites to determine the origin of incoming actions. Leave "
 "empty if the server IP address is not altered before reaching the remote "
 "sites."
 msgstr "远程站点用来确定传入操作的来源。如果在到达远程站点之前服务器IP地址没有更改，请留空。"
 
-#: inc/templates/admin/browser-support-metabox.php:22
+#: inc/templates/admin/browser-support-metabox.php:33
 msgid ""
 "Useful to make sure Login and Logout User Actions work in all browsers, even "
 "if cross-domain cookies have been manually turned off in the browser's "
 "settings."
 msgstr "这可确保“登录”和“注销”用户操作在所有浏览器中正常工作，即使已在浏览器设置中手动关闭跨域 Cookie。"
 
-#: inc/templates/admin/help.php:299
-msgid "User passwords cannot be and are NOT exported."
-msgstr "用户密码不能也不会被导出。"
-
-#: inc/templates/admin/help.php:114
+#: inc/templates/admin/help.php:120
 msgid ""
 "Users existing on one site and not the other will not be synchronised unless "
 "the user is actually updated AND both Create and Update actions are enabled "
 "on the site where the user does not exist."
 msgstr "除非实际更新了用户并且在该用户不存在的站点上同时启用了“创建”和“更新”操作，否则不会同步存在于一个站点而非另一个站点上的用户。"
 
-#: inc/templates/admin/import-metabox.php:12
+#: inc/templates/admin/import-metabox.php:17
 msgid "Users File"
 msgstr "用户文件"
 
-#: inc/templates/admin/help.php:75
+#: inc/templates/admin/help.php:81
 msgid ""
 "Visit the permalinks page of each connected site (Settings > Permalinks)"
 msgstr "访问每个已连接站点的固定链接页面（设置 > 固定链接）"
 
-#: inc/class-wprus-logger.php:44
+#: inc/class-wprus-logger.php:81
 msgid "Warning"
 msgstr "警告"
 
-#: inc/templates/admin/browser-support-metabox.php:9
+#: inc/templates/admin/browser-support-metabox.php:20
 msgid ""
 "WARNING: Make sure these settings are the same for all the websites to "
 "synchronise."
 msgstr "警告：请确保要同步的所有网站都使用相同的这些设置。"
 
-#: inc/templates/admin/encryption-metabox.php:18
-#: inc/templates/admin/encryption-metabox.php:30
-#: inc/templates/admin/encryption-metabox.php:44
+#: inc/templates/admin/encryption-metabox.php:29
+#: inc/templates/admin/encryption-metabox.php:41
+#: inc/templates/admin/encryption-metabox.php:55
 msgid ""
 "WARNING: Make sure this value is the same for all the websites to "
 "synchronise."
 msgstr "警告：确保要同步的所有网站的此值都相同。"
 
-#: inc/templates/admin/authorization-metabox.php:30
+#: inc/templates/admin/authorization-metabox.php:46
 msgid ""
 "WARNING: this option can potentially open the website and its assciated "
 "connected sites to malicious operations. This is to be used ONLY in case of "
@@ -1616,33 +1673,44 @@ msgstr ""
 "警告：此选项可能会打开该网站及其相关连接的站点以进行恶意操作。仅在高级维护会导致远程站点上的服务器信息无效的情况下才使用此方法，例如在使用WP-"
 "CLI工具操作用户数据之前。"
 
-#: inc/templates/admin/help.php:231
+#: inc/api/class-wprus-api-identity.php:247
+msgid ""
+"We could not complete your registration right now. Please try again later."
+msgstr "目前无法完成您的注册，请稍后重试。"
+
+#: inc/api/class-wprus-api-identity.php:472
+msgid ""
+"We could not create your account right now. Please try again later or "
+"contact the site administrator."
+msgstr "目前无法创建您的账户，请稍后重试或联系站点管理员。"
+
+#: inc/templates/admin/help.php:243
 msgid ""
 "What about extra user information? (WooCommerce / Ultimate Member / other "
 "plugin adding user information)"
 msgstr "其他的用户信息呢？ （WooCommerce / Ultimate Member /其他插件添加用户信息）"
 
-#: inc/templates/admin/help.php:241
+#: inc/templates/admin/help.php:253
 msgid "What about user passwords?"
 msgstr "用户密码呢？"
 
-#: inc/templates/admin/help.php:110
+#: inc/templates/admin/help.php:116
 msgid "What happens to existing users after activating WP Remote Users Sync?"
 msgstr "激活WP Remote Users Sync后，现有用户会怎样？"
 
-#: inc/templates/admin/help.php:252
+#: inc/templates/admin/help.php:264
 msgid "What if the user to synchronise does not exist on the remote site?"
 msgstr "如果远程站点上不存在要同步的用户怎么办？"
 
-#: inc/templates/admin/help.php:148
+#: inc/templates/admin/help.php:160
 msgid "What is the impact on performances?"
 msgstr "对性能有什么影响？"
 
-#: inc/templates/admin/help.php:120
+#: inc/templates/admin/help.php:126
 msgid "What security measures are in place?"
 msgstr "有哪些安全措施？"
 
-#: inc/templates/admin/help.php:102
+#: inc/templates/admin/help.php:108
 msgid ""
 "What this means in practice is that if your theme or a third party plugin "
 "allows users to login/logout without page reload, WP Remote Users Sync "
@@ -1653,7 +1721,7 @@ msgstr ""
 "在实际使用中，如果您的主题或第三方插件允许用户在不重新加载页面的情况下登录或注销，WP Remote Users Sync "
 "就无法在页面上输出所需代码。如果不另外修改网站代码，同步只能在用户登录或注销的页面实际重新加载后发生。"
 
-#: inc/templates/admin/help.php:192
+#: inc/templates/admin/help.php:204
 msgid ""
 "When synchronising, the following role are assigned exclusively to the user "
 "and will not be merged: administrator, editor, author, contributor, "
@@ -1662,33 +1730,29 @@ msgid ""
 msgstr ""
 "同步时，以下角色专门分配给用户，并且不会合并：管理员、编辑者、作者、贡献者、订阅者。如果选中了“与现有角色合并”框，则所有其他角色都可以在传入操作时合并。"
 
-#: inc/templates/admin/help.php:212
+#: inc/templates/admin/help.php:224
 msgid ""
 "When the user john_doe56 is updated on Site 1, the following happens on Site "
 "2:"
 msgstr "在站点1上更新用户john_doe56时，在站点2上发生以下情况："
 
-#: inc/templates/admin/help.php:304
+#: inc/templates/admin/help.php:290
 msgid "Where to find more help?"
 msgstr "在哪里可以找到更多帮助？"
 
-#: inc/templates/admin/help.php:274
-msgid "With it, administrators can:"
-msgstr "有了它，管理员可以："
-
-#: inc/templates/admin/help.php:247
+#: inc/templates/admin/help.php:259
 msgid ""
 "WP Remote User Sync integrates with any plugin updating passwords provided "
 "they do so respecting WordPress standards."
 msgstr "WP Remote User Sync与任何插件更新密码集成在一起，前提是它们遵守WordPress标准。"
 
 #. Name of the plugin
-#: inc/class-wprus-settings.php:136
-#: inc/templates/admin/main-settings-page.php:9
+#: inc/class-wprus-settings.php:243
+#: inc/templates/admin/main-settings-page.php:20
 msgid "WP Remote Users Sync"
 msgstr "WP远程用户同步"
 
-#: inc/templates/admin/help.php:14
+#: inc/templates/admin/help.php:19
 msgid ""
 "WP Remote Users Sync \"listens\" to changes related to WordPress users, and "
 "fires outgoing \"actions\" to registered remote sites. The registered remote "
@@ -1698,21 +1762,27 @@ msgstr ""
 "WP Remote Users Sync“侦听”与WordPress用户相关的更改，并将传出的“操作”触发到已注册的远程站点。安装了WP Remote "
 "Users Sync的注册远程站点然后捕获传入的操作并做出相应的反应。"
 
-#: inc/class-wprus-settings.php:122
+#: inc/templates/admin/help.php:129
+msgid ""
+"WP Remote Users Sync is designed for mutually trusted WordPress "
+"installations. All connected sites share the same encryption and signature "
+"credentials, establishing trust across the group rather than identifying "
+"individual sites independently."
+msgstr ""
+"WP Remote Users Sync 专为相互信任的 WordPress "
+"站点设计。所有连接的站点共享相同的加密和签名凭据，信任关系因此建立在整个站点组之间，而不是分别识别各个站点。"
+
+#: inc/class-wprus-settings.php:224
 msgid "WP Remote Users Sync is not ready. "
 msgstr "WP远程用户同步尚未准备好。 "
 
-#: inc/templates/admin/help.php:151
+#: inc/templates/admin/help.php:163
 msgid ""
 "WP Remote Users Sync needs to communicate with the remote sites to actually "
 "synchronise users."
 msgstr "WP Remote Users Sync需要与远程站点进行通信以实际同步用户。"
 
-#: inc/templates/admin/help.php:273
-msgid "WP Remote Users Sync provides its own user import/export tool."
-msgstr "WP Remote Users Sync 提供了自己的用户导入和导出工具。"
-
-#: inc/templates/admin/help.php:264
+#: inc/templates/admin/help.php:276
 msgid ""
 "Yes - as long as the websites can reach each other, WP Remote User Sync will "
 "work."

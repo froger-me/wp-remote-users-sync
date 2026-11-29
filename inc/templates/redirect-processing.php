@@ -92,7 +92,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="wprus-inner">
 			<div class="wprus-wrapper">
 				<div id="wprus_wait" class="wprus-wait">
-					<div class="wprus-wait-message"><?php esc_html_e( 'Processing...', 'wprus' ); ?></div>
+					<div class="wprus-wait-message"><?php esc_html_e( 'Processing...', 'wp-remote-users-sync' ); ?></div>
 				</div>
 			</div>
 		</div>

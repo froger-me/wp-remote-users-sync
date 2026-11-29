@@ -76,10 +76,10 @@ class Wprus_Logger {
 	 */
 	public static function register_log_types() {
 		self::$log_types = array(
-			'info'    => __( 'Info', 'wprus' ),
-			'success' => __( 'Success', 'wprus' ),
-			'warning' => __( 'Warning', 'wprus' ),
-			'alert'   => __( 'Alert', 'wprus' ),
+			'info'    => __( 'Info', 'wp-remote-users-sync' ),
+			'success' => __( 'Success', 'wp-remote-users-sync' ),
+			'warning' => __( 'Warning', 'wp-remote-users-sync' ),
+			'alert'   => __( 'Alert', 'wp-remote-users-sync' ),
 		);
 	}
 
@@ -217,7 +217,7 @@ class Wprus_Logger {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ),
+					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ),
 				),
 				403
 			);
@@ -228,7 +228,7 @@ class Wprus_Logger {
 		if ( ! wp_verify_nonce( $nonce, 'wprus_logs_nonce' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ),
+					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ),
 				)
 			);
 		}
@@ -238,7 +238,7 @@ class Wprus_Logger {
 				'html'               => self::get_logs(),
 				'clean_trigger_text' => sprintf(
 					// translators: %d is the current number of log entries.
-					__( 'Clear All (%d entries)', 'wprus' ),
+					__( 'Clear All (%d entries)', 'wp-remote-users-sync' ),
 					self::get_logs_count()
 				),
 			)
@@ -255,7 +255,7 @@ class Wprus_Logger {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ),
+					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ),
 				),
 				403
 			);
@@ -266,7 +266,7 @@ class Wprus_Logger {
 		if ( ! wp_verify_nonce( $nonce, 'wprus_logs_nonce' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wprus' ),
+					'message' => __( 'Error: unauthorized access - please reload the page and try again.', 'wp-remote-users-sync' ),
 				),
 				403
 			);
@@ -330,7 +330,7 @@ class Wprus_Logger {
 			}
 
 			if ( empty( $message ) ) {
-				$message = __( '(No message)', 'wprus' );
+				$message = __( '(No message)', 'wp-remote-users-sync' );
 			}
 
 			$data = $expression;

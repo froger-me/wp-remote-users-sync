@@ -50,7 +50,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 		if ( ! $this->validate( $data ) ) {
 			$this->set_response_error( 'invalid_update_request', 400 );
 			Wprus_Logger::log(
-				__( 'Create action failed - received invalid data.', 'wprus' ),
+				__( 'Create action failed - received invalid data.', 'wp-remote-users-sync' ),
 				'alert',
 				'db_log'
 			);
@@ -85,7 +85,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username; %2$s is the caller.
-						__( 'Update action failed - "%1$s" from %2$s does not exist locally and the incoming Create action is not enabled.', 'wprus' ),
+						__( 'Update action failed - "%1$s" from %2$s does not exist locally and the incoming Create action is not enabled.', 'wp-remote-users-sync' ),
 						$incoming_username,
 						$site['url']
 					),
@@ -109,7 +109,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 					array(
 						'message' => sprintf(
 							// translators: %1$s is the error; %2$s is the username; %3$s is the caller.
-							__( 'Update action failed - "%1$s" for user "%2$s" from %3$s.', 'wprus' ),
+							__( 'Update action failed - "%1$s" for user "%2$s" from %3$s.', 'wp-remote-users-sync' ),
 							$maybe_user_id->get_error_message(),
 							$incoming_username,
 							$site['url']
@@ -126,7 +126,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 					array(
 						'message' => sprintf(
 							// translators: %1$s is the username, %2$s is the caller.
-							__( 'Update action - successfully updated user "%1$s" from %2$s.', 'wprus' ),
+							__( 'Update action - successfully updated user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
 							$incoming_username,
 							$site['url']
 						),
@@ -142,7 +142,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 					array(
 						'message' => sprintf(
 							// translators: %1$s is the username; %2$s is the caller.
-							__( 'Update action aborted - performed Create action instead: "%1$s" from %2$s was not found locally.', 'wprus' ),
+							__( 'Update action aborted - performed Create action instead: "%1$s" from %2$s was not found locally.', 'wp-remote-users-sync' ),
 							$incoming_username,
 							$site['url']
 						),
@@ -168,7 +168,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the URL of the caller.
-					__( 'Update action failed - incoming update action not enabled for %s', 'wprus' ),
+					__( 'Update action failed - incoming update action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -238,7 +238,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 					Wprus_Logger::log(
 						sprintf(
 							// translators: %s is the username.
-							__( 'Update action - firing action for username "%s"', 'wprus' ),
+							__( 'Update action - firing action for username "%s"', 'wp-remote-users-sync' ),
 							$data['user_login']
 						),
 						'info',

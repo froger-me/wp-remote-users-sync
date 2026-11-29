@@ -255,7 +255,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 						Wprus_Logger::log(
 							sprintf(
 								// translators: %1$s is the metadata key, %2$s is the username, %3$s is the sending site.
-								__( 'Metadata action blocked protected key %1$s for user "%2$s" from %3$s', 'wprus' ),
+								__( 'Metadata action blocked protected key %1$s for user "%2$s" from %3$s', 'wp-remote-users-sync' ),
 								$meta_key,
 								$data['username'],
 								$site['url']
@@ -310,21 +310,21 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - added metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 									case 'update':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - updated metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 									case 'delete':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - deleted metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 								}
@@ -351,21 +351,21 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - failed to add metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 									case 'update':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - failed to update metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 									case 'delete':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 										$message = __(
 											'Metadata action - failed to delete metadata %1$s for user "%2$s" from %3$s',
-											'wprus'
+											'wp-remote-users-sync'
 										);
 										break;
 								}
@@ -391,7 +391,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 								// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
 								__(
 									'Metadata action aborted - metadata %1$s for user "%2$s" from %3$s not accepted',
-									'wprus'
+									'wp-remote-users-sync'
 								),
 								$meta_key,
 								$data['username'],
@@ -408,7 +408,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the URL of the caller.
-					__( 'Metadata action failed - incoming metadata action not enabled for %s', 'wprus' ),
+					__( 'Metadata action failed - incoming metadata action not enabled for %s', 'wp-remote-users-sync' ),
 					$data['base_url']
 				),
 				'alert',
@@ -443,7 +443,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 			Wprus_Logger::log(
 				sprintf(
 					// translators: %s is the usernames.
-					__( 'Metadata action - firing action for username(s) %s', 'wprus' ),
+					__( 'Metadata action - firing action for username(s) %s', 'wp-remote-users-sync' ),
 					'"' . implode( '","', array_keys( $this->meta_values ) ) . '"'
 				),
 				'info',
@@ -512,7 +512,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 
 				if ( ! is_string( $pattern ) || false === @preg_match( $pattern, '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Invalid filter values are logged below.
 					unset( $excluded['regex'][ $index ] );
-					Wprus_Logger::log( __( 'Ignored an invalid metadata exclusion expression.', 'wprus' ), 'warning', 'db_log' );
+					Wprus_Logger::log( __( 'Ignored an invalid metadata exclusion expression.', 'wp-remote-users-sync' ), 'warning', 'db_log' );
 				}
 			}
 		}

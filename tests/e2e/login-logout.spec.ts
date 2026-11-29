@@ -42,6 +42,20 @@ test('a connected-site request logs the user in and out with real WordPress cook
     await page.goto(requestUrl('login', loginToken));
     expect(await currentUser()).toBe('wprus_test_alice');
 
+    const authCookieName = /^wordpress_(?:sec_|logged_in_)?[a-f0-9]+$/;
+    const authCookies = (await context.cookies()).filter(cookie => authCookieName.test(cookie.name));
+    expect(authCookies.some(cookie => cookie.name.startsWith('wordpress_logged_in_'))).toBe(true);
+    expect(authCookies.some(cookie => !cookie.name.startsWith('wordpress_logged_in_'))).toBe(true);
+    for (const cookie of authCookies) {
+      expect(cookie.httpOnly).toBe(true);
+      expect(cookie.secure).toBe(true);
+      expect(cookie.sameSite).toBe('None');
+    }
+    const visibleCookieNames = await page.evaluate(() =>
+      document.cookie.split(';').map(cookie => cookie.trim().split('=')[0])
+    );
+    expect(visibleCookieNames.filter(name => authCookieName.test(name))).toEqual([]);
+
     const logoutToken = await tokenFor('logout');
     await page.goto(requestUrl('logout', logoutToken));
     expect(await currentUser()).toBe('');

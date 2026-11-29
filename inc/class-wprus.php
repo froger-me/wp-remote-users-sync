@@ -71,7 +71,7 @@ class Wprus {
 		$result = self::maybe_create_or_upgrade_db();
 
 		if ( ! $result ) {
-			die( esc_html( __( 'Failed to create the necessary database table(s).', 'wprus' ) ) );
+			die( esc_html( __( 'Failed to create the necessary database table(s).', 'wp-remote-users-sync' ) ) );
 		}
 
 		if ( ! get_option( 'wprus_plugin_version' ) ) {

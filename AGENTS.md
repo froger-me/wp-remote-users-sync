@@ -27,7 +27,7 @@ The plugin uses explicit file loading and WordPress actions and filters. It does
 
 Keep these responsibilities separate. Reuse the common request and security methods instead of copying them into individual operation classes. Add public extension points through clearly named WordPress actions or filters only when another plugin has a real need to alter the behavior.
 
-Use the existing `Wprus_` class prefix, `wprus_` function and hook prefix, `WPRUS_` constant prefix, `wprus` translation domain, and the existing WordPress PHP coding style. Prefer direct modern PHP calls. Do not introduce `call_user_func()` or use `is_callable()` as a substitute for a clear method or function check and a direct call.
+Use the existing `Wprus_` class prefix, `wprus_` function and hook prefix, `WPRUS_` constant prefix, `wp-remote-users-sync` translation domain, and the existing WordPress PHP coding style. Prefer direct modern PHP calls. Do not introduce `call_user_func()` or use `is_callable()` as a substitute for a clear method or function check and a direct call.
 Always respect WordPress Coding Standards.
 
 ## Planning and implementation rules
@@ -92,7 +92,7 @@ Use PHPDoc for every class, function, and method, including parameter and return
 
 `readme.txt` is the WordPress.org description. Keep its overview, installation instructions, frequently asked questions, upgrade notice, and changelog concise and accurate. Put release history only in its changelog. Update the in-plugin help when an administrator needs the same information while configuring the plugin.
 
-When a displayed or logged translation string changes, update only the affected entries in `languages/wprus.pot`, including their source references. Do not rebuild the file from every string unless the task explicitly requires a complete translation refresh. Keep translated files untouched unless their translations are also being updated.
+When a displayed or logged translation string changes, update only the affected entries in `languages/wp-remote-users-sync.pot`, including their source references. Do not rebuild the file from every string unless the task explicitly requires a complete translation refresh. Keep translated files untouched unless their translations are also being updated.
 
 Do not describe planned behavior as implemented. Do not retain documentation for removed code merely to explain that it once existed.
 
