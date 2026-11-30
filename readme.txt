@@ -2,9 +2,9 @@
 Contributors: frogerme
 Donate link: https://paypal.me/frogerme
 Tags: sync, share login, multiple sites
-Requires at least: 4.9.5
+Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 2.4.1
+Stable tag: 2.4.2
 Requires PHP: 8.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -193,6 +193,10 @@ More help can be found on <a href="https://wordpress.org/support/plugin/wp-remot
 Help is provided for previously unanswered general enquiries and bug fixes only: feature requests, extra integration or conflict resolution with third-party themes or plugins, and specific setup troubleshooting requests will not be addressed (Website administrators must contact a third-party developer).
 
 == Changelog ==
+
+= 2.4.2 =
+* Require WordPress 6.8 or later and remove password hashing support for earlier versions.
+* Improve PHP formatting and code comments throughout the plugin.
 
 = 2.4.1 =
 * Improve cookie handling.

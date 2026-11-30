@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+checker="$plugin_dir/vendor/bin/phpcbf"
+
+if [[ ! -x "$checker" ]]; then
+    checker="$(command -v phpcbf || true)"
+fi
+
+if [[ -z "$checker" || ! -x "$checker" || "$checker" -ef "${BASH_SOURCE[0]}" ]]; then
+    echo "PHP_CodeSniffer is missing. Install it locally in vendor/bin or make phpcbf available on PATH." >&2
+    exit 1
+fi
+
+cd "$plugin_dir"
+exec "$checker" --standard="$plugin_dir/.phpcs.xml.dist" "$@"

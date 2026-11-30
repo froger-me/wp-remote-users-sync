@@ -29,8 +29,10 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$reply = static function ( $arguments, $url ) use ( $peer ) {
 			return $peer->receive( $arguments, $url );
 		};
+
 		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $reply );
 		HttpMock::queue( 'https://wprus-peer.test/wprus/' . $action . '/', $reply );
+
 		return $peer;
 	}
 
@@ -38,9 +40,13 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 	public function test_create_action_sends_a_profile_to_the_simulated_site() {
 		$peer = $this->peer_for( 'create' );
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['create'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'create' );
+
 		add_action( 'user_register', array( $api, 'notify_remote' ), 10, 1 );
+
 		try {
 			$id = wp_insert_user(
 				array(
@@ -52,6 +58,7 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		} finally {
 			remove_action( 'user_register', array( $api, 'notify_remote' ), 10 );
 		}
+
 		$this->assertNotWPError( $id );
 		$this->assertArrayHasKey( 'peer_alice', $peer->users );
 		$this->assertSame( 'alice@example.test', $peer->users['peer_alice']['user_email'] );
@@ -74,9 +81,13 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$peer                      = $this->peer_for( 'update' );
 		$peer->users['peer_alice'] = array( 'user_email' => 'before@example.test' );
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'update' );
+
 		add_action( 'profile_update', array( $api, 'track_updates' ), 10, 1 );
+
 		try {
 			$result = wp_update_user(
 				array(
@@ -90,10 +101,12 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 					'user_email' => 'changed@example.test',
 				)
 			);
+
 			$api->notify_remote();
 		} finally {
 			remove_action( 'profile_update', array( $api, 'track_updates' ), 10 );
 		}
+
 		$this->assertNotWPError( $result );
 		$this->assertSame( 'changed@example.test', $peer->users['peer_alice']['user_email'] );
 		$this->assertSame( '/wprus/update/', $peer->requests[1]['path'] );
@@ -114,9 +127,13 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update'] = true;
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['role']   = true;
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_roles']             = array( 'editor' );
+
 		$this->reload_settings();
+
 		$api = $this->action( 'update' );
+
 		add_action( 'profile_update', array( $api, 'track_updates' ), 10, 1 );
+
 		try {
 			$result = wp_update_user(
 				array(
@@ -124,10 +141,12 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 					'role' => 'editor',
 				)
 			);
+
 			$api->notify_remote();
 		} finally {
 			remove_action( 'profile_update', array( $api, 'track_updates' ), 10 );
 		}
+
 		$this->assertNotWPError( $result );
 		$this->assertSame( 'editor', $peer->users['peer_alice']['roles']['set'] );
 		$this->assertFalse( $peer->users['peer_alice']['roles']['add'] );
@@ -137,10 +156,15 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 	public function test_local_login_queues_the_enabled_peer() {
 		$id = self::factory()->user->create( array( 'user_login' => 'peer_alice' ) );
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['login'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'login' );
+
 		add_filter( 'send_auth_cookies', '__return_false' );
+
 		add_action( 'set_logged_in_cookie', array( $api, 'notify_remote' ), 10, 6 );
+
 		try {
 			wp_set_auth_cookie( $id );
 			$api->save_async_actions();
@@ -148,7 +172,9 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 			remove_action( 'set_logged_in_cookie', array( $api, 'notify_remote' ), 10 );
 			remove_filter( 'send_auth_cookies', '__return_false' );
 		}
+
 		$queued = get_user_meta( $id, 'wprus_login_pending_async_actions', true );
+
 		$this->assertIsArray( $queued );
 		$this->assertCount( 1, $queued );
 		$this->assertSame( 'peer_alice', $queued[0]['username'] );
@@ -160,12 +186,17 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 	public function test_local_logout_queues_the_enabled_peer() {
 		$id = self::factory()->user->create( array( 'user_login' => 'peer_alice' ) );
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['logout'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'logout' );
+
 		$api->set_pending_user( $id );
 		wp_set_current_user( $id );
 		add_filter( 'send_auth_cookies', '__return_false' );
+
 		add_action( 'clear_auth_cookie', array( $api, 'notify_remote' ), 10, 0 );
+
 		try {
 			wp_clear_auth_cookie();
 			$api->save_async_actions();
@@ -174,7 +205,9 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 			remove_filter( 'send_auth_cookies', '__return_false' );
 			wp_set_current_user( 0 );
 		}
+
 		$queued = get_user_meta( $id, 'wprus_logout_pending_async_actions', true );
+
 		$this->assertIsArray( $queued );
 		$this->assertCount( 1, $queued );
 		$this->assertSame( 'peer_alice', $queued[0]['username'] );
@@ -188,14 +221,19 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$peer                      = $this->peer_for( 'delete' );
 		$peer->users['peer_alice'] = array( 'user_email' => 'alice@example.test' );
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['delete'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'delete' );
+
 		add_action( 'delete_user', array( $api, 'notify_remote' ), 10, 2 );
+
 		try {
 			$this->assertTrue( wp_delete_user( $id ) );
 		} finally {
 			remove_action( 'delete_user', array( $api, 'notify_remote' ), 10 );
 		}
+
 		$this->assertArrayNotHasKey( 'peer_alice', $peer->users );
 		$this->assertSame( '/wprus/delete/', $peer->requests[1]['path'] );
 	}
@@ -213,9 +251,13 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$peer                      = $this->peer_for( 'password' );
 		$peer->users['peer_alice'] = array();
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
 		$this->reload_settings();
+
 		$api = $this->action( 'password' );
+
 		add_action( 'password_reset', array( $api, 'schedule_shutdown' ), 10, 2 );
+
 		try {
 			reset_password( $user, 'new-password' );
 			$api->notify_remote();
@@ -223,6 +265,7 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 			remove_action( 'password_reset', array( $api, 'schedule_shutdown' ), 10 );
 			remove_action( 'shutdown', array( $api, 'notify_remote' ), PHP_INT_MAX - 100 );
 		}
+
 		$this->assertSame( 'new-password', $peer->users['peer_alice']['user_pass'] );
 		$this->assertSame( '/wprus/password/', $peer->requests[1]['path'] );
 		$this->assertSame( 'source-subscriber@example.test', $peer->requests[1]['data']['identity_email'] );
@@ -235,15 +278,20 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		$peer->users['peer_alice'] = array();
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['meta'] = true;
 		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_meta']            = array( 'test_note' );
+
 		$this->reload_settings();
+
 		$api = $this->action( 'meta' );
+
 		add_filter( 'add_user_metadata', array( $api, 'track_user_meta_add' ), 10, 5 );
+
 		try {
 			add_user_meta( $id, 'test_note', 'hello' );
 			$api->notify_remote();
 		} finally {
 			remove_filter( 'add_user_metadata', array( $api, 'track_user_meta_add' ), 10 );
 		}
+
 		$this->assertSame( array( 'hello' ), $peer->users['peer_alice']['meta']['test_note'] );
 		$this->assertSame( '/wprus/meta/', $peer->requests[1]['path'] );
 	}

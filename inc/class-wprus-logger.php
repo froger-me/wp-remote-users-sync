@@ -24,7 +24,6 @@ class Wprus_Logger {
 	 * @var array
 	 */
 	public static $log_types;
-
 	/**
 	 * Name of the settings class.
 	 *

@@ -93,7 +93,7 @@ class Wprus {
 		$prefix = $wpdb->esc_like( '_transient_wprus_' );
 		$sql    = "DELETE FROM $wpdb->options WHERE `option_name` LIKE '%s'";
 
-		$wpdb->query( $wpdb->prepare( $sql, $prefix . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( $sql, $prefix . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/**
@@ -137,7 +137,7 @@ class Wprus {
 
 		dbDelta( $sql );
 
-		$table = $wpdb->get_var( "SHOW TABLES LIKE '" . self::get_table( 'wprus_nonce' ) . "'" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$table = $wpdb->get_var( "SHOW TABLES LIKE '" . self::get_table( 'wprus_nonce' ) . "'" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( self::get_table( 'wprus_nonce' ) !== $table ) {
 			return false;
@@ -157,7 +157,7 @@ class Wprus {
 
 		dbDelta( $sql );
 
-		$table = $wpdb->get_var( "SHOW TABLES LIKE '" . self::get_table( 'wprus_logs' ) . "'" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$table = $wpdb->get_var( "SHOW TABLES LIKE '" . self::get_table( 'wprus_logs' ) . "'" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( self::get_table( 'wprus_logs' ) !== $table ) {
 			return false;

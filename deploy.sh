@@ -286,7 +286,7 @@ if which gh > /dev/null; then
     execute_or_echo mkdir -p "$RELEASEPATH"
 
     # Create a zip file of the plugin, excluding development files.
-    execute_or_echo rsync -r --exclude=".*" --exclude="*.sh" --exclude="tests" --exclude="AGENTS.md" "$GITPATH" "$RELEASEPATH"
+    execute_or_echo rsync -r --exclude=".*" --exclude=".phpcs" --exclude=".vscode" --exclude=".phpcs.xml.dist" --exclude="*.sh" --exclude="tests" --exclude="AGENTS.md" "$GITPATH" "$RELEASEPATH"
 
     # Create the zip file from the prepared release directory.
     execute_or_echo rm -f "/tmp/$ZIPFILE"
@@ -345,12 +345,14 @@ fi
 
 # Export HEAD of branch from git to SVN trunk
 execute_or_echo git checkout-index -a -f --prefix="$SVNPATH"/trunk/
-execute_or_echo rm -rf "${SVNPATH:?}/trunk/tests"
-execute_or_echo rm -f "${SVNPATH:?}/trunk/AGENTS.md"
+execute_or_echo rm -rf "${SVNPATH:?}/trunk/tests" "${SVNPATH:?}/trunk/.phpcs" "${SVNPATH:?}/trunk/.vscode"
+execute_or_echo rm -f "${SVNPATH:?}/trunk/AGENTS.md" "${SVNPATH:?}/trunk/.phpcs.xml.dist"
 
 # Ignore files
 execute_or_echo svn propset svn:ignore "deploy.sh
 .DS_Store
+.phpcs
+.phpcs.xml.dist
 .vscode
 .git
 .gitignore

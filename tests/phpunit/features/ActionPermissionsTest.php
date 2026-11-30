@@ -34,10 +34,13 @@ class ActionPermissionsTest extends Wprus_Feature_Test_Case {
 				'role'       => 'subscriber',
 			)
 		);
+
 		if ( 'disabled' === $reason ) {
 			$GLOBALS['wprus_test_settings']['sites'][0]['incoming_actions'][ $action ] = false;
+
 			$this->reload_settings();
 		}
+
 		$request = $this->payload( 'alice' ) + array(
 			'user_email'        => 'changed@example.test',
 			'user_pass'         => 'new-password',
@@ -52,13 +55,19 @@ class ActionPermissionsTest extends Wprus_Feature_Test_Case {
 				),
 			),
 		);
+
 		if ( 'unknown peer' === $reason ) {
 			$request['base_url'] = 'https://unrelated.test';
 		}
+
 		wp_set_current_user( 0 );
+
 		$method = in_array( $action, array( 'login', 'logout' ), true ) ? 'get' : 'post';
+
 		$this->action( $action )->receive( $request, $method );
+
 		$user = get_userdata( $id );
+
 		$this->assertInstanceOf( WP_User::class, $user );
 		$this->assertSame( 'before@example.test', $user->user_email );
 		$this->assertSame( array( 'subscriber' ), $user->roles );
@@ -74,11 +83,14 @@ class ActionPermissionsTest extends Wprus_Feature_Test_Case {
 	 */
 	public static function blocked_requests() {
 		$cases = array();
+
 		foreach ( array( 'create', 'update', 'delete', 'password', 'meta', 'login', 'logout' ) as $action ) {
+
 			foreach ( array( 'disabled', 'unknown peer' ) as $reason ) {
 				$cases[ $action . ' ' . $reason ] = array( $action, $reason );
 			}
 		}
+
 		return $cases;
 	}
 }

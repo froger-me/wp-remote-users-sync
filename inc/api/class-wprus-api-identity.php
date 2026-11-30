@@ -17,28 +17,24 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 * @var array
 	 */
 	private static $approved_creations = array();
-
 	/**
 	 * User IDs whose outgoing Create action must be skipped.
 	 *
 	 * @var array
 	 */
 	private static $blocked_creations = array();
-
 	/**
 	 * Original email for each user updated in this request.
 	 *
 	 * @var array
 	 */
 	private static $previous_emails = array();
-
 	/**
 	 * Exception handler installed before this class.
 	 *
 	 * @var callable|null
 	 */
 	private static $previous_exception_handler;
-
 	/**
 	 * Whether an authenticated incoming action is being handled.
 	 *
@@ -58,18 +54,20 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		if ( $init_hooks ) {
 			add_filter( 'wprus_action_data', array( $this, 'attach_identity_email' ), PHP_INT_MAX, 3 );
+
 			self::$previous_exception_handler = set_exception_handler( array( self::class, 'handle_uncaught_exception' ) );
 		}
 	}
 
 	/** Register validation for local WordPress registrations. */
 	public function init_notification_hooks() {
-		add_filter( 'registration_errors', array( $this, 'validate_registration' ), 10, 3 );
 		add_action( 'user_profile_update_errors', array( $this, 'validate_admin_registration' ), 10, 3 );
-		add_filter( 'rest_pre_insert_user', array( $this, 'validate_rest_registration' ), 10, 2 );
-		add_filter( 'wp_pre_insert_user_data', array( $this, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 		add_action( 'user_register', array( $this, 'check_created_user' ), PHP_INT_MIN + 100, 1 );
 		add_action( 'profile_update', array( $this, 'remember_previous_email' ), PHP_INT_MIN + 100, 2 );
+
+		add_filter( 'rest_pre_insert_user', array( $this, 'validate_rest_registration' ), 10, 2 );
+		add_filter( 'wp_pre_insert_user_data', array( $this, 'require_validated_creation' ), PHP_INT_MAX, 4 );
+		add_filter( 'registration_errors', array( $this, 'validate_registration' ), 10, 3 );
 	}
 
 	/** Answer an authenticated request with only username and email existence. */

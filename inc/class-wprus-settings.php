@@ -915,8 +915,10 @@ class Wprus_Settings {
 				$site[ $field ] = array();
 
 				foreach ( $endpoints as $action ) {
-					$site[ $field ][ $action ] = isset( $submitted[ $action ] ) &&
-						is_scalar( $submitted[ $action ] ) && (bool) $submitted[ $action ];
+					$site[ $field ][ $action ] =
+						isset( $submitted[ $action ] ) &&
+						is_scalar( $submitted[ $action ] ) &&
+						(bool) $submitted[ $action ];
 				}
 			}
 
@@ -942,8 +944,10 @@ class Wprus_Settings {
 				$site[ $field ] = array_values( array_unique( $cleaned ) );
 			}
 
-			$site['incoming_roles_merge']  = isset( $site['incoming_roles_merge'] ) &&
-				is_scalar( $site['incoming_roles_merge'] ) && (bool) $site['incoming_roles_merge'];
+			$site['incoming_roles_merge']  =
+				isset( $site['incoming_roles_merge'] ) &&
+				is_scalar( $site['incoming_roles_merge'] ) &&
+				(bool) $site['incoming_roles_merge'];
 			$settings['sites'][ $site_id ] = $site;
 		}
 

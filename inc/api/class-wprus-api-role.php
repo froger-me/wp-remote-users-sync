@@ -82,6 +82,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 					)
 				) {
 					$this->user->set_role( $this->incoming_roles['set'] );
+
 					$applied[] = $this->incoming_roles['set'];
 				} else {
 					$result     = false;
@@ -116,6 +117,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 						)
 					) {
 						$this->user->add_role( $role );
+
 						$applied[] = $role;
 					} else {
 						$result     = false;
@@ -250,6 +252,7 @@ class Wprus_Api_Role extends Wprus_Api_Abstract {
 
 			if ( in_array( $role, array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' ), true ) ) {
 				unset( $roles[ $index ] );
+
 				array_unshift( $roles, $role );
 
 				break;

@@ -18,7 +18,6 @@ class Wprus_Admin_Test {
 	 * @var Wprus_Api_Admin
 	 */
 	protected $api;
-
 	/**
 	 * Plugin settings.
 	 *

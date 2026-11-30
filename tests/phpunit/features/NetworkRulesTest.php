@@ -18,10 +18,14 @@ class NetworkRulesTest extends Wprus_Feature_Test_Case {
 	/** A single address is given a full-length mask before it is checked. */
 	public function test_a_single_address_is_normalized_to_an_exact_range() {
 		$property = new ReflectionProperty( Wprus_Api_Abstract::class, 'ip_whitelist' );
+
 		$property->setAccessible( true );
+
 		$original = $property->getValue();
+
 		try {
 			$GLOBALS['wprus_test_settings']['ip_whitelist'] = '192.0.2.9';
+
 			$this->reload_settings();
 			$property->setValue( null, null );
 			$this->action( 'create' );
@@ -42,6 +46,7 @@ class NetworkRulesTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_address_matches_expected_range( $address, $range, $expected ) {
 		$method = new ReflectionMethod( Wprus_Api_Abstract::class, 'cidr_match' );
+
 		$method->setAccessible( true );
 		$this->assertSame( $expected, $method->invoke( $this->action( 'create' ), $address, $range ) );
 	}
@@ -60,10 +65,10 @@ class NetworkRulesTest extends Wprus_Feature_Test_Case {
 			'outside range'       => array( '192.0.3.0', '192.0.2.0/24', false ),
 			'invalid mask'        => array( '192.0.2.9', '192.0.2.0/33', false ),
 			'negative mask'       => array( '192.0.2.9', '192.0.2.0/-1', false ),
-			'text mask'          => array( '192.0.2.9', '192.0.2.0/text', false ),
-			'missing mask'       => array( '192.0.2.9', '192.0.2.0', false ),
-			'extra separator'    => array( '192.0.2.9', '192.0.2.0/24/1', false ),
-			'zero address'       => array( '0.0.0.0', '0.0.0.0/32', true ),
+			'text mask'           => array( '192.0.2.9', '192.0.2.0/text', false ),
+			'missing mask'        => array( '192.0.2.9', '192.0.2.0', false ),
+			'extra separator'     => array( '192.0.2.9', '192.0.2.0/24/1', false ),
+			'zero address'        => array( '0.0.0.0', '0.0.0.0/32', true ),
 			'invalid address'     => array( 'not-an-address', '192.0.2.0/24', false ),
 			'all IPv4 addresses'  => array( '192.0.2.9', '0.0.0.0/0', true ),
 		);

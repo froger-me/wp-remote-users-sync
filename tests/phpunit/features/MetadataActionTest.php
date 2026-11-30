@@ -29,6 +29,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_each_operation_preserves_permission_metadata( $operation, $delete_all ) {
 		global $wpdb;
+
 		$id                  = self::factory()->user->create(
 			array(
 				'user_login' => 'alice',
@@ -49,6 +50,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		$other_capabilities  = get_user_meta( $other_id, $capabilities, false );
 		$other_level         = get_user_meta( $other_id, $level, false );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $capabilities, $level );
+
 		$this->reload_settings();
 		add_filter( 'wprus_excluded_meta_keys', '__return_empty_array' );
 		add_filter( 'wprus_excluded_meta_keys_like', '__return_empty_array' );
@@ -61,7 +63,9 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				);
 			}
 		);
+
 		$capability_value = array( 'administrator' => true );
+
 		if ( 'add' === $operation ) {
 			$capability_change = array(
 				'meta_value' => $capability_value,
@@ -90,12 +94,14 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				'delete_all' => $delete_all,
 			);
 		}
+
 		$request = $this->payload( 'alice' ) + array(
 			$operation => array(
 				$capabilities => array( $capability_change ),
 				$level        => array( $level_change ),
 			),
 		);
+
 		$this->action( 'meta' )->receive( $request );
 		$this->assertSame( $before_capabilities, get_user_meta( $id, $capabilities, false ) );
 		$this->assertSame( $before_level, get_user_meta( $id, $level, false ) );
@@ -139,12 +145,15 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		$other_id   = self::factory()->user->create( array( 'user_login' => 'bob' ) );
 		$legitimate = WP_Application_Passwords::create_new_application_password( $id, array( 'name' => 'Existing' ) );
 		$injected   = WP_Application_Passwords::create_new_application_password( $other_id, array( 'name' => 'Other' ) );
+
 		$this->assertIsArray( $legitimate );
 		$this->assertIsArray( $injected );
+
 		$before       = get_user_meta( $id, '_application_passwords', false );
 		$other_before = get_user_meta( $other_id, '_application_passwords', false );
 
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $key );
+
 		$this->reload_settings();
 		add_filter( 'wprus_excluded_meta_keys', '__return_empty_array' );
 		add_filter( 'wprus_excluded_meta_keys_like', '__return_empty_array' );
@@ -164,6 +173,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 			'prev_value' => '',
 			'delete_all' => $delete_all,
 		);
+
 		$this->action( 'meta' )->receive( $this->payload( 'alice' ) + array( $operation => array( $key => array( $change ) ) ) );
 		$this->assertSame( $before, get_user_meta( $id, '_application_passwords', false ) );
 		$this->assertSame( $other_before, get_user_meta( $other_id, '_application_passwords', false ) );
@@ -180,12 +190,14 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public static function application_password_operations() {
 		$cases = array();
+
 		foreach ( self::metadata_operations() as $name => $operation ) {
 			$cases[ $name ]                     = array( $operation[0], $operation[1], '_application_passwords' );
 			$cases[ $name . ' uppercase' ]      = array( $operation[0], $operation[1], '_APPLICATION_PASSWORDS' );
 			$cases[ $name . ' trailing space' ] = array( $operation[0], $operation[1], '_application_passwords ' );
 			$cases[ $name . ' accented' ]       = array( $operation[0], $operation[1], '_application_passwórds' );
 		}
+
 		return $cases;
 	}
 
@@ -193,8 +205,11 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	public function test_empty_selection_rejects_metadata() {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array();
+
 		$this->reload_settings();
+
 		$api = $this->action( 'meta' );
+
 		$this->assertFalse(
 			$api->receive(
 				$this->payload( 'alice' ) + array(
@@ -222,7 +237,9 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		$second['url']                           = 'https://second-peer.test';
 		$second['incoming_meta']                 = array( 'second_site_key' );
 		$GLOBALS['wprus_test_settings']['sites'] = array( $first, $second );
+
 		$this->reload_settings();
+
 		$changes = array(
 			'first_site_key'  => array(
 				array(
@@ -237,6 +254,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				),
 			),
 		);
+
 		$this->assertFalse( $this->action( 'meta' )->receive( $this->payload( 'alice' ) + array( 'update' => $changes ) ) );
 		$this->assertSame( 'first', get_user_meta( $id, 'first_site_key', true ) );
 		$this->assertFalse( metadata_exists( 'user', $id, 'second_site_key' ) );
@@ -255,8 +273,11 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	/** A key changed by WordPress sanitization cannot alter a different stored key. */
 	public function test_unsanitized_selected_key_cannot_change_stored_key() {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		update_user_meta( $id, 'private_value', 'unchanged' );
+
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( 'private_válue', 'allowed_key' );
+
 		$this->reload_settings();
 		$this->assertFalse(
 			$this->action( 'meta' )->receive(
@@ -292,6 +313,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	public function test_selected_unsanitized_key_is_rejected( $key ) {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $key, 'allowed_key' );
+
 		$this->reload_settings();
 		$this->assertFalse(
 			$this->action( 'meta' )->receive(
@@ -343,6 +365,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_selected_permission_key_variants_are_rejected( $suffix ) {
 		global $wpdb;
+
 		$id  = self::factory()->user->create(
 			array(
 				'user_login' => 'alice',
@@ -351,6 +374,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		);
 		$key = $wpdb->get_blog_prefix() . $suffix;
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $key, 'allowed_key' );
+
 		$this->reload_settings();
 		add_filter( 'wprus_excluded_meta_keys', '__return_empty_array' );
 		add_filter( 'wprus_excluded_meta_keys_like', '__return_empty_array' );
@@ -410,6 +434,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_filter_adds_protected_keys_without_removing_defaults() {
 		global $wpdb;
+
 		$id           = self::factory()->user->create(
 			array(
 				'user_login' => 'alice',
@@ -418,12 +443,16 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		);
 		$capabilities = $wpdb->get_blog_prefix() . 'capabilities';
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( 'private_key', 'private_kéy', $capabilities, 'allowed_key' );
+
 		$this->reload_settings();
+
 		$filter_input = null;
+
 		add_filter(
 			'wprus_protected_meta_keys',
 			static function ( $keys ) use ( &$filter_input ) {
 				$filter_input = $keys;
+
 				return array( 'private_key' );
 			}
 		);
@@ -471,6 +500,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		$id   = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$api  = $this->action( 'meta' );
 		$base = $this->payload( 'alice' );
+
 		$this->assertTrue(
 			$api->receive(
 				$base + array(
@@ -522,7 +552,9 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	public function test_selected_metadata_limits_incoming_changes() {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( 'allowed_key' );
+
 		$this->reload_settings();
+
 		$changes = array(
 			'allowed_key' => array(
 				array(
@@ -538,9 +570,12 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 			),
 		);
 		$api     = $this->action( 'meta' );
+
 		$this->assertFalse( $api->receive( $this->payload( 'alice' ) + array( 'add' => $changes ) ) );
 		$this->assert_response_error( $api, 'metadata_partial_failure', 422 );
+
 		list( , $error ) = $api->response_error();
+
 		$this->assertSame( 1, $error['details']['applied'] );
 		$this->assertSame( 'metadata_key_not_allowed', $error['details']['rejected'][0]['code'] );
 		$this->assertSame( 'yes', get_user_meta( $id, 'allowed_key', true ) );
@@ -555,12 +590,14 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_permission_keys_cannot_be_allowed_by_exclusion_filters() {
 		global $wpdb;
+
 		$id = self::factory()->user->create(
 			array(
 				'user_login' => 'alice',
 				'role'       => 'subscriber',
 			)
 		);
+
 		add_filter( 'wprus_excluded_meta_keys', '__return_empty_array' );
 		add_filter( 'wprus_excluded_meta_keys_like', '__return_empty_array' );
 		add_filter(
@@ -572,9 +609,12 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				);
 			}
 		);
+
 		$prefix = $wpdb->get_blog_prefix( get_current_blog_id() );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $prefix . 'capabilities', $prefix . 'user_level', 'allowed_key' );
+
 		$this->reload_settings();
+
 		$before_capabilities = get_user_meta( $id, $prefix . 'capabilities', true );
 		$before_level        = get_user_meta( $id, $prefix . 'user_level', true );
 		$changes             = array(
@@ -597,6 +637,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				),
 			),
 		);
+
 		$this->assertFalse( $this->action( 'meta' )->receive( $this->payload( 'alice' ) + array( 'update' => $changes ) ) );
 		$this->assertSame( $before_capabilities, get_user_meta( $id, $prefix . 'capabilities', true ) );
 		$this->assertSame( $before_level, get_user_meta( $id, $prefix . 'user_level', true ) );
@@ -609,6 +650,7 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 		$id      = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$keys    = array( 'session_tokens', 'first_name', 'wp_user-settings', 'wp_dashboard_quick_press_last_post_id', 'wprus_secret', 'secret_wprus' );
 		$changes = array();
+
 		foreach ( $keys as $key ) {
 			$changes[ $key ] = array(
 				array(
@@ -617,7 +659,9 @@ class MetadataActionTest extends Wprus_Feature_Test_Case {
 				),
 			);
 		}
+
 		$this->action( 'meta' )->receive( $this->payload( 'alice' ) + array( 'update' => $changes ) );
+
 		foreach ( $keys as $key ) {
 			$this->assertNotSame( 'unexpected', get_user_meta( $id, $key, true ), $key );
 		}

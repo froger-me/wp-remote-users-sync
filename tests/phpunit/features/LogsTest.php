@@ -21,13 +21,9 @@ class LogsTest extends Wprus_Feature_Test_Case {
 	 */
 	private $previous_log_settings;
 
-	/** Restore the logger's shared settings after each case. */
-	protected function tearDown(): void {
-		if ( null !== $this->previous_log_settings ) {
-			Wprus_Logger::$log_settings = $this->previous_log_settings;
-		}
-		parent::tearDown();
-	}
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
 
 	/** Disabling logs prevents new database entries. */
 	public function test_disabled_logging_does_not_add_entries() {
@@ -37,6 +33,7 @@ class LogsTest extends Wprus_Feature_Test_Case {
 			'min_num' => 100,
 		);
 		$count                       = Wprus_Logger::get_logs_count();
+
 		Wprus_Logger::log( 'test-disabled-message', 'info', 'db_log' );
 		$this->assertSame( $count, Wprus_Logger::get_logs_count() );
 	}
@@ -49,9 +46,12 @@ class LogsTest extends Wprus_Feature_Test_Case {
 			'min_num' => 100,
 		);
 		$count                       = Wprus_Logger::get_logs_count();
+
 		Wprus_Logger::log( '<script>test-log</script>', 'warning', 'db_log' );
 		$this->assertSame( $count + 1, Wprus_Logger::get_logs_count() );
+
 		$html = Wprus_Logger::get_logs();
+
 		$this->assertStringContainsString( '&lt;script&gt;test-log&lt;/script&gt;', $html );
 		$this->assertStringNotContainsString( '<script>test-log</script>', $html );
 	}
@@ -67,8 +67,11 @@ class LogsTest extends Wprus_Feature_Test_Case {
 			'user_email' => 'alice@example.test',
 			'user_pass'  => 'private-test-password',
 		);
+
 		$this->assertTrue( $this->action( 'create' )->receive( $request ) );
+
 		$html = Wprus_Logger::get_logs();
+
 		$this->assertStringNotContainsString( 'private-test-password', $html );
 		$this->assertStringContainsString( '** HIDDEN **', $html );
 	}
@@ -80,8 +83,11 @@ class LogsTest extends Wprus_Feature_Test_Case {
 			'enable'  => true,
 			'min_num' => 100,
 		);
+
 		self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		$count = Wprus_Logger::get_logs_count();
+
 		$this->assertFalse( $this->action( 'meta' )->receive( $this->payload( 'alice' ) + array( 'update' => array() ) ) );
 		$this->assertSame( $count, Wprus_Logger::get_logs_count() );
 	}
@@ -93,10 +99,25 @@ class LogsTest extends Wprus_Feature_Test_Case {
 			'enable'  => true,
 			'min_num' => 2,
 		);
+
 		Wprus_Logger::log( 'first', 'info', 'db_log' );
 		Wprus_Logger::log( 'second', 'info', 'db_log' );
 		Wprus_Logger::log( 'third', 'info', 'db_log' );
 		Wprus_Logger::clear_logs();
 		$this->assertSame( 2, Wprus_Logger::get_logs_count() );
+	}
+
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+
+	/** Restore the logger's shared settings after each case. */
+	protected function tearDown(): void {
+
+		if ( null !== $this->previous_log_settings ) {
+			Wprus_Logger::$log_settings = $this->previous_log_settings;
+		}
+
+		parent::tearDown();
 	}
 }

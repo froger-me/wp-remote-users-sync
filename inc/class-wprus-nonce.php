@@ -107,7 +107,7 @@ class Wprus_Nonce {
 		global $wpdb;
 
 		$table = Wprus::get_table( 'wprus_nonce' );
-		$row   = $wpdb->get_row(
+		$row   = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare(
 				"SELECT * FROM {$table} WHERE nonce = %s;", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$nonce
@@ -155,7 +155,7 @@ class Wprus_Nonce {
 			'nonce'  => $nonce,
 			'expiry' => time() + self::$expiry_length,
 		);
-		$result = $wpdb->insert( $table, $data );
+		$result = $wpdb->insert( $table, $data );// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( (bool) $result ) {
 			return $data;
@@ -164,6 +164,45 @@ class Wprus_Nonce {
 		return false;
 	}
 
+	/**
+	 * Delete a stored security code.
+	 *
+	 * @param string $value Security code to check or remove.
+	 * @return bool Whether a code was deleted.
+	 */
+	public static function delete_nonce( $value ) {
+		global $wpdb;
+
+		$table  = Wprus::get_table( 'wprus_nonce' );
+		$where  = array( 'nonce' => $value );
+		$result = $wpdb->delete( $table, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return (bool) $result;
+	}
+
+	/**
+	 * Remove security codes that have expired.
+	 *
+	 * @return bool|null Whether expired codes were deleted, or null during installation.
+	 */
+	public static function clear_nonces() {
+
+		if ( defined( 'WP_SETUP_CONFIG' ) || defined( 'WP_INSTALLING' ) ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$table  = Wprus::get_table( 'wprus_nonce' );
+		$result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				"DELETE FROM {$table} WHERE expiry < %d;", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				time() - self::DEFAULT_EXPIRY_LENGTH
+			)
+		);
+
+		return (bool) $result;
+	}
 
 	/**
 	 * Read a valid security code and consume it when required.
@@ -175,7 +214,7 @@ class Wprus_Nonce {
 		global $wpdb;
 
 		$table = Wprus::get_table( 'wprus_nonce' );
-		$row   = $wpdb->get_row(
+		$row   = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare(
 				"SELECT * FROM {$table} WHERE nonce = %s;", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$value
@@ -198,47 +237,6 @@ class Wprus_Nonce {
 		}
 
 		return $nonce;
-	}
-
-
-	/**
-	 * Delete a stored security code.
-	 *
-	 * @param string $value Security code to check or remove.
-	 * @return bool Whether a code was deleted.
-	 */
-	public static function delete_nonce( $value ) {
-		global $wpdb;
-
-		$table  = Wprus::get_table( 'wprus_nonce' );
-		$where  = array( 'nonce' => $value );
-		$result = $wpdb->delete( $table, $where );
-
-		return (bool) $result;
-	}
-
-	/**
-	 * Remove security codes that have expired.
-	 *
-	 * @return bool|null Whether expired codes were deleted, or null during installation.
-	 */
-	public static function clear_nonces() {
-
-		if ( defined( 'WP_SETUP_CONFIG' ) || defined( 'WP_INSTALLING' ) ) {
-			return;
-		}
-
-		global $wpdb;
-
-		$table  = Wprus::get_table( 'wprus_nonce' );
-		$result = $wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$table} WHERE expiry < %d;", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				time() - self::DEFAULT_EXPIRY_LENGTH
-			)
-		);
-
-		return (bool) $result;
 	}
 
 	/**

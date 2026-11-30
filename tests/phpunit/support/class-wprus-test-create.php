@@ -23,6 +23,7 @@ trait Wprus_Test_Incoming_Input {
 			'post' => null,
 		);
 		$this->data[ $method ] = $payload;
+
 		return $this->handle_notification();
 	}
 
@@ -39,6 +40,7 @@ trait Wprus_Test_Incoming_Input {
 			'post' => null,
 		);
 		$this->data[ $method ] = $payload;
+
 		$this->handle_request();
 	}
 
@@ -52,26 +54,32 @@ trait Wprus_Test_Incoming_Input {
 class Wprus_Test_Create extends Wprus_Api_Create {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Update action. */
 class Wprus_Test_Update extends Wprus_Api_Update {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Delete action. */
 class Wprus_Test_Delete extends Wprus_Api_Delete {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Password action. */
 class Wprus_Test_Password extends Wprus_Api_Password {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Metadata action. */
 class Wprus_Test_Meta extends Wprus_Api_Meta {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Login action. */
 class Wprus_Test_Login extends Wprus_Api_Login {
 	use Wprus_Test_Incoming_Input;
 }
+
 /** Test access to the Logout action. */
 class Wprus_Test_Logout extends Wprus_Api_Logout {
 	use Wprus_Test_Incoming_Input;
@@ -99,17 +107,22 @@ abstract class Wprus_Feature_Test_Case extends \AnyapeWPTestTools\IntegrationTes
 	/** Prepare independent settings for each case. */
 	protected function setUp(): void {
 		parent::setUp();
+
 		// PHP tests share one process; a real web request starts these arrays empty.
 		foreach ( array( 'approved_creations', 'blocked_creations', 'previous_emails' ) as $property_name ) {
 			$property = new ReflectionProperty( Wprus_Api_Identity::class, $property_name );
+
 			$property->setAccessible( true );
 			$property->setValue( null, array() );
 		}
+
 		if ( isset( $GLOBALS['wprus_test_ready'][1]['identity'] ) ) {
 			$identity = $GLOBALS['wprus_test_ready'][1]['identity'];
+
 			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
 			remove_action( 'user_register', array( $identity, 'check_created_user' ), PHP_INT_MIN + 100 );
 		}
+
 		$GLOBALS['wprus_test_settings'] = wprus_test_settings();
 		$this->settings                 = new Wprus_Settings( array( 'login', 'logout', 'create', 'update', 'delete', 'password', 'role', 'meta' ) );
 	}
@@ -123,8 +136,10 @@ abstract class Wprus_Feature_Test_Case extends \AnyapeWPTestTools\IntegrationTes
 	protected function action( $action ) {
 		$class = 'Wprus_Test_' . ucfirst( $action );
 		$api   = new $class( $action, $this->settings );
+
 		$api->init_role_handler( new Wprus_Api_Role( 'role', $this->settings ) );
 		$api->init_password_handler( new Wprus_Api_Password( 'password', $this->settings ) );
+
 		return $api;
 	}
 
@@ -146,6 +161,7 @@ abstract class Wprus_Feature_Test_Case extends \AnyapeWPTestTools\IntegrationTes
 	 */
 	protected function assert_response_error( $api, $code, $status ) {
 		list( $actual_status, $error ) = $api->response_error();
+
 		$this->assertSame( $status, $actual_status );
 		$this->assertSame( $code, $error['code'] );
 	}

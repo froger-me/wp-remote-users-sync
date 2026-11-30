@@ -19,13 +19,18 @@ class LogoutActionTest extends Wprus_Feature_Test_Case {
 	public function test_forced_logout_ends_only_the_named_users_sessions() {
 		$alice = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$bob   = self::factory()->user->create( array( 'user_login' => 'bob' ) );
+
 		WP_Session_Tokens::get_instance( $alice )->create( time() + HOUR_IN_SECONDS );
 		WP_Session_Tokens::get_instance( $alice )->create( time() + HOUR_IN_SECONDS );
 		WP_Session_Tokens::get_instance( $bob )->create( time() + HOUR_IN_SECONDS );
+
 		$api      = $this->action( 'logout' );
 		$property = new ReflectionProperty( Wprus_Api_Abstract::class, 'browser_support_settings' );
+
 		$property->setAccessible( true );
+
 		$original = $property->getValue();
+
 		try {
 			$property->setValue(
 				null,
@@ -49,9 +54,12 @@ class LogoutActionTest extends Wprus_Feature_Test_Case {
 	public function test_logout_does_not_change_another_users_session() {
 		$alice = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		$bob   = self::factory()->user->create( array( 'user_login' => 'bob' ) );
+
 		WP_Session_Tokens::get_instance( $bob )->create( time() + HOUR_IN_SECONDS );
 		wp_set_current_user( $bob );
+
 		$api = $this->action( 'logout' );
+
 		$this->assertFalse( $api->receive( $this->payload( 'alice' ), 'get' ) );
 		$this->assert_response_error( $api, 'session_mismatch', 409 );
 		$this->assertSame( $bob, get_current_user_id() );
@@ -62,7 +70,9 @@ class LogoutActionTest extends Wprus_Feature_Test_Case {
 	/** A logout request for an unknown user fails. */
 	public function test_unknown_user_is_not_logged_out() {
 		wp_set_current_user( 0 );
+
 		$api = $this->action( 'logout' );
+
 		$this->assertFalse( $api->receive( $this->payload( 'unknown_user' ), 'get' ) );
 		$this->assert_response_error( $api, 'already_logged_out', 409 );
 	}

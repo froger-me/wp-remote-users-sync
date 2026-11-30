@@ -21,14 +21,18 @@ class OutgoingTokenTest extends Wprus_Feature_Test_Case {
 	public function test_valid_token_is_reused_for_the_same_user_and_site() {
 		require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-peer.php';
 		self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		$peer                 = new Wprus_Test_Peer();
 		$peer->users['alice'] = array();
 		$reply                = static function ( $arguments, $url ) use ( $peer ) {
 			return $peer->receive( $arguments, $url );
 		};
+
 		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $reply );
 		HttpMock::queue( 'https://wprus-peer.test/wprus/update/', $reply, $reply );
+
 		$api = $this->action( 'update' );
+
 		$api->fire_action(
 			'https://wprus-peer.test',
 			array(
@@ -51,11 +55,14 @@ class OutgoingTokenTest extends Wprus_Feature_Test_Case {
 	public function test_malformed_token_response_does_not_send_the_action() {
 		self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', HttpMock::malformed_json() );
+
 		$sent = false;
+
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/create/',
 			static function () use ( &$sent ) {
 				$sent = true;
+
 				return HttpMock::response();
 			}
 		);
@@ -73,11 +80,14 @@ class OutgoingTokenTest extends Wprus_Feature_Test_Case {
 	public function test_incomplete_token_does_not_send_the_action( $token ) {
 		self::factory()->user->create( array( 'user_login' => 'alice' ) );
 		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', HttpMock::response( wp_json_encode( $token ) ) );
+
 		$sent = false;
+
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/create/',
 			static function () use ( &$sent ) {
 				$sent = true;
+
 				return HttpMock::response();
 			}
 		);
@@ -92,11 +102,26 @@ class OutgoingTokenTest extends Wprus_Feature_Test_Case {
 	 */
 	public static function incomplete_tokens() {
 		return array(
-			'no expiry' => array( array( 'nonce' => 'test-token' ) ),
-			'no nonce'  => array( array( 'expiry' => time() + 600 ) ),
-			'empty nonce' => array( array( 'nonce' => '', 'expiry' => time() + 600 ) ),
-			'bad expiry' => array( array( 'nonce' => 'test-token', 'expiry' => 'invalid' ) ),
-			'expired' => array( array( 'nonce' => 'test-token', 'expiry' => time() - 1 ) ),
+			'no expiry'   => array( array( 'nonce' => 'test-token' ) ),
+			'no nonce'    => array( array( 'expiry' => time() + 600 ) ),
+			'empty nonce' => array(
+				array(
+					'nonce'  => '',
+					'expiry' => time() + 600,
+				),
+			),
+			'bad expiry'  => array(
+				array(
+					'nonce'  => 'test-token',
+					'expiry' => 'invalid',
+				),
+			),
+			'expired'     => array(
+				array(
+					'nonce'  => 'test-token',
+					'expiry' => time() - 1,
+				),
+			),
 		);
 	}
 }

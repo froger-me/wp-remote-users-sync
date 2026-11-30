@@ -52,11 +52,13 @@ class SettingsTest extends Wprus_Feature_Test_Case {
 		$read_saved_option     = static function () {
 			return false;
 		};
+
 		$this->settings->plugin_options_menu_main();
 		add_filter( 'pre_option_wprus', $read_saved_option, PHP_INT_MAX );
 
 		try {
 			update_option( 'wprus', $input );
+
 			$saved = get_option( 'wprus' );
 
 			$this->assertSame( $input['encryption']['aes_key'], $saved['encryption']['aes_key'] );
@@ -72,6 +74,7 @@ class SettingsTest extends Wprus_Feature_Test_Case {
 			$disabled_actions          = array_fill_keys( array( 'login', 'logout', 'create', 'update', 'delete', 'password', 'role', 'meta' ), false );
 			$incoming_actions          = $disabled_actions;
 			$incoming_actions['login'] = true;
+
 			$this->assertSame( $incoming_actions, $saved['sites'][0]['incoming_actions'] );
 			$this->assertSame( $disabled_actions, $saved['sites'][0]['outgoing_actions'] );
 			$this->assertTrue( $saved['sites'][0]['incoming_roles_merge'] );
@@ -110,6 +113,7 @@ class SettingsTest extends Wprus_Feature_Test_Case {
 
 		foreach ( array( $input, false ) as $submitted ) {
 			$result = $this->settings->sanitize_settings( $submitted );
+
 			$this->assertSame( array(), $result['sites'] );
 			$this->assertSame( '', $result['ip_whitelist'] );
 			$this->assertSame( '', $result['encryption']['aes_key'] );
@@ -140,6 +144,7 @@ class SettingsTest extends Wprus_Feature_Test_Case {
 	/** Default exclusion rules include ordinary private WordPress fields. */
 	public function test_settings_exclude_wordpress_fields_from_metadata() {
 		$rules = $this->settings->get_excluded_meta_request_rules();
+
 		$this->assertContains( 'session_tokens', $rules['keys'] );
 		$this->assertContains( '_application_passwords', $rules['keys'] );
 		$this->assertContains( 'first_name', $rules['keys'] );

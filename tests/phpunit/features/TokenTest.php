@@ -18,10 +18,13 @@ class TokenTest extends Wprus_Feature_Test_Case {
 	/** An expired token cannot be used and is removed when checked. */
 	public function test_expired_token_is_rejected() {
 		global $wpdb;
+
 		Wprus_Nonce::init( false, false, 1800 );
+
 		$token = Wprus_Nonce::create_nonce();
 		$table = Wprus::get_table( 'wprus_nonce' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Expire the disposable token without waiting for real time to pass.
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Expire the disposable token directly in the test database without waiting for real time to pass.
 		$wpdb->update( $table, array( 'expiry' => time() - 1 ), array( 'nonce' => $token ) );
 		$this->assertFalse( Wprus_Nonce::validate_nonce( $token ) );
 		$this->assertSame( 0, (int) Wprus_Nonce::get_nonce_expiry( $token ) );
@@ -30,7 +33,9 @@ class TokenTest extends Wprus_Feature_Test_Case {
 	/** Reusable tokens can be checked more than once. */
 	public function test_reusable_token_is_valid_until_removed() {
 		Wprus_Nonce::init( false, false, 1800 );
+
 		$token = Wprus_Nonce::create_nonce( true );
+
 		$this->assertIsArray( $token );
 		$this->assertNotEmpty( $token['nonce'] );
 		$this->assertGreaterThan( time(), (int) $token['expiry'] );
@@ -43,7 +48,9 @@ class TokenTest extends Wprus_Feature_Test_Case {
 	/** A single-use token cannot be reused. */
 	public function test_single_use_token_is_consumed() {
 		Wprus_Nonce::init( true, false, 1800 );
+
 		$token = Wprus_Nonce::create_nonce();
+
 		$this->assertTrue( Wprus_Nonce::validate_nonce( $token ) );
 		$this->assertFalse( Wprus_Nonce::validate_nonce( $token ) );
 		Wprus_Nonce::init( false, false, 1800 );

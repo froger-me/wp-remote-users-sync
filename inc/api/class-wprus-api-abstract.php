@@ -569,7 +569,6 @@ abstract class Wprus_Api_Abstract {
 		$init_notification_hooks = apply_filters( 'wprus_init_notification_hooks', true );
 
 		if ( ! $init_notification_hooks ) {
-
 			return;
 		}
 
@@ -1318,7 +1317,6 @@ abstract class Wprus_Api_Abstract {
 		}
 
 		ob_start();
-
 		wprus_get_template( 'redirect-processing.php' );
 
 		$output  = ob_get_clean();
@@ -1337,7 +1335,6 @@ abstract class Wprus_Api_Abstract {
 		$output  = preg_replace( $search, $replace, $output );
 
 		ob_start();
-
 		wprus_get_template(
 			'redirect-processing-script.php',
 			array(

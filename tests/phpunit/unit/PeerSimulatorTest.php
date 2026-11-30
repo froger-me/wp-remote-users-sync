@@ -37,6 +37,7 @@ class PeerSimulatorTest extends PHPUnit\Framework\TestCase {
 			),
 			'https://wprus-peer.test/wprus/create/'
 		);
+
 		$this->assertSame( 200, $response['response']['code'] );
 		$this->assertSame( 'alice@example.test', $peer->users['alice']['user_email'] );
 	}
@@ -53,6 +54,7 @@ class PeerSimulatorTest extends PHPUnit\Framework\TestCase {
 			),
 			'https://wprus-peer.test/wprus/create/'
 		);
+
 		$this->assertInstanceOf( WP_Error::class, $response );
 		$this->assertSame( array(), $peer->users );
 	}
@@ -65,6 +67,7 @@ class PeerSimulatorTest extends PHPUnit\Framework\TestCase {
 			array( 'body' => array( 'wprusdata' => $message ) ),
 			'https://wprus-peer.test/wprus/create/'
 		);
+
 		$this->assertInstanceOf( WP_Error::class, $response );
 		$this->assertSame( array(), $peer->users );
 	}

@@ -1,0 +1,10 @@
+{
+    "phpcs.enable": true,
+    "phpcs.executablePath": ".phpcs/phpcs",
+    "phpcs.standard": ".phpcs.xml.dist",
+    "phpcs.autoConfigSearch": false,
+    "phpcs.lintOnOpen": true,
+    "phpcs.lintOnType": true,
+    "phpcs.lintOnSave": true,
+    "phpcs.showSources": true
+}

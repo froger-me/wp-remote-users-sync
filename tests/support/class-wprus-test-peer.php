@@ -51,23 +51,29 @@ class Wprus_Test_Peer {
 		$body = $arguments['body'] ?? array();
 		$body = is_string( $body ) ? json_decode( $body, true ) : $body;
 		$body = is_array( $body ) ? $body : array();
+
 		if ( 'GET' === ( $arguments['method'] ?? '' ) ) {
 			parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $body );
 		}
+
 		$encrypted = isset( $body['wprusdata'] ) ? $body['wprusdata'] : '';
 		$plain     = Wprus_Crypto::decrypt( $encrypted, 'wprus-test-encryption-key', 'wprus-test-signature-key' );
 		$data      = is_string( $plain ) ? json_decode( $plain, true ) : null;
+
 		if ( ! is_array( $data ) ) {
 			return new WP_Error( 'wprus_test_invalid_message', 'The simulated site could not verify the message.' );
 		}
+
 		$this->requests[] = array(
 			'path'         => $path,
 			'data'         => $data,
 			'content_type' => $arguments['headers']['Content-Type'] ?? '',
 		);
+
 		if ( '/wprus/token/' === $path ) {
 			$token                  = 'peer-token-' . ( count( $this->tokens ) + 1 );
 			$this->tokens[ $token ] = ( isset( $data['method'] ) && 'get' === $data['method'] ) ? 'get' : 'post';
+
 			return $this->response(
 				wp_json_encode(
 					array(
@@ -77,12 +83,15 @@ class Wprus_Test_Peer {
 				)
 			);
 		}
+
 		if ( empty( $body['token'] ) || empty( $this->tokens[ $body['token'] ] ) ) {
 			return new WP_Error( 'wprus_test_invalid_token', 'The simulated site rejected the token.' );
 		}
+
 		if ( 'get' === $this->tokens[ $body['token'] ] ) {
 			unset( $this->tokens[ $body['token'] ] );
 		}
+
 		if (
 			'/wprus/admin/' === $path &&
 			'test' === ( $data['action'] ?? '' ) &&
@@ -97,7 +106,9 @@ class Wprus_Test_Peer {
 				)
 			);
 		}
+
 		if ( '/wprus/admin/' === $path ) {
+
 			if ( 'outgoing_meta' === ( $data['action'] ?? '' ) ) {
 				return $this->response(
 					wp_json_encode(
@@ -111,8 +122,10 @@ class Wprus_Test_Peer {
 
 			return new WP_Error( 'wprus_test_unexpected_action', 'The simulated site received an unexpected administrative action.' );
 		}
+
 		if ( '/wprus/identity/' === $path ) {
 			$email = isset( $data['user_email'] ) ? $data['user_email'] : '';
+
 			return $this->response(
 				wp_json_encode(
 					array(
@@ -125,7 +138,9 @@ class Wprus_Test_Peer {
 				)
 			);
 		}
+
 		$username = isset( $data['username'] ) ? $data['username'] : '';
+
 		if ( '/wprus/create/' === $path && '' !== $username ) {
 			$this->users[ $username ] = $data;
 		} elseif ( '/wprus/update/' === $path && isset( $this->users[ $username ] ) ) {
@@ -137,7 +152,9 @@ class Wprus_Test_Peer {
 		} elseif ( in_array( $path, array( '/wprus/login/', '/wprus/logout/' ), true ) && isset( $this->users[ $username ] ) ) {
 			$this->users[ $username ]['logged_in'] = '/wprus/login/' === $path;
 		} elseif ( '/wprus/meta/' === $path && isset( $this->users[ $username ] ) && isset( $data['add'] ) ) {
+
 			foreach ( $data['add'] as $key => $values ) {
+
 				foreach ( $values as $value ) {
 					$this->users[ $username ]['meta'][ $key ][] = $value['meta_value'];
 				}
@@ -145,6 +162,7 @@ class Wprus_Test_Peer {
 		} else {
 			return new WP_Error( 'wprus_test_unexpected_action', 'The simulated site received an unexpected action.' );
 		}
+
 		return $this->response( '' );
 	}
 

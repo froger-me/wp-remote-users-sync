@@ -1,7 +1,12 @@
 <?php
+/**
+ * Remove plugin settings, scheduled cleanup tasks, user metadata, and tables.
+ *
+ * @package Wprus
+ */
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-	exit; // Exit if accessed directly
+	exit; // Exit if accessed directly.
 }
 
 if ( ! defined( 'WPRUS_PLUGIN_PATH' ) ) {

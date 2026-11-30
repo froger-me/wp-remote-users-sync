@@ -26,20 +26,26 @@ class PluginRemovalTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_removal_clears_plugin_data_and_tables() {
 		global $wpdb;
+
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		update_option( 'wprus_test_owned', 'remove-option' );
 		update_user_meta( $id, 'wprus_test_owned', 'remove-metadata' );
 		update_user_meta( $id, 'thirdparty_wprus_preference', 'remove-reserved-metadata' );
+
 		$nonce_table = Wprus::get_table( 'wprus_nonce' );
 		$logs_table  = Wprus::get_table( 'wprus_logs' );
+
 		if ( ! defined( 'WPRUS_PLUGIN_BASEFILE' ) ) {
 			define( 'WPRUS_PLUGIN_BASEFILE', WPRUS_PLUGIN_FILE );
 		}
+
 		// WordPress normally changes table operations to temporary tables in tests.
 		// This destructive case inspects and then recreates plugin tables in the guarded test database.
 		Lifecycle::assert_safe_database();
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+
 		try {
 			Lifecycle::uninstall( 'wp-remote-users-sync/wprus.php' );
 			wp_cache_delete( 'wprus_test_owned', 'options' );
@@ -69,14 +75,18 @@ class PluginRemovalTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_removal_preserves_unrelated_data( $type ) {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		update_option( 'shop_wprus_preference', 'keep-option' );
 		update_user_meta( $id, 'thirdparty_wprusXpreference', 'keep-metadata' );
+
 		// The test process already loaded the plugin, unlike a normal removal request.
 		if ( ! defined( 'WPRUS_PLUGIN_BASEFILE' ) ) {
 			define( 'WPRUS_PLUGIN_BASEFILE', WPRUS_PLUGIN_FILE );
 		}
+
 		try {
 			Lifecycle::uninstall( 'wp-remote-users-sync/wprus.php' );
+
 			if ( 'option' === $type ) {
 				wp_cache_delete( 'shop_wprus_preference', 'options' );
 				wp_cache_delete( 'alloptions', 'options' );

@@ -15,7 +15,9 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 	/** A generated username is checked after WooCommerce has chosen it. */
 	public function test_generated_username_and_email_are_validated() {
 		wp_set_current_user( 0 );
+
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/token/',
 			HttpMock::response(
@@ -41,8 +43,10 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 				)
 			)
 		);
+
 		$integration = $this->start_woocommerce_integration( $identity );
 		$errors      = $integration->woocommerce_registration_errors( new WP_Error(), 'generated.customer', 'customer@example.test' );
+
 		$this->assertFalse( $errors->has_errors() );
 		$this->assertSame(
 			array(
@@ -65,7 +69,9 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 	/** A remote conflict uses WooCommerce's existing error object. */
 	public function test_remote_conflict_is_returned_as_registration_error() {
 		wp_set_current_user( 0 );
+
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/token/',
 			HttpMock::response(
@@ -91,8 +97,10 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 				)
 			)
 		);
+
 		$integration = $this->start_woocommerce_integration( $identity );
 		$errors      = $integration->woocommerce_registration_errors( new WP_Error(), 'customer', 'used@example.test' );
+
 		$this->assertSame( 'wprus_email_exists', $errors->get_error_code() );
 		remove_filter( 'woocommerce_registration_errors', array( $integration, 'woocommerce_registration_errors' ), 10 );
 	}
@@ -107,16 +115,20 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 		$integration    = null;
 		$active_plugins = static function ( $plugins ) {
 			$plugins[] = 'woocommerce/woocommerce.php';
+
 			return $plugins;
 		};
 		$capture        = static function ( $registered, $slug ) use ( &$integration ) {
+
 			if ( 'woocommerce' === $slug ) {
 				$integration = $registered;
 			}
 		};
 
 		add_filter( 'option_active_plugins', $active_plugins );
+
 		add_action( 'wprus_did_register_integration', $capture, 10, 2 );
+
 		try {
 			Wprus_Integration::init();
 		} finally {
@@ -126,26 +138,35 @@ class WooCommerceIdentityTest extends Wprus_Feature_Test_Case {
 
 		$this->assertInstanceOf( Wprus_Integration_WooCommerce::class, $integration );
 		$this->assertSame( 10, has_action( 'wprus_integration_run', array( $integration, 'wprus_integration_run' ) ) );
+
 		$contexts        = array();
 		$capture_context = static function ( $context ) use ( &$contexts ) {
+
 			if ( $context instanceof Wprus_Integration && get_class( $context ) === Wprus_Integration::class ) {
 				$contexts[] = $context;
 			}
 		};
+
 		add_action( 'wprus_integration_run', $capture_context );
+
 		$previous_ready = $GLOBALS['wprus_test_ready'];
+
 		try {
 			do_action( 'wprus_ready', null, array( 'identity' => $identity ), $this->settings, null );
 		} finally {
 			remove_action( 'wprus_integration_run', $capture_context );
+
 			$GLOBALS['wprus_test_ready'] = $previous_ready;
 		}
+
 		$this->assertNotEmpty( $contexts );
 		$this->assertSame( 10, has_filter( 'woocommerce_registration_errors', array( $integration, 'woocommerce_registration_errors' ) ) );
+
 		foreach ( $contexts as $context ) {
 			$this->assertSame( $identity, $context->api['identity'] );
 			remove_action( 'wprus_ready', array( $context, 'run' ), 10 );
 		}
+
 		remove_action( 'wprus_integration_run', array( $integration, 'wprus_integration_run' ), 10 );
 
 		return $integration;

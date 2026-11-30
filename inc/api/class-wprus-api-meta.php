@@ -176,7 +176,6 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 		return $check;
 	}
 
-
 	/**
 	 * Receive metadata changes allowed by this site's settings.
 	 *
@@ -282,6 +281,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 										$value['meta_value'],
 										$value['unique']
 									);
+
 									break;
 								case 'update':
 									$success = update_metadata(
@@ -291,6 +291,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 										$value['meta_value'],
 										$value['prev_value']
 									);
+
 									break;
 								case 'delete':
 									$success = delete_metadata(
@@ -300,6 +301,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 										$value['meta_value'],
 										$value['delete_all']
 									);
+
 									break;
 							}
 
@@ -312,6 +314,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - added metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 									case 'update':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
@@ -319,6 +322,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - updated metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 									case 'delete':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
@@ -326,6 +330,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - deleted metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 								}
 
@@ -353,6 +358,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - failed to add metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 									case 'update':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
@@ -360,6 +366,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - failed to update metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 									case 'delete':
 										// translators: %1$s is the metadata key, %2$s is the username, %3$s is the caller.
@@ -367,6 +374,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 											'Metadata action - failed to delete metadata %1$s for user "%2$s" from %3$s',
 											'wp-remote-users-sync'
 										);
+
 										break;
 								}
 
@@ -512,6 +520,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 
 				if ( ! is_string( $pattern ) || false === @preg_match( $pattern, '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Invalid filter values are logged below.
 					unset( $excluded['regex'][ $index ] );
+
 					Wprus_Logger::log( __( 'Ignored an invalid metadata exclusion expression.', 'wp-remote-users-sync' ), 'warning', 'db_log' );
 				}
 			}
@@ -541,6 +550,7 @@ class Wprus_Api_Meta extends Wprus_Api_Abstract {
 	 */
 	protected function get_protected_meta_keys() {
 		global $wpdb;
+
 		static $keys = null;
 
 		if ( null === $keys ) {

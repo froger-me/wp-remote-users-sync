@@ -30,15 +30,20 @@ class BrowserRulesTest extends Wprus_Feature_Test_Case {
 	 */
 	public function test_redirect_choice( $safari, $agent, $force, $disable, $expected ) {
 		global $is_safari;
+
 		$original_safari = $is_safari;
 		$original_agent  = $_SERVER['HTTP_USER_AGENT'] ?? null;
 		$api             = $this->action( 'login' );
 		$property        = new ReflectionProperty( Wprus_Api_Abstract::class, 'browser_support_settings' );
+
 		$property->setAccessible( true );
+
 		$original_settings = $property->getValue();
+
 		try {
 			$is_safari                  = $safari;
 			$_SERVER['HTTP_USER_AGENT'] = $agent;
+
 			$property->setValue(
 				null,
 				array(
@@ -50,11 +55,13 @@ class BrowserRulesTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( $expected, $api->needs_redirect() );
 		} finally {
 			$is_safari = $original_safari;
+
 			if ( null === $original_agent ) {
 				unset( $_SERVER['HTTP_USER_AGENT'] );
 			} else {
 				$_SERVER['HTTP_USER_AGENT'] = $original_agent;
 			}
+
 			$property->setValue( null, $original_settings );
 		}
 	}

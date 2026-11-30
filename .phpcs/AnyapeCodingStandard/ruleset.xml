@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<ruleset name="AnyapeCodingStandard" namespace="AnyapeCodingStandard">
+	<description>Reusable additional PHP formatting checks.</description>
+	<arg name="tab-width" value="4"/>
+</ruleset>

@@ -32,6 +32,7 @@ class MetadataRuleValidationTest extends Wprus_Feature_Test_Case {
 				),
 			)
 		);
+
 		$this->assertFalse( $result );
 		$this->assertFalse( metadata_exists( 'user', $id, 'custom_key' ) );
 	}
@@ -44,15 +45,21 @@ class MetadataRuleValidationTest extends Wprus_Feature_Test_Case {
 	 * @return void
 	 */
 	public function test_invalid_filter_pattern_is_handled_without_a_warning() {
-		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
-		Wprus_Logger::$log_settings = array( 'enable' => true, 'min_num' => 100 );
+		$id                         = self::factory()->user->create( array( 'user_login' => 'alice' ) );
+		Wprus_Logger::$log_settings = array(
+			'enable'  => true,
+			'min_num' => 100,
+		);
+
 		add_filter(
 			'wprus_incoming_meta_exclusions',
 			static function ( $rules ) {
 				$rules['regex'][] = '/[invalid/';
+
 				return $rules;
 			}
 		);
+
 		$result = $this->action( 'meta' )->receive(
 			$this->payload( 'alice' ) + array(
 				'update' => array(
@@ -65,6 +72,7 @@ class MetadataRuleValidationTest extends Wprus_Feature_Test_Case {
 				),
 			)
 		);
+
 		$this->assertTrue( $result );
 		$this->assertSame( 'accepted', get_user_meta( $id, 'custom_key', true ) );
 		$this->assertStringContainsString( 'Ignored an invalid metadata exclusion expression.', Wprus_Logger::get_logs() );

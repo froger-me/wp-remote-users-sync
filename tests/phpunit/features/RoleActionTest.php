@@ -18,6 +18,7 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 	/** Merge keeps an existing custom role and selects the strongest built-in role. */
 	public function test_merge_preserves_custom_roles_and_the_strongest_builtin_role() {
 		add_role( 'wprus_test_custom', 'Test custom role', array( 'read' => true ) );
+
 		$id   = self::factory()->user->create(
 			array(
 				'user_login' => 'alice',
@@ -25,15 +26,20 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$user = get_userdata( $id );
+
 		$user->add_role( 'wprus_test_custom' );
+
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_roles_merge'] = true;
+
 		$this->reload_settings();
+
 		$request = $this->payload( 'alice' ) + array(
 			'roles' => array(
 				'set' => 'editor',
 				'add' => array(),
 			),
 		);
+
 		try {
 			$this->assertTrue( $this->action( 'update' )->receive( $request ) );
 			$this->assertEqualsCanonicalizing( array( 'editor', 'wprus_test_custom' ), get_userdata( $id )->roles );
@@ -51,13 +57,16 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_roles'] = array( 'editor' );
+
 		$this->reload_settings();
+
 		$request = $this->payload( 'alice' ) + array(
 			'roles' => array(
 				'set' => false,
 				'add' => array( 'editor' ),
 			),
 		);
+
 		$this->assertTrue( $this->action( 'update' )->receive( $request ) );
 		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), get_userdata( $id )->roles );
 	}
@@ -71,13 +80,16 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_roles'] = array( 'editor' );
+
 		$this->reload_settings();
+
 		$request = $this->payload( 'alice' ) + array(
 			'roles' => array(
 				'set' => 'editor',
 				'add' => array(),
 			),
 		);
+
 		$this->assertTrue( $this->action( 'update' )->receive( $request ) );
 		$this->assertSame( array( 'editor' ), get_userdata( $id )->roles );
 	}
@@ -91,7 +103,9 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_roles'] = array( 'editor' );
+
 		$this->reload_settings();
+
 		$request = $this->payload( 'alice' ) + array(
 			'roles' => array(
 				'set' => 'editor',
@@ -99,9 +113,12 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			),
 		);
 		$api     = $this->action( 'update' );
+
 		$this->assertFalse( $api->receive( $request ) );
 		$this->assert_response_error( $api, 'role_not_allowed', 422 );
+
 		list( , $error ) = $api->response_error();
+
 		$this->assertTrue( $error['details']['account_saved'] );
 		$this->assertSame( array( 'administrator' ), $error['details']['rejected_roles'] );
 		$this->assertSame( array( 'editor' ), $error['details']['applied_roles'] );
@@ -117,7 +134,9 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_actions']['role'] = false;
+
 		$this->reload_settings();
+
 		$request = $this->payload( 'alice' ) + array(
 			'display_name' => 'Changed',
 			'roles'        => array(
@@ -126,6 +145,7 @@ class RoleActionTest extends Wprus_Feature_Test_Case {
 			),
 		);
 		$api     = $this->action( 'update' );
+
 		$this->assertFalse( $api->receive( $request ) );
 		$this->assert_response_error( $api, 'role_sync_disabled', 403 );
 		$this->assertSame( array( 'subscriber' ), get_userdata( $id )->roles );

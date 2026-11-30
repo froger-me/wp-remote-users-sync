@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<ruleset name="WP Remote Users Sync">
+	<description>WordPress standards and the plugin's additional PHP formatting rules.</description>
+	<file>.</file>
+	<arg name="extensions" value="php"/>
+	<arg name="tab-width" value="4"/>
+	<config name="minimum_supported_wp_version" value="6.8"/>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/languages/*</exclude-pattern>
+	<exclude-pattern>/dev/*</exclude-pattern>
+	<rule ref="WordPress"/>
+	<rule ref="./.phpcs/AnyapeCodingStandard/ruleset.xml"/>
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>/.phpcs/*</exclude-pattern>
+		<exclude-pattern>/tests/phpunit/*Test.php</exclude-pattern>
+	</rule>
+</ruleset>

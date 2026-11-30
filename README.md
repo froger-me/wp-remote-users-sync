@@ -16,6 +16,7 @@ All sites connected through WPRUS **must** use the same plugin version.
 * [Hooks: actions and filters](#hooks-actions-and-filters)
     * [Actions](docs/hooks/actions.md)
     * [Filters](docs/hooks/filters.md)
+* [PHP formatting checks](#php-formatting-checks)
 
 ## Overview
 
@@ -287,3 +288,15 @@ WP Remote Users Sync provides WordPress actions and filters that let other code 
 
 - [Actions](docs/hooks/actions.md)
 - [Filters](docs/hooks/filters.md)
+
+## PHP formatting checks
+
+Uses WordPress Coding Standards and [AnyapeCodingStandard](.phpcs/AnyapeCodingStandard/README.md). Requires PHP_CodeSniffer with WordPress Coding Standards installed. Commands use `vendor/bin` first, then `PATH`.
+
+Open the plugin folder in VS Code with the `shevaua.phpcs` extension enabled. From the plugin directory:
+
+```sh
+.phpcs/phpcs                    # Check all PHP files
+.phpcs/phpcs path/to/file.php   # Check one file
+.phpcs/phpcbf path/to/file.php  # Fix supported formatting issues
+```

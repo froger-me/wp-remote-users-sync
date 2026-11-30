@@ -30,6 +30,133 @@ Keep these responsibilities separate. Reuse the common request and security meth
 Use the existing `Wprus_` class prefix, `wprus_` function and hook prefix, `WPRUS_` constant prefix, `wp-remote-users-sync` translation domain, and the existing WordPress PHP coding style. Prefer direct modern PHP calls. Do not introduce `call_user_func()` or use `is_callable()` as a substitute for a clear method or function check and a direct call.
 Always respect WordPress Coding Standards.
 
+## Additional PHP formatting rules
+
+Follow the WordPress Coding Standards plus the rules below. General WordPress rules are not repeated here. A blank line is completely empty; use one at each required boundary.
+
+### Blank lines
+
+1. Leave a blank line before every `if`, including the first statement inside a function or another block.
+2. Leave a blank line before `return`, `die`, or `exit`, unless it is the only statement in its block. Apply the same separation to `break` and `continue` after preceding work. `wp_die()` follows the ordinary function-call grouping rules, with no special blank-line requirement.
+3. Leave a blank line before `foreach`, `for`, and `try`, including when they begin another block.
+4. After a closing `}`, leave a blank line before subsequent code or documentation, unless another `}` follows or the file ends. Keep attached `else`, `elseif`, `catch`, and `finally` clauses connected. Do not insert blank lines inside closing callback punctuation such as `},` or `);`. An `add_action()` or `add_filter()` registration may sit directly before or after a named function declaration.
+5. An opening `{` does not automatically require a blank line; the rule for the first statement determines the spacing.
+
+```php
+function example( $value ) {
+
+	if ( ! $value ) {
+		return false;
+	}
+
+	$result = prepare_value( $value );
+
+	save_value( $result );
+
+	return $result;
+}
+```
+
+Nested blocks keep the blank line before their first `if`, but consecutive closing braces stay together:
+
+```php
+if ( $enabled ) {
+
+	if ( $ready ) {
+		run_task();
+	}
+}
+
+finish_task();
+```
+
+### Grouping statements
+
+6. Separate assignments from function or method calls whose results are not assigned, in either order. Related assignments can remain together even when their values come from calls. Related calls can also remain together. Start a new group when the code moves to another step.
+
+```php
+$first  = read_first();
+$second = read_second();
+
+process_values( $first, $second );
+record_result();
+
+$finished = true;
+```
+
+7. Keep consecutive `add_action()` registrations together and consecutive `add_filter()` registrations together, with a blank line when changing between them. Preserve registration order.
+
+```php
+add_action( 'example_start', 'handle_start' );
+add_action( 'example_end', 'handle_end' );
+
+add_filter( 'example_value', 'adjust_value' );
+```
+
+8. Separate `global` declarations from subsequent work. Separate an independent `unset()` operation from surrounding assignment groups.
+
+```php
+global $example_state;
+
+$value = $example_state['value'];
+
+unset( $example_state['value'] );
+
+$result = prepare_value( $value );
+```
+
+### Boolean expressions across several lines
+
+9. Keep `&&` and `||` at the ends of lines, never at the starts of following lines. The final condition has no trailing boolean operator.
+10. For a split boolean assignment, put the variable and `=` on their own line. Start the first condition on the next line, one level farther in, and align the remaining conditions with it. Keep the semicolon after the final condition. Expressions that fit on one line can remain there.
+
+```php
+$valid =
+	isset( $data['name'] ) &&
+	is_string( $data['name'] ) &&
+	'' !== $data['name'];
+```
+
+11. When a nested boolean group spans several lines, put its parentheses on separate lines and move its conditions one level farther in. A connecting operator follows the group's closing parenthesis. Preserve the grouping and order of conditions.
+
+```php
+if (
+	$enabled &&
+	(
+		$first_ready ||
+		$second_ready
+	) &&
+	! $blocked
+) {
+	run_task();
+}
+```
+
+### Class sections
+
+12. Group properties shared by the class before properties belonging to individual objects, with a blank line between the groups. Keep each property's documentation attached; do not add extra blank lines between properties within a group.
+13. Keep the constructor before the public-method section, and public methods before protected methods. Start each nonempty method section with its exact divider below, including the wording and number of asterisks. Use these dividers even when a file currently has different dividers or none. Leave a blank line before and after each divider, and between a completed method and the next method's documentation. Do not add dividers for empty sections.
+
+Public methods:
+
+```php
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+```
+
+Protected methods:
+
+```php
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+```
+
+Formatting changes must preserve behavior and statement order. Check these additional rules even when an automatic WordPress coding-style check passes.
+
+Use `.phpcs/phpcs` from the plugin directory for WordPress standards and `AnyapeCodingStandard` together. These commands use PHP_CodeSniffer from the plugin's `vendor/bin` or `PATH`; they do not require Anyape WP Test Tools. `.phpcs/phpcbf <file>` can fix blank-line boundaries; correct reported boolean layouts and declaration order manually. VS Code uses the same configuration when this plugin is opened as a workspace folder. Whether assignments belong to different processing steps and whether method sections use the exact dividers above still require manual review. Keep the reusable checks in `.phpcs/AnyapeCodingStandard/` independent of plugin classes and workspace paths.
+
 ## Planning and implementation rules
 
 When writing a plan:

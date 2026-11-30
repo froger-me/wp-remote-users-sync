@@ -17,20 +17,27 @@ require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
 class SettingsRulesTest extends Wprus_Feature_Test_Case {
 	/** Settings filters can add exact keys and escaped wildcard patterns. */
 	public function test_settings_filters_add_exact_and_pattern_exclusions() {
-		$exact = static function ( $keys ) {
+		$exact    = static function ( $keys ) {
 			$keys[] = 'private_field';
+
 			return $keys;
 		};
 		$patterns = static function ( $keys ) {
 			$keys[] = 'private\\_prefix\\_%';
+
 			return $keys;
 		};
+
 		add_filter( 'wprus_excluded_meta_keys', $exact );
 		add_filter( 'wprus_excluded_meta_keys_like', $patterns );
+
 		try {
 			$rules = $this->settings->get_excluded_meta_request_rules();
+
 			$this->assertContains( 'private_field', $rules['keys'] );
+
 			$custom = end( $rules['regex'] );
+
 			$this->assertSame( 1, preg_match( $custom, 'private_prefix_note' ) );
 			$this->assertSame( 0, preg_match( $custom, 'privateXprefixXnote' ) );
 		} finally {
@@ -50,9 +57,11 @@ class SettingsRulesTest extends Wprus_Feature_Test_Case {
 	public function test_default_pattern_matches( $key, $expected ) {
 		$rules   = $this->settings->get_excluded_meta_request_rules();
 		$matched = in_array( $key, $rules['keys'], true );
+
 		foreach ( $rules['regex'] as $pattern ) {
 			$matched = $matched || 1 === preg_match( $pattern, $key );
 		}
+
 		$this->assertSame( $expected, $matched );
 	}
 

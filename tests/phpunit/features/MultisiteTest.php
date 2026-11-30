@@ -25,12 +25,16 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 	 * @return void
 	 */
 	public function test_permission_keys_remain_protected_after_switching_sites() {
+
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'This case requires the WordPress multisite test profile.' );
 		}
+
 		global $wpdb;
+
 		$site_id = self::factory()->blog->create();
 		$user_id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
+
 		add_user_to_blog( $site_id, $user_id, 'subscriber' );
 		add_filter( 'wprus_excluded_meta_keys', '__return_empty_array' );
 		add_filter( 'wprus_excluded_meta_keys_like', '__return_empty_array' );
@@ -44,11 +48,15 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 			}
 		);
 		switch_to_blog( $site_id );
+
 		try {
 			$capabilities = $wpdb->get_blog_prefix( $site_id ) . 'capabilities';
 			$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $capabilities );
+
 			$this->reload_settings();
+
 			$before = get_user_meta( $user_id, $capabilities, true );
+
 			$this->action( 'meta' )->receive(
 				$this->payload( 'alice' ) + array(
 					'delete' => array(
@@ -75,10 +83,13 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 	 * @preserveGlobalState disabled
 	 */
 	public function test_metadata_cannot_change_another_sites_permission_fields() {
+
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'This case requires the WordPress multisite test profile.' );
 		}
+
 		global $wpdb;
+
 		$site_id = self::factory()->blog->create();
 		$user_id = self::factory()->user->create(
 			array(
@@ -88,6 +99,7 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 		);
 		$prefix  = $wpdb->get_blog_prefix( $site_id );
 		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_meta'] = array( $prefix . 'capabilities', $prefix . 'user_level' );
+
 		$this->reload_settings();
 		update_user_meta( $user_id, $prefix . 'capabilities', array( 'subscriber' => true ) );
 		update_user_meta( $user_id, $prefix . 'user_level', 0 );
@@ -102,6 +114,7 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 				);
 			}
 		);
+
 		$request = $this->payload( 'alice' ) + array(
 			'update' => array(
 				$prefix . 'capabilities' => array(
@@ -118,6 +131,7 @@ class MultisiteTest extends Wprus_Feature_Test_Case {
 				),
 			),
 		);
+
 		$this->action( 'meta' )->receive( $request );
 		$this->assertSame( array( 'subscriber' => true ), get_user_meta( $user_id, $prefix . 'capabilities', true ) );
 		$this->assertSame( '0', (string) get_user_meta( $user_id, $prefix . 'user_level', true ) );
