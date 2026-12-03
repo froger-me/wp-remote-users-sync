@@ -135,7 +135,7 @@ if (
 ### Class sections
 
 12. Group properties shared by the class before properties belonging to individual objects, with a blank line between the groups. Keep each property's documentation attached; do not add extra blank lines between properties within a group.
-13. Keep the constructor before the public-method section, and public methods before protected methods. Start each nonempty method section with its exact divider below, including the wording and number of asterisks. Use these dividers even when a file currently has different dividers or none. Leave a blank line before and after each divider, and between a completed method and the next method's documentation. Do not add dividers for empty sections.
+13. Declare all properties before methods. Then order methods as follows: constructor, magic methods, static public methods, public instance methods, static protected methods, protected instance methods, static private methods, private instance methods. Static methods belong to the class; instance methods belong to individual objects. When both `__get()` and `__set()` exist, put `__get()` immediately before `__set()`, with no other method between them. Keep the constructor and magic methods before the public-method divider, regardless of their visibility or whether they are static. Start each nonempty public, protected, or private method section with its exact divider below, including the wording and number of asterisks. Use these dividers even when a file currently has different dividers or none. Leave a blank line before and after each divider, and between a completed method and the next method's documentation. Do not add dividers for empty sections.
 
 Public methods:
 
@@ -150,6 +150,14 @@ Protected methods:
 ```php
 	/*******************************************************************
 	 * Protected methods
+	 *******************************************************************/
+```
+
+Private methods:
+
+```php
+	/*******************************************************************
+	 * Private methods
 	 *******************************************************************/
 ```
 

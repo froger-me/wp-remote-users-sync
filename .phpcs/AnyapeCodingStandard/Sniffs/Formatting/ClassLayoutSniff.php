@@ -40,7 +40,9 @@ final class ClassLayoutSniff implements Sniff {
 		}
 
 		$object_property_seen = false;
-		$protected_seen       = false;
+		$method_order         = -1;
+		$method_names         = array();
+		$method_pointers      = array();
 		$method_seen          = false;
 		$previous_property    = null;
 
@@ -56,6 +58,10 @@ final class ClassLayoutSniff implements Sniff {
 				$shared     = $properties['is_static'];
 				$start      = $phpcs_file->findStartOfStatement( $pointer );
 				$anchor     = $helper->anchor( $start );
+
+				if ( $method_seen ) {
+					$phpcs_file->addError( 'Place properties before all methods.', $pointer, 'PropertiesFirst' );
+				}
 
 				if ( $shared && $object_property_seen ) {
 					$phpcs_file->addError( 'Declare properties shared by the class before properties belonging to individual objects.', $pointer, 'SharedPropertiesFirst' );
@@ -81,20 +87,42 @@ final class ClassLayoutSniff implements Sniff {
 				continue;
 			}
 
-			$name       = $phpcs_file->getDeclarationName( $pointer );
+			$name       = strtolower( $phpcs_file->getDeclarationName( $pointer ) );
 			$properties = $phpcs_file->getMethodProperties( $pointer );
+			$magic      = in_array(
+				$name,
+				array( '__destruct', '__call', '__callstatic', '__get', '__set', '__isset', '__unset', '__sleep', '__wakeup', '__serialize', '__unserialize', '__tostring', '__invoke', '__set_state', '__clone', '__debuginfo' ),
+				true
+			);
 
 			if ( '__construct' === $name ) {
-
-				if ( $method_seen ) {
-					$phpcs_file->addError( 'Place the constructor before the other methods.', $pointer, 'ConstructorFirst' );
-				}
-			} elseif ( 'public' === $properties['scope'] && $protected_seen ) {
-				$phpcs_file->addError( 'Place public methods before protected methods.', $pointer, 'PublicMethodsFirst' );
+				$order = 0;
+			} elseif ( $magic ) {
+				$order = 1;
+			} else {
+				$orders = array(
+					'public'    => 2,
+					'protected' => 4,
+					'private'   => 6,
+				);
+				$order  = $orders[ $properties['scope'] ] + ( $properties['is_static'] ? 0 : 1 );
 			}
 
-			$method_seen    = true;
-			$protected_seen = $protected_seen || 'protected' === $properties['scope'];
+			if ( $order < $method_order ) {
+				$phpcs_file->addError( 'Order methods as constructor, magic methods, static public, public, static protected, protected, static private, private.', $pointer, 'MethodOrder' );
+			}
+
+			$method_order      = max( $method_order, $order );
+			$method_names[]    = $name;
+			$method_pointers[] = $pointer;
+			$method_seen       = true;
+		}
+
+		$get_position = array_search( '__get', $method_names, true );
+		$set_position = array_search( '__set', $method_names, true );
+
+		if ( false !== $get_position && false !== $set_position && $set_position !== $get_position + 1 ) {
+			$phpcs_file->addError( 'Place __get() immediately before __set(), with no other method between them.', $method_pointers[ $set_position ], 'GetBeforeSet' );
 		}
 	}
 }

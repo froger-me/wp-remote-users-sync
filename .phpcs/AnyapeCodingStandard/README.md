@@ -2,7 +2,7 @@
 
 PHP formatting checks for PHP_CodeSniffer 3.13.x and PHP 8.0 or later.
 
-The checks cover blank lines around statements and blocks, assignment/call groups, action/filter registrations, boolean expressions across several lines, shared/object property groups, and constructor/public/protected method order.
+The checks cover blank lines around statements and blocks, assignment/call groups, action/filter registrations, boolean expressions across several lines, shared/object property groups, and method declaration order. Properties come before methods. Methods follow this order: constructor, magic methods, static public, public instance, static protected, protected instance, static private, private instance. Static methods belong to the class; instance methods belong to individual objects. When both `__get()` and `__set()` exist, `__get()` must immediately precede `__set()`, with no other method between them.
 
 Include the standard in a PHP_CodeSniffer rules file:
 
