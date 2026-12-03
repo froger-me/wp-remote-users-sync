@@ -29,6 +29,7 @@ if ( ! defined( 'WPRUS_PLUGIN_BASEFILE' ) ) {
 	define( 'WPRUS_PLUGIN_FILE', plugin_basename( __FILE__ ) );
 }
 
+require_once WPRUS_PLUGIN_PATH . 'inc/class-wprus-settings.php';
 require_once WPRUS_PLUGIN_PATH . 'functions.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/class-wprus.php';
 
@@ -47,7 +48,6 @@ function wprus_run() {
 	require_once ABSPATH . 'wp-admin/includes/user.php';
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once WPRUS_PLUGIN_PATH . 'inc/class-wprus-logger.php';
-	require_once WPRUS_PLUGIN_PATH . 'inc/class-wprus-settings.php';
 	require_once WPRUS_PLUGIN_PATH . 'inc/api/class-wprus-api-abstract.php';
 	require_once WPRUS_PLUGIN_PATH . 'inc/class-wprus-identity-creation-exception.php';
 	require_once WPRUS_PLUGIN_PATH . 'inc/api/class-wprus-api-identity.php';

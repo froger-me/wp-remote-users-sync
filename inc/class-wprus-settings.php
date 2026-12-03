@@ -125,6 +125,23 @@ class Wprus_Settings {
 	}
 
 	/**
+	 * Check saved configuration without registering administrator notices.
+	 *
+	 * @return bool Whether the required settings are present and accepted.
+	 */
+	public static function is_configured() {
+		self::get_options();
+
+		$encryption = self::get_option( 'encryption' );
+
+		if ( empty( $encryption ) || empty( $encryption['hmac_key'] ) || empty( $encryption['aes_key'] ) ) {
+			return false;
+		}
+
+		return apply_filters( 'wprus_settings_valid', true, self::$settings );
+	}
+
+	/**
 	 * Add a settings link to the plugin list.
 	 *
 	 * @param array $links Plugin action links.

@@ -30,7 +30,8 @@ if ( ! function_exists( 'php_log' ) ) {
 	}
 }
 
-if ( ! function_exists( 'wp_hash_password' ) ) {
+// WordPress loads its own implementation when synchronization is not configured.
+if ( ! function_exists( 'wp_hash_password' ) && Wprus_Settings::is_configured() ) {
 	/**
 	 * Hash a password using the current WordPress algorithm.
 	 *

@@ -196,6 +196,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 
 = 2.4.2 =
 * Require WordPress 6.8 or later and remove password hashing support for earlier versions.
+* Override WordPress password hashing only when the plugin is configured.
 * Improve PHP formatting and code comments throughout the plugin.
 
 = 2.4.1 =
