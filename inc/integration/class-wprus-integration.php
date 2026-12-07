@@ -18,7 +18,11 @@ class Wprus_Integration {
 	 * @var array
 	 */
 	public static $integrations = array(
-		'woocommerce' => array(
+		'simple-membership' => array(
+			'plugin'     => 'simple-membership/simple-wp-membership.php',
+			'class_name' => 'Wprus_Integration_Simple_Membership',
+		),
+		'woocommerce'       => array(
 			'plugin'     => 'woocommerce/woocommerce.php',
 			'class_name' => 'Wprus_Integration_WooCommerce',
 		),

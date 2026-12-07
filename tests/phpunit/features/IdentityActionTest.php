@@ -333,14 +333,14 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		$this->assertSame( $data, $identity->require_validated_creation( $data, false, null, array() ) );
 	}
 
-	/** Every listed user management capability allows local account creation. */
+	/** Only account creation and editing permissions bypass registration checks. */
 	public function test_each_user_management_capability_bypasses_remote_creation_checks() {
 		$id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 
 		wp_set_current_user( $id );
 
 		$user                  = get_userdata( $id );
-		$capabilities          = array( 'manage_network_users', 'promote_users', 'remove_users', 'edit_users', 'add_users', 'create_users', 'delete_users' );
+		$capabilities          = array( 'manage_network_users', 'edit_users', 'add_users', 'create_users' );
 		$allow_each_capability = static function ( $required, $requested ) use ( $capabilities ) {
 			return in_array( $requested, $capabilities, true ) ? array( $requested ) : $required;
 		};
@@ -352,6 +352,14 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 			wp_set_current_user( 0 );
 			wp_set_current_user( $id );
 			$this->assertTrue( Wprus_Api_Identity::can_manage_users(), $capability );
+			$user->remove_cap( $capability );
+		}
+
+		foreach ( array( 'promote_users', 'remove_users', 'delete_users' ) as $capability ) {
+			$user->add_cap( $capability );
+			wp_set_current_user( 0 );
+			wp_set_current_user( $id );
+			$this->assertFalse( Wprus_Api_Identity::can_manage_users(), $capability );
 			$user->remove_cap( $capability );
 		}
 

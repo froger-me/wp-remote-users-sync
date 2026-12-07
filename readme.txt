@@ -195,6 +195,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 == Changelog ==
 
 = 2.4.2 =
+* Add Simple WP Membership integration for frontend registration and user synchronization.
 * Require WordPress 6.8 or later and remove password hashing support for earlier versions.
 * Override WordPress password hashing only when the plugin is configured.
 * Improve PHP formatting and code comments throughout the plugin.

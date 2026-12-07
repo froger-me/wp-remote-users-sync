@@ -38,6 +38,64 @@ delete_option( 'wprus_tests_peer' );
 delete_option( 'wprus_tests_peer_mode' );
 update_option( 'default_role', 'subscriber' );
 
+// The runner restores these plugin settings, membership rows, and pages after testing.
+$wprus_swpm_activation = activate_plugin( 'simple-membership/simple-wp-membership.php' );
+
+if ( is_wp_error( $wprus_swpm_activation ) ) {
+	WP_CLI::error( 'Simple WP Membership is required for registration browser tests: ' . $wprus_swpm_activation->get_error_message() );
+}
+
+global $wpdb;
+
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Create a disposable membership level in SWPM's own table.
+$wprus_swpm_level_created = $wpdb->insert(
+	$wpdb->prefix . 'swpm_membership_tbl',
+	array(
+		'alias'               => 'WPRUS browser test membership',
+		'role'                => 'subscriber',
+		'subscription_period' => '-1',
+	)
+);
+$wprus_swpm_level_id      = $wpdb->insert_id;
+
+if ( ! $wprus_swpm_level_created ) {
+	WP_CLI::error( 'Could not create the browser-test membership level.' );
+}
+
+$wprus_swpm_settings = SwpmSettings::get_instance();
+
+foreach (
+	array(
+		'enable-free-membership'          => '1',
+		'free-membership-id'              => $wprus_swpm_level_id,
+		'default-account-status'          => 'active',
+		'after-rego-redirect-page-url'    => '',
+		'auto-login-after-rego'           => '',
+		'enable-terms-and-conditions'     => '',
+		'enable-privacy-policy'           => '',
+		'enable-auto-create-swpm-members' => '',
+	) as $wprus_swpm_key => $wprus_swpm_value
+) {
+	$wprus_swpm_settings->set_value( $wprus_swpm_key, $wprus_swpm_value );
+}
+
+$wprus_swpm_settings->save();
+
+$wprus_swpm_page = wp_insert_post(
+	array(
+		'post_title'   => 'WPRUS test membership registration',
+		'post_name'    => 'wprus-test-swpm-registration',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '[swpm_registration_form]',
+	),
+	true
+);
+
+if ( is_wp_error( $wprus_swpm_page ) ) {
+	WP_CLI::error( $wprus_swpm_page->get_error_message() );
+}
+
 $wprus_test_user = get_user_by( 'login', 'wprus_test_alice' );
 
 if ( ! $wprus_test_user ) {
