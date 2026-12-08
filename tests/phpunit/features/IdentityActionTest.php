@@ -12,6 +12,76 @@ use AnyapeWPTestTools\HttpMock;
 
 /** Exercise account identity checks with disposable WordPress users. */
 class IdentityActionTest extends Wprus_Feature_Test_Case {
+	/** WordPress saves a new email only after the receiving site confirms it is unused. */
+	public function test_local_email_changes_require_a_clear_reply_from_receiving_sites() {
+		$id = self::factory()->user->create( array( 'user_email' => 'current@example.test' ) );
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+
+		$guard = array( new Wprus_Api_Identity( 'identity', $this->settings ), 'require_safe_email_change' );
+		$token = HttpMock::response(
+			wp_json_encode(
+				array(
+					'nonce'  => 'test-token',
+					'expiry' => time() + HOUR_IN_SECONDS,
+				)
+			)
+		);
+		$url   = 'https://wprus-peer.test/wprus/';
+
+		HttpMock::queue( $url . 'token/', $token, $token, $token );
+		HttpMock::queue(
+			$url . 'identity/',
+			HttpMock::response( '{"success":true,"data":{"username_exists":true,"email_exists":true}}' ),
+			HttpMock::timeout(),
+			HttpMock::response( '{"success":true,"data":{"username_exists":true,"email_exists":false}}' )
+		);
+		add_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX, 3 );
+
+		try {
+			$this->assertSame(
+				$id,
+				wp_update_user(
+					array(
+						'ID'           => $id,
+						'display_name' => 'Updated profile',
+					)
+				)
+			);
+			$this->assertWPError(
+				wp_update_user(
+					array(
+						'ID'         => $id,
+						'user_email' => 'in-use@example.test',
+					)
+				)
+			);
+			$this->assertSame( 'current@example.test', get_userdata( $id )->user_email );
+			$this->assertWPError(
+				wp_update_user(
+					array(
+						'ID'         => $id,
+						'user_email' => 'unconfirmed@example.test',
+					)
+				)
+			);
+			$this->assertSame( 'current@example.test', get_userdata( $id )->user_email );
+			$this->assertSame(
+				$id,
+				wp_update_user(
+					array(
+						'ID'         => $id,
+						'user_email' => 'available@example.test',
+					)
+				)
+			);
+			$this->assertSame( 'available@example.test', get_userdata( $id )->user_email );
+		} finally {
+			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
+		}
+	}
+
 	/** A matching existing account can receive a legitimate email change. */
 	public function test_email_change_uses_previous_email_for_verification() {
 		$id = self::factory()->user->create(

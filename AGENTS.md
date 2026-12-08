@@ -225,6 +225,8 @@ Use PHPDoc for every class, function, and method, including parameter and return
 
 `README.md` is the developer guide. Keep the action reference in `docs/hooks/actions.md` and the filter reference in `docs/hooks/filters.md`, linked from the guide. Document current behavior, not the history of how that behavior changed. These files describe only behavior and extension points that exist in the current source. They must not contain a changelog, migration history, removed hooks, removed settings, or explanations of behavior kept only for an earlier release.
 
+Update `README.md` only when a change makes its existing text inaccurate or when public behavior, such as a WordPress action or filter that other code can use, is missing from the documentation. Do not add entries for internal implementation changes.
+
 `readme.txt` is the WordPress.org description. Keep its overview, installation instructions, frequently asked questions, upgrade notice, and changelog concise and accurate. Put release history only in its changelog. Update the in-plugin help when an administrator needs the same information while configuring the plugin.
 
 When a displayed or logged translation string changes, update only the affected entries in `languages/wp-remote-users-sync.pot`, including their source references. Do not rebuild the file from every string unless the task explicitly requires a complete translation refresh. Keep translated files untouched unless their translations are also being updated.

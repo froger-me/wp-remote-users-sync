@@ -67,13 +67,11 @@ class PluginRemovalTest extends Wprus_Feature_Test_Case {
 	/**
 	 * Removing the plugin preserves unrelated data whose name contains wprus.
 	 *
-	 * @dataProvider unrelated_data_types
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
-	 * @param string $type Kind of data to inspect.
 	 * @return void
 	 */
-	public function test_removal_preserves_unrelated_data( $type ) {
+	public function test_removal_preserves_unrelated_data() {
 		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
 
 		update_option( 'shop_wprus_preference', 'keep-option' );
@@ -86,28 +84,12 @@ class PluginRemovalTest extends Wprus_Feature_Test_Case {
 
 		try {
 			Lifecycle::uninstall( 'wp-remote-users-sync/wprus.php' );
-
-			if ( 'option' === $type ) {
-				wp_cache_delete( 'shop_wprus_preference', 'options' );
-				wp_cache_delete( 'alloptions', 'options' );
-				$this->assertSame( 'keep-option', get_option( 'shop_wprus_preference' ) );
-			} else {
-				$this->assertSame( 'keep-metadata', get_user_meta( $id, 'thirdparty_wprusXpreference', true ) );
-			}
+			wp_cache_delete( 'shop_wprus_preference', 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+			$this->assertSame( 'keep-option', get_option( 'shop_wprus_preference' ) );
+			$this->assertSame( 'keep-metadata', get_user_meta( $id, 'thirdparty_wprusXpreference', true ) );
 		} finally {
 			Lifecycle::activate( 'wp-remote-users-sync/wprus.php' );
 		}
-	}
-
-	/**
-	 * Supply unrelated data types.
-	 *
-	 * @return array Named cases.
-	 */
-	public static function unrelated_data_types() {
-		return array(
-			'option'   => array( 'option' ),
-			'metadata' => array( 'metadata' ),
-		);
 	}
 }

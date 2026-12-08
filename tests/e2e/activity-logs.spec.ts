@@ -56,17 +56,6 @@ test('metadata matching requires a valid administrator request and a saved site'
   expect((await valid.json() as { success: boolean; data: string[] }).data).toContain('billing_address_1');
 });
 
-test('an administrator can refresh and clear the activity log', async ({ page }) => {
-  await page.goto('/wp-admin/options-general.php?page=wprus');
-  await page.getByRole('link', { name: 'Activity Logs' }).click();
-  const refresh = page.waitForResponse(response => response.url().includes('admin-ajax.php') && response.request().postData()?.includes('wprus_refresh_logs') === true);
-  await page.locator('#wprus_log_refresh').click();
-  expect((await (await refresh).json() as { success: boolean }).success).toBe(true);
-  const clear = page.waitForResponse(response => response.url().includes('admin-ajax.php') && response.request().postData()?.includes('wprus_clear_logs') === true);
-  await page.locator('.logs-clean-trigger').click();
-  expect((await (await clear).json() as { success: boolean }).success).toBe(true);
-});
-
 for (const [mode, file] of [['readable', 'main.js'], ['compact', 'main.min.js']] as const) {
   test(`activity log controls work with the ${mode} administration script`, async ({ page }) => {
     await page.goto(`/wp-admin/options-general.php?page=wprus&wprus_test_script=${mode}`);

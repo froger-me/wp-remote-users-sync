@@ -47,18 +47,4 @@ class DeleteActionTest extends Wprus_Feature_Test_Case {
 		$this->assertFalse( $error['details']['content_reassigned'] );
 		$this->assertFalse( get_userdata( $id ) );
 	}
-
-	/** Disabled incoming deletion leaves the account present. */
-	public function test_disabled_delete_does_not_remove_user() {
-		$id = self::factory()->user->create( array( 'user_login' => 'alice' ) );
-		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_actions']['delete'] = false;
-
-		$this->reload_settings();
-
-		$api = $this->action( 'delete' );
-
-		$api->receive( $this->payload( 'alice' ) );
-		$this->assert_response_error( $api, 'delete_not_allowed', 403 );
-		$this->assertInstanceOf( WP_User::class, get_userdata( $id ) );
-	}
 }

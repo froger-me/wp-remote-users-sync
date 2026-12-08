@@ -386,13 +386,15 @@ abstract class Wprus_Api_Abstract {
 				status_header( 409 );
 			}
 		} elseif ( method_exists( $this, 'handle_notification' ) ) {
+			$site = isset( $data['base_url'] ) && is_string( $data['base_url'] ) ? $this->settings->get_site( $data['base_url'] ) : false;
+
 			do_action( 'wprus_before_handle_action_notification', $this->endpoint, $data );
-			Wprus_Api_Identity::set_handling_incoming( true );
+			Wprus_Api_Identity::set_incoming_site( $site['url'] ?? null );
 
 			try {
 				$result = $this->handle_notification();
 			} finally {
-				Wprus_Api_Identity::set_handling_incoming( false );
+				Wprus_Api_Identity::set_incoming_site( null );
 			}
 
 			do_action( 'wprus_after_handle_action_notification', $this->endpoint, $data, $result );

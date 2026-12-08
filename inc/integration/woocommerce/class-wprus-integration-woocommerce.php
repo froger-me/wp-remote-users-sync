@@ -1,6 +1,6 @@
 <?php
 /**
- * Validate WooCommerce customer registrations against connected sites.
+ * Validate WooCommerce customer registrations and email changes against connected sites.
  *
  * @package Wprus
  */
@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Keep WooCommerce registration errors in WooCommerce's normal flow. */
+/** Show account validation errors in WooCommerce's normal flow. */
 class Wprus_Integration_WooCommerce {
 	/**
 	 * Identity checker shared with WordPress registration.
@@ -30,6 +30,10 @@ class Wprus_Integration_WooCommerce {
 		}
 	}
 
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
 	/**
 	 * Run the integration - set the properties needed for other filters
 	 *
@@ -43,6 +47,8 @@ class Wprus_Integration_WooCommerce {
 			$integration->api['identity'] instanceof Wprus_Api_Identity
 		) {
 			$this->identity = $integration->api['identity'];
+
+			add_action( 'woocommerce_save_account_details_errors', array( $this, 'validate_account_email' ), 10, 2 );
 
 			add_filter( 'woocommerce_registration_errors', array( $this, 'woocommerce_registration_errors' ), 10, 3 );
 		}
@@ -58,5 +64,29 @@ class Wprus_Integration_WooCommerce {
 	 */
 	public function woocommerce_registration_errors( $errors, $username, $email ) {
 		return $this->identity->validate_registration( $errors, $username, $email );
+	}
+
+	/**
+	 * Show an error before WooCommerce tries to save a rejected email change.
+	 *
+	 * @param WP_Error $errors Existing form errors.
+	 * @param stdClass $user Proposed account fields.
+	 */
+	public function validate_account_email( $errors, $user ) {
+
+		if ( $errors->has_errors() || ! isset( $user->ID, $user->user_email ) ) {
+			return;
+		}
+
+		$result = $this->identity->check_email_change( $user->ID, $user->user_email );
+
+		if ( is_wp_error( $result ) ) {
+			$code    = $result->get_error_code();
+			$message = 'wprus_email_exists' === $code
+				? $this->identity->get_public_error_message( $result )
+				: __( 'We could not verify your new email address. Please try again later.', 'wp-remote-users-sync' );
+
+			$errors->add( $code, $message );
+		}
 	}
 }

@@ -29,39 +29,6 @@ test('identity endpoint reports only username and email existence', async ({ bas
   }
 });
 
-test('a different email cannot change an existing account password', async ({ baseURL }) => {
-  if (!baseURL || !process.env.ANYAPE_WP_TEST_TOOLS_E2E_USERS_FILE) throw new Error('Browser-test configuration is missing.');
-  const secret = JSON.parse(fs.readFileSync(process.env.ANYAPE_WP_TEST_TOOLS_E2E_USERS_FILE, 'utf8')).token as string;
-  const client = await playwrightRequest.newContext({ baseURL, storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors: true });
-  try {
-    const tokenResponse = await client.post('/wprus/token/', {
-      data: { wprusdata: encryptMessage({ action: 'password', method: 'post', base_url: baseURL }) },
-    });
-    expect(tokenResponse.ok()).toBeTruthy();
-    const { nonce } = await tokenResponse.json() as { nonce: string };
-    const response = await client.post('/wprus/password/', {
-      data: {
-        token: nonce,
-        wprusdata: encryptMessage({
-          username: 'wprus_test_alice',
-          identity_email: 'different@example.test',
-          user_pass: 'unwanted-password',
-          base_url: 'https://wprus-peer.test',
-        }),
-      },
-    });
-    expect(response.status()).toBe(409);
-    const passwordCheck = await client.post('/wp-admin/admin-ajax.php', {
-      headers: { 'X-WPRUS-Test-Token': secret },
-      form: { action: 'wprus_tests_password', username: 'wprus_test_alice', password: 'unwanted-password' },
-    });
-    expect(passwordCheck.ok()).toBeTruthy();
-    expect((await passwordCheck.json() as { data: { matches: boolean } }).data.matches).toBe(false);
-  } finally {
-    await client.dispose();
-  }
-});
-
 test('incoming Update changes the named user and keeps the login and role', async ({ baseURL }) => {
   if (!baseURL) throw new Error('The local WordPress address is missing.');
   const usersFile = process.env.ANYAPE_WP_TEST_TOOLS_E2E_USERS_FILE;

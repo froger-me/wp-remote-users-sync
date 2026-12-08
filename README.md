@@ -6,17 +6,16 @@ All sites connected through WPRUS **must** use the same plugin version.
 
 [Integrating other applications with WPRUS: protocol, OpenAPI specification, and client examples](docs/api/README.md)
 
-* [Overview](#overview)
-    * [Trust Model](#trust-model)
-* [Remote Action Requests](#remote-action-requests)
-* [Administrative Requests](#administrative-requests)
-* [Adding User Actions](#adding-user-actions)
-    * [Implementing filter and action functions and including a custom User Action API class](#implementing-filter-and-actions-hooks-and-including-a-custom-user-action-api-class---example)
-    * [Implementing a custom User Action class](#implementing-a-custom-user-action-class---example)
-* [Hooks: actions and filters](#hooks-actions-and-filters)
-    * [Actions](docs/hooks/actions.md)
-    * [Filters](docs/hooks/filters.md)
-* [PHP formatting checks](#php-formatting-checks)
+* [WP Remote Users Sync - Synchronise WordPress Users across Multiple Sites](#wp-remote-users-sync---synchronise-wordpress-users-across-multiple-sites)
+    * [Overview](#overview)
+        * [Trust Model](#trust-model)
+    * [Remote Action Requests](#remote-action-requests)
+    * [Administrative Requests](#administrative-requests)
+    * [Adding User Actions](#adding-user-actions)
+        * [Implementing filter and actions hooks and including a custom User Action API class - example](#implementing-filter-and-actions-hooks-and-including-a-custom-user-action-api-class---example)
+        * [Implementing a custom User Action class - example](#implementing-a-custom-user-action-class---example)
+    * [Hooks: actions and filters](#hooks-actions-and-filters)
+    * [PHP formatting checks](#php-formatting-checks)
 
 ## Overview
 
@@ -39,7 +38,9 @@ WP Remote Users Sync is designed for mutually trusted WordPress installations. A
 
 Per-site action settings control synchronization behavior, not access permissions. All connected sites must therefore be equally trusted.
 
-Other registration systems can handle validation by registering a callback for `wprus_validate_user_creation`. The plugin checks connected sites and passes the result to the callback with the username, email address, and user data. The callback must stop creation through its registration system when the result reports a conflict or a failed check. Without such a callback, an ordinary user creation outside WordPress and WooCommerce registration is rejected with a standard WordPress error page.
+Simple WP Membership registrations are checked before the member record is saved. A successful check approves the matching WordPress account creation.
+
+Other registration systems can handle validation by registering a callback for `wprus_validate_user_creation`. The plugin checks connected sites and passes the result to the callback with the username, email address, and user data. The callback must stop creation through its registration system when the result reports a conflict or a failed check. Without such a callback, an ordinary user creation outside WordPress, WooCommerce, and Simple WP Membership registration is rejected with a standard WordPress error page.
 
 ___
 

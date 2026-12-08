@@ -36,11 +36,11 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 */
 	private static $previous_exception_handler;
 	/**
-	 * Whether an authenticated incoming action is being handled.
+	 * Configured URL of the authenticated sender, or null during a local request.
 	 *
-	 * @var bool
+	 * @var string|null
 	 */
-	private static $handling_incoming = false;
+	private static $incoming_site;
 
 	/**
 	 * Set up identity checks that apply to both local and remote requests.
@@ -54,9 +54,127 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		if ( $init_hooks ) {
 			add_filter( 'wprus_action_data', array( $this, 'attach_identity_email' ), PHP_INT_MAX, 3 );
+			add_filter( 'wp_pre_insert_user_data', array( $this, 'require_safe_email_change' ), PHP_INT_MAX, 3 );
 
 			self::$previous_exception_handler = set_exception_handler( array( self::class, 'handle_uncaught_exception' ) );
 		}
+	}
+
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
+	/** Whether the current user can manage other users. */
+	public static function can_manage_users() {
+
+		foreach ( array( 'manage_network_users', 'edit_users', 'add_users', 'create_users' ) as $capability ) {
+
+			if ( current_user_can( $capability ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the current request blocked this user's outgoing Create action.
+	 *
+	 * @param int $user_id User ID to check.
+	 * @return bool Whether Create should be skipped.
+	 */
+	public static function is_creation_blocked( $user_id ) {
+		return ! empty( self::$blocked_creations[ $user_id ] );
+	}
+
+	/**
+	 * Preserve the sender's identity when an action is queued.
+	 *
+	 * @param array  $data Outgoing action data.
+	 * @param string $endpoint Action name.
+	 * @return array Action data with the source email.
+	 */
+	public static function attach_source_identity( $data, $endpoint ) {
+
+		if ( ! is_array( $data ) || ! isset( $data['username'] ) || 'identity' === $endpoint || isset( $data['identity_email'] ) ) {
+			return $data;
+		}
+
+		$user = get_user_by( 'login', $data['username'] );
+
+		if ( ! $user ) {
+			return $data;
+		}
+
+		$data['identity_email'] = 'update' === $endpoint && isset( self::$previous_emails[ $user->ID ] )
+			? self::$previous_emails[ $user->ID ]
+			: $user->user_email;
+
+		return $data;
+	}
+
+	/**
+	 * Reject operations against an existing account with another identity.
+	 *
+	 * @param array  $data Incoming action data.
+	 * @param string $endpoint Action name.
+	 * @return bool Whether the account identity matches or does not exist locally.
+	 */
+	public static function verify_incoming_identity( $data, $endpoint ) {
+
+		if ( ! is_array( $data ) || ! isset( $data['username'] ) || ! is_string( $data['username'] ) || '' === $data['username'] ) {
+			return false;
+		}
+
+		$user = get_user_by( 'login', $data['username'] );
+
+		if ( ! $user ) {
+			return true;
+		}
+
+		return isset( $data['identity_email'] ) &&
+			is_string( $data['identity_email'] ) &&
+			'' !== $data['identity_email'] &&
+			$user->user_login === $data['username'] &&
+			0 === strcasecmp( $user->user_email, $data['identity_email'] );
+	}
+
+	/**
+	 * Mark the authenticated incoming action while its handler runs.
+	 *
+	 * @param string|null $site_url Configured URL of the sender, or null when done.
+	 */
+	public static function set_incoming_site( $site_url ) {
+		self::$incoming_site = $site_url;
+	}
+
+	/**
+	 * Display a normal WordPress error page for uncaught creation failures.
+	 *
+	 * @param Throwable $exception Uncaught exception.
+	 * @throws Throwable When no earlier exception handler exists.
+	 */
+	public static function handle_uncaught_exception( Throwable $exception ) {
+
+		if ( $exception instanceof Wprus_Identity_Creation_Exception ) {
+			wp_die(
+				esc_html__( 'We could not create your account right now. Please try again later or contact the site administrator.', 'wp-remote-users-sync' ),
+				esc_html__( 'Account not created', 'wp-remote-users-sync' ),
+				array( 'response' => 409 )
+			);
+
+			return;
+		}
+
+		$previous_handler = self::$previous_exception_handler;
+
+		if ( null !== $previous_handler ) {
+			$previous_handler( $exception );
+
+			return;
+		}
+
+		throw $exception;
 	}
 
 	/** Register validation for local WordPress registrations. */
@@ -190,17 +308,68 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 		return true;
 	}
 
-	/** Whether the current user can manage other users. */
-	public static function can_manage_users() {
+	/**
+	 * Check a new address before it can become the account's identity on later requests.
+	 *
+	 * @param int    $user_id Account being updated.
+	 * @param string $email Address about to be saved.
+	 * @return true|WP_Error Whether the address can be saved.
+	 */
+	public function check_email_change( $user_id, $email ) {
+		$user = get_userdata( $user_id );
 
-		foreach ( array( 'manage_network_users', 'edit_users', 'add_users', 'create_users' ) as $capability ) {
+		if ( ! $user || 0 === strcasecmp( $user->user_email, $email ) ) {
+			return true;
+		}
 
-			if ( current_user_can( $capability ) ) {
-				return true;
+		foreach ( $this->settings->get_sites() as $site ) {
+
+			// The sender has already made this change. Check the other sites this account can affect.
+			if ( self::$incoming_site === $site['url'] || ! array_filter( $site['outgoing_actions'] ) ) {
+				continue;
+			}
+
+			$result = $this->check_remote_site( $site, $user->user_login, $email );
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			if ( $result['email_exists'] ) {
+				return new WP_Error( 'wprus_email_exists' );
 			}
 		}
 
-		return false;
+		return true;
+	}
+
+	/**
+	 * Stop WordPress before it writes a rejected email change.
+	 *
+	 * @param array    $data User fields ready to save.
+	 * @param bool     $update Whether the account already exists.
+	 * @param int|null $user_id Existing user ID.
+	 * @return array User fields, or an empty array so WordPress returns an error.
+	 */
+	public function require_safe_email_change( $data, $update, $user_id ) {
+
+		if ( ! $update || ! isset( $data['user_email'] ) ) {
+			return $data;
+		}
+
+		$result = $this->check_email_change( $user_id, $data['user_email'] );
+
+		if ( is_wp_error( $result ) ) {
+			Wprus_Logger::log(
+				sprintf( 'Email change for user %d rejected: %s.', $user_id, $result->get_error_code() ),
+				'alert',
+				'db_log'
+			);
+
+			return array();
+		}
+
+		return $data;
 	}
 
 	/**
@@ -303,7 +472,7 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 */
 	public function require_validated_creation( $data, $update, $user_id, $userdata ) {
 
-		if ( $update || self::$handling_incoming || self::can_manage_users() ) {
+		if ( $update || null !== self::$incoming_site || self::can_manage_users() ) {
 			return $data;
 		}
 
@@ -338,7 +507,7 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 */
 	public function check_created_user( $user_id ) {
 
-		if ( self::$handling_incoming || self::can_manage_users() ) {
+		if ( null !== self::$incoming_site || self::can_manage_users() ) {
 			return;
 		}
 
@@ -359,16 +528,6 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 				'db_log'
 			);
 		}
-	}
-
-	/**
-	 * Whether the current request blocked this user's outgoing Create action.
-	 *
-	 * @param int $user_id User ID to check.
-	 * @return bool Whether Create should be skipped.
-	 */
-	public static function is_creation_blocked( $user_id ) {
-		return ! empty( self::$blocked_creations[ $user_id ] );
 	}
 
 	/**
@@ -396,95 +555,9 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 		return self::attach_source_identity( $data, $endpoint );
 	}
 
-	/**
-	 * Preserve the sender's identity when an action is queued.
-	 *
-	 * @param array  $data Outgoing action data.
-	 * @param string $endpoint Action name.
-	 * @return array Action data with the source email.
-	 */
-	public static function attach_source_identity( $data, $endpoint ) {
-
-		if ( ! is_array( $data ) || ! isset( $data['username'] ) || 'identity' === $endpoint || isset( $data['identity_email'] ) ) {
-			return $data;
-		}
-
-		$user = get_user_by( 'login', $data['username'] );
-
-		if ( ! $user ) {
-			return $data;
-		}
-
-		$data['identity_email'] = 'update' === $endpoint && isset( self::$previous_emails[ $user->ID ] )
-			? self::$previous_emails[ $user->ID ]
-			: $user->user_email;
-
-		return $data;
-	}
-
-	/**
-	 * Reject operations against an existing account with another identity.
-	 *
-	 * @param array  $data Incoming action data.
-	 * @param string $endpoint Action name.
-	 * @return bool Whether the account identity matches or does not exist locally.
-	 */
-	public static function verify_incoming_identity( $data, $endpoint ) {
-
-		if ( ! is_array( $data ) || ! isset( $data['username'] ) || ! is_string( $data['username'] ) || '' === $data['username'] ) {
-			return false;
-		}
-
-		$user = get_user_by( 'login', $data['username'] );
-
-		if ( ! $user ) {
-			return true;
-		}
-
-		return isset( $data['identity_email'] ) &&
-			is_string( $data['identity_email'] ) &&
-			'' !== $data['identity_email'] &&
-			$user->user_login === $data['username'] &&
-			0 === strcasecmp( $user->user_email, $data['identity_email'] );
-	}
-
-	/**
-	 * Mark the authenticated incoming action while its handler runs.
-	 *
-	 * @param bool $handling Whether an incoming action is being handled.
-	 */
-	public static function set_handling_incoming( $handling ) {
-		self::$handling_incoming = (bool) $handling;
-	}
-
-	/**
-	 * Display a normal WordPress error page for uncaught creation failures.
-	 *
-	 * @param Throwable $exception Uncaught exception.
-	 * @throws Throwable When no earlier exception handler exists.
-	 */
-	public static function handle_uncaught_exception( Throwable $exception ) {
-
-		if ( $exception instanceof Wprus_Identity_Creation_Exception ) {
-			wp_die(
-				esc_html__( 'We could not create your account right now. Please try again later or contact the site administrator.', 'wp-remote-users-sync' ),
-				esc_html__( 'Account not created', 'wp-remote-users-sync' ),
-				array( 'response' => 409 )
-			);
-
-			return;
-		}
-
-		$previous_handler = self::$previous_exception_handler;
-
-		if ( null !== $previous_handler ) {
-			$previous_handler( $exception );
-
-			return;
-		}
-
-		throw $exception;
-	}
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
 
 	/**
 	 * Use the values after WordPress has sanitized them.

@@ -38,6 +38,32 @@ delete_option( 'wprus_tests_peer' );
 delete_option( 'wprus_tests_peer_mode' );
 update_option( 'default_role', 'subscriber' );
 
+// Set up a real WooCommerce account form inside the test runner's database snapshot.
+$wprus_woocommerce_activation = activate_plugin( 'woocommerce/woocommerce.php' );
+
+if ( is_wp_error( $wprus_woocommerce_activation ) ) {
+	WP_CLI::error( 'WooCommerce is required for account browser tests: ' . $wprus_woocommerce_activation->get_error_message() );
+}
+
+$wprus_account_page = wp_insert_post(
+	array(
+		'post_title'   => 'WPRUS test My Account',
+		'post_name'    => 'wprus-test-my-account',
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_content' => '[woocommerce_my_account]',
+	),
+	true
+);
+
+if ( is_wp_error( $wprus_account_page ) ) {
+	WP_CLI::error( 'Could not create the browser-test My Account page.' );
+}
+
+update_option( 'woocommerce_myaccount_page_id', $wprus_account_page );
+update_option( 'woocommerce_myaccount_edit_account_endpoint', 'edit-account' );
+update_option( 'woocommerce_coming_soon', 'no' );
+
 // The runner restores these plugin settings, membership rows, and pages after testing.
 $wprus_swpm_activation = activate_plugin( 'simple-membership/simple-wp-membership.php' );
 

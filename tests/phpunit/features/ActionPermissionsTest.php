@@ -17,6 +17,28 @@ require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
  * @group wprus-actions
  */
 class ActionPermissionsTest extends Wprus_Feature_Test_Case {
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
+	/**
+	 * Supply actions and reasons for rejection.
+	 *
+	 * @return array Named cases.
+	 */
+	public static function blocked_requests() {
+		$cases = array();
+
+		foreach ( array( 'create', 'update', 'delete', 'password', 'meta', 'login', 'logout' ) as $action ) {
+
+			foreach ( array( 'disabled', 'unknown peer' ) as $reason ) {
+				$cases[ $action . ' ' . $reason ] = array( $action, $reason );
+			}
+		}
+
+		return $cases;
+	}
+
 	/**
 	 * Actions do not alter a user when disabled or received from another peer.
 	 *
@@ -60,11 +82,16 @@ class ActionPermissionsTest extends Wprus_Feature_Test_Case {
 			$request['base_url'] = 'https://unrelated.test';
 		}
 
-		wp_set_current_user( 0 );
+		$current_user = 'logout' === $action ? $id : 0;
 
+		wp_set_current_user( $current_user );
+
+		$api    = $this->action( $action );
+		$prefix = 'meta' === $action ? 'metadata' : $action;
 		$method = in_array( $action, array( 'login', 'logout' ), true ) ? 'get' : 'post';
 
-		$this->action( $action )->receive( $request, $method );
+		$api->receive( $request, $method );
+		$this->assert_response_error( $api, $prefix . '_not_allowed', 403 );
 
 		$user = get_userdata( $id );
 
@@ -73,24 +100,6 @@ class ActionPermissionsTest extends Wprus_Feature_Test_Case {
 		$this->assertSame( array( 'subscriber' ), $user->roles );
 		$this->assertTrue( wp_check_password( 'old-password', $user->user_pass, $id ) );
 		$this->assertFalse( metadata_exists( 'user', $id, 'custom_key' ) );
-		$this->assertSame( 0, get_current_user_id() );
-	}
-
-	/**
-	 * Supply actions and reasons for rejection.
-	 *
-	 * @return array Named cases.
-	 */
-	public static function blocked_requests() {
-		$cases = array();
-
-		foreach ( array( 'create', 'update', 'delete', 'password', 'meta', 'login', 'logout' ) as $action ) {
-
-			foreach ( array( 'disabled', 'unknown peer' ) as $reason ) {
-				$cases[ $action . ' ' . $reason ] = array( $action, $reason );
-			}
-		}
-
-		return $cases;
+		$this->assertSame( $current_user, get_current_user_id() );
 	}
 }

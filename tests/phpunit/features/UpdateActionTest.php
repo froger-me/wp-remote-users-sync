@@ -74,25 +74,6 @@ class UpdateActionTest extends Wprus_Feature_Test_Case {
 		$this->assertNotFalse( get_user_by( 'login', 'missing' ) );
 	}
 
-	/** Disabled incoming updates leave the existing profile unchanged. */
-	public function test_disabled_update_does_not_change_user() {
-		$id = self::factory()->user->create(
-			array(
-				'user_login' => 'alice',
-				'user_email' => 'before@example.test',
-			)
-		);
-		$GLOBALS['wprus_test_settings']['sites'][0]['incoming_actions']['update'] = false;
-
-		$this->reload_settings();
-
-		$api = $this->action( 'update' );
-
-		$this->assertFalse( $api->receive( $this->payload( 'alice' ) + array( 'user_email' => 'after@example.test' ) ) );
-		$this->assert_response_error( $api, 'update_not_allowed', 403 );
-		$this->assertSame( 'before@example.test', get_userdata( $id )->user_email );
-	}
-
 	/** Other WordPress update failures use the general update code. */
 	public function test_other_update_failure_is_reported() {
 		self::factory()->user->create( array( 'user_login' => 'alice' ) );
