@@ -18,6 +18,10 @@ class Wprus_Integration {
 	 * @var array
 	 */
 	public static $integrations = array(
+		'memberpress'       => array(
+			'plugin'     => 'memberpress/memberpress.php',
+			'class_name' => 'Wprus_Integration_MemberPress',
+		),
 		'simple-membership' => array(
 			'plugin'     => 'simple-membership/simple-wp-membership.php',
 			'class_name' => 'Wprus_Integration_Simple_Membership',

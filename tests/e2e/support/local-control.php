@@ -11,6 +11,14 @@ if ( ! defined( 'ANYAPE_WP_TEST_TOOLS_E2E' ) || ! ANYAPE_WP_TEST_TOOLS_E2E ) {
 
 require_once WP_PLUGIN_DIR . '/wp-remote-users-sync/tests/support/class-wprus-test-peer.php';
 
+// SWPM reads the container's HTTP connection; browser redirects need the public HTTPS address.
+add_filter(
+	'swpm_get_current_page_url_filter',
+	static function ( $url ) {
+		return set_url_scheme( $url, wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+	}
+);
+
 add_filter(
 	'wprus_debug',
 	static function ( $debug ) {
@@ -127,6 +135,14 @@ add_action(
 
 		update_option( 'wprus_tests_peer_mode', $mode, false );
 		wp_send_json_success();
+	}
+);
+
+// The existing handler verifies the per-run secret for guest profile tests too.
+add_action(
+	'wp_ajax_nopriv_wprus_tests_peer_mode',
+	static function () {
+		do_action( 'wp_ajax_wprus_tests_peer_mode' );
 	}
 );
 

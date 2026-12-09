@@ -11,6 +11,8 @@ require_once WPRUS_PLUGIN_PATH . 'inc/integration/simple-membership/class-wprus-
 
 use AnyapeWPTestTools\HttpMock;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- SWPM exposes its authenticated member as userData.
+
 /** Check approval and rejection through the member data filter. */
 class SimpleMembershipIdentityTest extends Wprus_Feature_Test_Case {
 	/*******************************************************************
@@ -28,6 +30,18 @@ class SimpleMembershipIdentityTest extends Wprus_Feature_Test_Case {
 			'username exists'    => array( true, false, true ),
 			'email exists'       => array( false, true, true ),
 			'remote unavailable' => array( false, false, false ),
+		);
+	}
+
+	/**
+	 * Email errors must stop both records from being changed.
+	 *
+	 * @return array Rejected email cases.
+	 */
+	public static function rejected_email_changes() {
+		return array(
+			'conflict'    => array( 'wprus_email_exists' ),
+			'unavailable' => array( 'wprus_identity_unavailable' ),
 		);
 	}
 
@@ -95,7 +109,129 @@ class SimpleMembershipIdentityTest extends Wprus_Feature_Test_Case {
 			remove_filter( 'swpm_registration_data_before_save', array( $integration, 'validate_registration' ), PHP_INT_MAX );
 		}
 
-		$this->expectException( Wprus_Identity_Creation_Exception::class );
-		$identity->require_validated_creation( $data, false, null, array() );
+		if ( ! $allowed ) {
+			$this->expectException( Wprus_Identity_Creation_Exception::class );
+			$identity->require_validated_creation( $data, false, null, array() );
+		}
+	}
+
+	/**
+	 * A failed check ends the actual SWPM profile handler before either record changes.
+	 *
+	 * @dataProvider rejected_email_changes
+	 * @param string $outcome Connected-site reply.
+	 */
+	public function test_profile_email_change_keeps_both_records( $outcome ) {
+
+		if ( ! class_exists( 'SwpmAuth' ) ) {
+			$this->markTestSkipped( 'Simple WP Membership must be loaded for profile tests.' );
+		}
+
+		global $wpdb;
+
+		$id = self::factory()->user->create(
+			array(
+				'user_login' => 'swpm_email',
+				'user_email' => 'old-member@example.test',
+				'role'       => 'subscriber',
+			)
+		);
+
+		wp_set_current_user( $id );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Create a disposable SWPM member record for the real profile handler.
+		$wpdb->insert(
+			$wpdb->prefix . 'swpm_members_tbl',
+			array(
+				'user_name'        => 'swpm_email',
+				'email'            => 'old-member@example.test',
+				'password'         => wp_hash_password( 'temporary-password' ),
+				'account_state'    => 'active',
+				'membership_level' => 1,
+			)
+		);
+
+		$member_id     = $wpdb->insert_id;
+		$auth          = SwpmAuth::get_instance();
+		$previous_data = $auth->userData;
+		$logged_in     = new ReflectionProperty( SwpmAuth::class, 'isLoggedIn' );
+
+		$logged_in->setAccessible( true );
+
+		$previous_login = $logged_in->getValue( $auth );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Save and restore the submitted profile form.
+		$previous_post = $_POST;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+		$this->queue_email_change_check( $outcome );
+
+		$identity       = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration    = new Wprus_Integration_Simple_Membership( false );
+		$context        = new Wprus_Integration();
+		$context->api   = array( 'identity' => $identity );
+		$auth->userData = (object) array(
+			'member_id' => $member_id,
+			'user_name' => 'swpm_email',
+			'email'     => 'old-member@example.test',
+		);
+
+		$logged_in->setValue( $auth, true );
+		$integration->wprus_integration_run( $context );
+
+		try {
+			// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- Submit and restore a valid profile form.
+			$_POST = array(
+				'email'                       => 'new-member@example.test',
+				'swpm_profile_edit_nonce_val' => wp_create_nonce( 'swpm_profile_edit_nonce_action' ),
+			);
+			// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
+
+			try {
+				( new SwpmFrontRegistration() )->edit_profile_front_end();
+				$this->fail( 'The profile handler must stop before saving either record.' );
+			} catch ( WPDieException $exception ) {
+				$this->assertStringContainsString( $identity->get_public_error_message( new WP_Error( $outcome ), 'email_change' ), $exception->getMessage() );
+			}
+
+			$this->assertSame( 'old-member@example.test', get_userdata( $id )->user_email );
+			$this->assertSame( 'old-member@example.test', SwpmMemberUtils::get_user_by_user_name( 'swpm_email' )->email );
+		} finally {
+			remove_action( 'swpm_front_end_edit_profile_form_submitted', array( $integration, 'validate_profile_email' ), PHP_INT_MAX );
+			remove_filter( 'swpm_registration_data_before_save', array( $integration, 'validate_registration' ), PHP_INT_MAX );
+			$logged_in->setValue( $auth, $previous_login );
+
+			$auth->userData = $previous_data;
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the profile form submission.
+			$_POST = $previous_post;
+		}
+	}
+
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+
+	/** Remove the startup integration before registering the test's checker. */
+	protected function setUp(): void {
+		parent::setUp();
+
+		global $wp_filter;
+
+		foreach ( array( 'swpm_registration_data_before_save', 'swpm_front_end_edit_profile_form_submitted' ) as $hook ) {
+
+			if ( ! isset( $wp_filter[ $hook ] ) ) {
+				continue;
+			}
+
+			foreach ( $wp_filter[ $hook ]->callbacks as $priority => $callbacks ) {
+
+				foreach ( $callbacks as $callback ) {
+					$function = $callback['function'];
+
+					if ( is_array( $function ) && $function[0] instanceof Wprus_Integration_Simple_Membership ) {
+						remove_filter( $hook, $function, $priority );
+					}
+				}
+			}
+		}
 	}
 }

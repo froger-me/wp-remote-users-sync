@@ -12,11 +12,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Handle remote identity checks and local registration validation. */
 class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	/**
-	 * Approved username and email pairs for this request.
+	 * Registration check results awaiting insertion, indexed by username and email.
 	 *
 	 * @var array
 	 */
-	private static $approved_creations = array();
+	private static $registration_check_results = array();
+	/**
+	 * Email checks awaiting an update of the same account and address.
+	 *
+	 * @var array
+	 */
+	private static $email_change_results = array();
 	/**
 	 * User IDs whose outgoing Create action must be skipped.
 	 *
@@ -158,8 +164,8 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		if ( $exception instanceof Wprus_Identity_Creation_Exception ) {
 			wp_die(
-				esc_html__( 'We could not create your account right now. Please try again later or contact the site administrator.', 'wp-remote-users-sync' ),
-				esc_html__( 'Account not created', 'wp-remote-users-sync' ),
+				esc_html( $exception->getMessage() ),
+				esc_html( apply_filters( 'wprus_identity_error_message', __( 'Account not created', 'wp-remote-users-sync' ), 'creation_error_title' ) ),
 				array( 'response' => 409 )
 			);
 
@@ -322,6 +328,14 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 			return true;
 		}
 
+		$key = $this->build_email_change_check_key( $user_id, $email );
+
+		if ( isset( self::$email_change_results[ $key ] ) ) {
+			return self::$email_change_results[ $key ];
+		}
+
+		$result = true;
+
 		foreach ( $this->settings->get_sites() as $site ) {
 
 			// The sender has already made this change. Check the other sites this account can affect.
@@ -329,18 +343,24 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 				continue;
 			}
 
-			$result = $this->check_remote_site( $site, $user->user_login, $email );
+			$checked = $this->check_remote_site( $site, $user->user_login, $email );
 
-			if ( is_wp_error( $result ) ) {
-				return $result;
+			if ( is_wp_error( $checked ) ) {
+				$result = $checked;
+
+				break;
 			}
 
-			if ( $result['email_exists'] ) {
-				return new WP_Error( 'wprus_email_exists' );
+			if ( $checked['email_exists'] ) {
+				$result = new WP_Error( 'wprus_email_exists' );
+
+				break;
 			}
 		}
 
-		return true;
+		self::$email_change_results[ $key ] = $result;
+
+		return $result;
 	}
 
 	/**
@@ -358,6 +378,9 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 		}
 
 		$result = $this->check_email_change( $user_id, $data['user_email'] );
+		$key    = $this->build_email_change_check_key( $user_id, $data['user_email'] );
+
+		unset( self::$email_change_results[ $key ] );
 
 		if ( is_wp_error( $result ) ) {
 			Wprus_Logger::log(
@@ -386,12 +409,10 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 			return $errors;
 		}
 
-		$result = $this->check_remote_identity( $username, $email );
+		$result = $this->get_registration_check_result( $username, $email );
 
 		if ( is_wp_error( $result ) ) {
 			$errors->add( $result->get_error_code(), $this->get_public_error_message( $result ) );
-		} else {
-			$this->approve_creation( $username, $email );
 		}
 
 		return $errors;
@@ -401,18 +422,30 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 * Show a clear error without exposing connected-site details.
 	 *
 	 * @param WP_Error $error Error returned by a connected-site check.
-	 * @return string Message suitable for a registration form.
+	 * @param string   $context Either registration or email_change.
+	 * @return string Message suitable for an account form.
 	 */
-	public function get_public_error_message( $error ) {
+	public function get_public_error_message( $error, $context = 'registration' ) {
 
 		switch ( $error->get_error_code() ) {
 			case 'wprus_username_exists':
-				return __( 'This username is already in use. Please choose another.', 'wp-remote-users-sync' );
+				$type    = 'username_exists';
+				$message = __( 'This username is already in use. Please choose another.', 'wp-remote-users-sync' );
+
+				break;
 			case 'wprus_email_exists':
-				return __( 'This email address is already in use.', 'wp-remote-users-sync' );
+				$type    = 'email_exists';
+				$message = __( 'This email address is already in use.', 'wp-remote-users-sync' );
+
+				break;
 			default:
-				return __( 'We could not complete your registration right now. Please try again later.', 'wp-remote-users-sync' );
+				$type    = 'email_change' === $context ? 'email_change_unavailable' : 'registration_unavailable';
+				$message = 'email_change' === $context
+					? __( 'We could not verify your new email address. Please try again later.', 'wp-remote-users-sync' )
+					: __( 'We could not complete your registration right now. Please try again later.', 'wp-remote-users-sync' );
 		}
+
+		return apply_filters( 'wprus_identity_error_message', $message, $type );
 	}
 
 	/**
@@ -450,25 +483,14 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	}
 
 	/**
-	 * Approve a pair for exactly one later insertion in this request.
-	 *
-	 * @param string $username Approved username.
-	 * @param string $email Approved email address.
-	 */
-	public function approve_creation( $username, $email ) {
-		$key                              = $this->creation_key( $username, $email );
-		self::$approved_creations[ $key ] = ( self::$approved_creations[ $key ] ?? 0 ) + 1;
-	}
-
-	/**
-	 * Require validation before any local unprivileged user is inserted.
+	 * Check account availability before any local unprivileged user is inserted.
 	 *
 	 * @param array $data WordPress user fields after sanitizing.
 	 * @param bool  $update Whether this is an existing account.
 	 * @param int   $user_id Existing user ID, when updating.
 	 * @param array $userdata Original user fields supplied to WordPress.
 	 * @return array User fields when creation is allowed.
-	 * @throws Wprus_Identity_Creation_Exception When a registration method has no validation.
+	 * @throws Wprus_Identity_Creation_Exception When a connected-site check fails.
 	 */
 	public function require_validated_creation( $data, $update, $user_id, $userdata ) {
 
@@ -478,26 +500,36 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 
 		$username = isset( $data['user_login'] ) ? $data['user_login'] : '';
 		$email    = isset( $data['user_email'] ) ? $data['user_email'] : '';
-		$key      = $this->creation_key( $username, $email );
+		$key      = $this->build_registration_check_key( $username, $email );
 
-		if ( ! empty( self::$approved_creations[ $key ] ) ) {
-			--self::$approved_creations[ $key ];
-
-			return $data;
-		}
-
-		if ( has_action( 'wprus_validate_user_creation' ) ) {
-			$result = $this->check_remote_identity( $username, $email );
-
-			do_action( 'wprus_validate_user_creation', $username, $email, $data, $result );
+		if ( isset( self::$registration_check_results[ $key ] ) && true === self::$registration_check_results[ $key ] ) {
+			unset( self::$registration_check_results[ $key ] );
 
 			return $data;
 		}
 
-		$message = sprintf( 'WPRUS rejected an unvalidated user creation for "%s".', $username );
+		$result = $this->get_registration_check_result( $username, $email );
+
+		unset( self::$registration_check_results[ $key ] );
+
+		do_action( 'wprus_validate_user_creation', $username, $email, $data, $result );
+
+		if ( true === $result ) {
+			return $data;
+		}
+
+		$code           = $result->get_error_code();
+		$public_message = $this->get_public_error_message( $result );
+		$reasons        = array(
+			'wprus_username_exists'      => 'a connected site already uses this username',
+			'wprus_email_exists'         => 'a connected site already uses this email address',
+			'wprus_identity_unavailable' => 'a connected site could not be checked',
+		);
+		$reason         = $reasons[ $code ] ?? 'the connected-site check failed';
+		$message        = sprintf( 'WPRUS blocked account creation for "%s": %s (%s).', $username, $reason, $code );
 
 		$this->log_creation_failure( $message );
-		throw new Wprus_Identity_Creation_Exception( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+		throw new Wprus_Identity_Creation_Exception( $public_message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**
@@ -560,23 +592,56 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 *******************************************************************/
 
 	/**
-	 * Use the values after WordPress has sanitized them.
+	 * Reuse an earlier registration check for the same values until insertion.
+	 *
+	 * The check after account creation calls check_remote_identity() directly.
+	 * It must contact connected sites again, even if an earlier check succeeded.
+	 *
+	 * @param string $username Username that WordPress will save.
+	 * @param string $email Email address that WordPress will save.
+	 * @return true|WP_Error Availability result for this registration.
+	 */
+	private function get_registration_check_result( $username, $email ) {
+		$username = sanitize_user( (string) $username, true );
+		$email    = sanitize_email( (string) $email );
+		$key      = $this->build_registration_check_key( $username, $email );
+
+		if ( ! isset( self::$registration_check_results[ $key ] ) ) {
+			self::$registration_check_results[ $key ] = $this->check_remote_identity( $username, $email );
+		}
+
+		return self::$registration_check_results[ $key ];
+	}
+
+	/**
+	 * Build a key for the saved check using the sanitized username and email.
 	 *
 	 * @param string $username Username supplied to WordPress.
 	 * @param string $email Email address supplied to WordPress.
-	 * @return string Key for the approved username and email.
+	 * @return string Key for the username and email being checked.
 	 */
-	private function creation_key( $username, $email ) {
+	private function build_registration_check_key( $username, $email ) {
 		return wp_json_encode( array( sanitize_user( (string) $username, true ), sanitize_email( (string) $email ) ) );
 	}
 
 	/**
-	 * Log an unsupported creation even when its caller catches the exception.
+	 * Keep email checks separate for each account, site, address, and sender.
+	 *
+	 * @param int    $user_id WordPress user ID.
+	 * @param string $email Proposed email address.
+	 * @return string Key for the saved email check.
+	 */
+	private function build_email_change_check_key( $user_id, $email ) {
+		return wp_json_encode( array( get_current_blog_id(), (int) $user_id, (string) $email, self::$incoming_site ) );
+	}
+
+	/**
+	 * Log a failed account check even when its caller catches the exception.
 	 *
 	 * @param string $message Technical reason for the rejection.
 	 */
 	private function log_creation_failure( $message ) {
-		error_log( '[WPRUS] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Required record of a rejected creation.
+		Wprus_Logger::log( $message );
 		Wprus_Logger::log( $message, 'alert', 'db_log' );
 	}
 }

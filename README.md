@@ -11,6 +11,7 @@ All sites connected through WPRUS **must** use the same plugin version.
         * [Trust Model](#trust-model)
     * [Remote Action Requests](#remote-action-requests)
     * [Administrative Requests](#administrative-requests)
+    * [Third party plugins integration](#third-party-plugins-integration)
     * [Adding User Actions](#adding-user-actions)
         * [Implementing filter and actions hooks and including a custom User Action API class - example](#implementing-filter-and-actions-hooks-and-including-a-custom-user-action-api-class---example)
         * [Implementing a custom User Action class - example](#implementing-a-custom-user-action-class---example)
@@ -37,10 +38,6 @@ This plugin adds the following major features to WordPress:
 WP Remote Users Sync is designed for mutually trusted WordPress installations. All connected sites share the same encryption and signature credentials, establishing trust across the group rather than identifying individual sites independently.
 
 Per-site action settings control synchronization behavior, not access permissions. All connected sites must therefore be equally trusted.
-
-Simple WP Membership registrations are checked before the member record is saved. A successful check approves the matching WordPress account creation.
-
-Other registration systems can handle validation by registering a callback for `wprus_validate_user_creation`. The plugin checks connected sites and passes the result to the callback with the username, email address, and user data. The callback must stop creation through its registration system when the result reports a conflict or a failed check. Without such a callback, an ordinary user creation outside WordPress, WooCommerce, and Simple WP Membership registration is rejected with a standard WordPress error page.
 
 ___
 
@@ -89,6 +86,24 @@ add_filter( 'wprus_admin_handlers', function ( $handlers ) {
 ```
 
 The function receives only `data`. It must return a result on success or a `WP_Error` on failure. Returning `false` produces HTTP 422, and returning `null` produces HTTP 500. The `wprus_after_handle_action_notification` hook receives the result before the plugin sends the final JSON response.
+
+___
+
+## Third party plugins integration
+
+An integration is code that makes WPRUS and another plugin work together. For example, it can add features, change behavior, or pass information between them.
+
+WPRUS checks account creation even when another plugin calls `wp_insert_user()` or `wp_create_user()` directly. An integration can run the check earlier, before the other plugin saves its own data, or display errors through that plugin's forms.
+
+The following integrations are included and run when the corresponding plugin is active:
+
+| Plugin | What the integration does |
+| --- | --- |
+| [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before MemberPress saves them, including changes to email-based usernames; displays errors in cart checkout. |
+| [Simple WP Membership](inc/integration/simple-membership/class-wprus-integration-simple-membership.php) | Checks registration and profile email changes before saving either the member record or the WordPress account. |
+| [WooCommerce](inc/integration/woocommerce/class-wprus-integration-woocommerce.php) | Checks customer registration and email changes through the account form and customer saves. |
+
+See [Creating an integration plugin](docs/integration/integration.md) for how to build one, with examples of registration checks and error handling.
 
 ___
 

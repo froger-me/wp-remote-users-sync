@@ -151,7 +151,7 @@ msgstr ""
 msgid "Access granted"
 msgstr ""
 
-#: inc/api/class-wprus-api-identity.php:162
+#: inc/api/class-wprus-api-identity.php:168
 msgid "Account not created"
 msgstr ""
 
@@ -1434,7 +1434,7 @@ msgid ""
 "(such as address information in WooCommerce)."
 msgstr ""
 
-#: inc/api/class-wprus-api-identity.php:412
+#: inc/api/class-wprus-api-identity.php:438
 msgid "This email address is already in use."
 msgstr ""
 
@@ -1452,7 +1452,7 @@ msgid ""
 "the connected websites."
 msgstr ""
 
-#: inc/api/class-wprus-api-identity.php:410
+#: inc/api/class-wprus-api-identity.php:433
 msgid "This username is already in use. Please choose another."
 msgstr ""
 
@@ -1624,19 +1624,13 @@ msgid ""
 "site, such as prior to using the WP-CLI tool to manipulate user data."
 msgstr ""
 
-#: inc/api/class-wprus-api-identity.php:414
+#: inc/api/class-wprus-api-identity.php:445
 msgid ""
 "We could not complete your registration right now. Please try again later."
 msgstr ""
 
-#: inc/integration/woocommerce/class-wprus-integration-woocommerce.php:87
+#: inc/api/class-wprus-api-identity.php:444
 msgid "We could not verify your new email address. Please try again later."
-msgstr ""
-
-#: inc/api/class-wprus-api-identity.php:161
-msgid ""
-"We could not create your account right now. Please try again later or "
-"contact the site administrator."
 msgstr ""
 
 #: inc/templates/admin/help.php:243

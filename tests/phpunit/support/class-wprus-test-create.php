@@ -104,12 +104,33 @@ abstract class Wprus_Feature_Test_Case extends \AnyapeWPTestTools\IntegrationTes
 	 */
 	protected $settings;
 
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
+	/**
+	 * Email outcomes shared by the account form tests.
+	 *
+	 * @return array Email availability cases.
+	 */
+	public static function email_change_outcomes() {
+		return array(
+			'available'   => array( 'available' ),
+			'conflict'    => array( 'wprus_email_exists' ),
+			'unavailable' => array( 'wprus_identity_unavailable' ),
+		);
+	}
+
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+
 	/** Prepare independent settings for each case. */
 	protected function setUp(): void {
 		parent::setUp();
 
 		// PHP tests share one process; a real web request starts these arrays empty.
-		foreach ( array( 'approved_creations', 'blocked_creations', 'previous_emails' ) as $property_name ) {
+		foreach ( array( 'registration_check_results', 'email_change_results', 'blocked_creations', 'previous_emails' ) as $property_name ) {
 			$property = new ReflectionProperty( Wprus_Api_Identity::class, $property_name );
 
 			$property->setAccessible( true );
@@ -177,5 +198,36 @@ abstract class Wprus_Feature_Test_Case extends \AnyapeWPTestTools\IntegrationTes
 			'username' => $username,
 			'base_url' => 'https://wprus-peer.test',
 		);
+	}
+
+	/**
+	 * Queue email check replies; a second request fails to expose repeated checks.
+	 *
+	 * @param string $outcome First availability result.
+	 * @return void
+	 */
+	protected function queue_email_change_check( $outcome ) {
+		$token = \AnyapeWPTestTools\HttpMock::response(
+			wp_json_encode(
+				array(
+					'nonce'  => 'email-token',
+					'expiry' => time() + HOUR_IN_SECONDS,
+				)
+			)
+		);
+		$reply = 'wprus_identity_unavailable' === $outcome ? \AnyapeWPTestTools\HttpMock::timeout() : \AnyapeWPTestTools\HttpMock::response(
+			wp_json_encode(
+				array(
+					'success' => true,
+					'data'    => array(
+						'username_exists' => false,
+						'email_exists'    => 'wprus_email_exists' === $outcome,
+					),
+				)
+			)
+		);
+
+		\AnyapeWPTestTools\HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $token, $token );
+		\AnyapeWPTestTools\HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', $reply, \AnyapeWPTestTools\HttpMock::timeout() );
 	}
 }

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WP Remote Users Sync\n"
 "POT-Creation-Date: 2020-08-29 15:19+0000\n"
-"PO-Revision-Date: 2026-11-29 04:01+0000\n"
+"PO-Revision-Date: 2026-12-09 05:35+0000\n"
 "Last-Translator: Dan Froal\n"
 "Language-Team: Chinese (China)\n"
 "Language: zh_CN\n"
@@ -171,7 +171,7 @@ msgstr "用户john_doe56在站点1上的角色为“管理员”、“shop_manag
 msgid "Access granted"
 msgstr "登录成功"
 
-#: inc/api/class-wprus-api-identity.php:473
+#: inc/api/class-wprus-api-identity.php:162
 msgid "Account not created"
 msgstr "未创建账户"
 
@@ -1480,7 +1480,7 @@ msgid ""
 "(such as address information in WooCommerce)."
 msgstr "此操作对于同步插件添加的用户数据（例如WooCommerce中的地址信息）特别有用。"
 
-#: inc/api/class-wprus-api-identity.php:245
+#: inc/api/class-wprus-api-identity.php:410
 msgid "This email address is already in use."
 msgstr "此电子邮箱地址已被使用。"
 
@@ -1499,7 +1499,7 @@ msgid ""
 "the connected websites."
 msgstr "这意味着对性能的影响取决于所连接网站之间的响应时间。"
 
-#: inc/api/class-wprus-api-identity.php:243
+#: inc/api/class-wprus-api-identity.php:408
 msgid "This username is already in use. Please choose another."
 msgstr "此用户名已被使用，请选择其他用户名。"
 
@@ -1673,16 +1673,14 @@ msgstr ""
 "警告：此选项可能会打开该网站及其相关连接的站点以进行恶意操作。仅在高级维护会导致远程站点上的服务器信息无效的情况下才使用此方法，例如在使用WP-"
 "CLI工具操作用户数据之前。"
 
-#: inc/api/class-wprus-api-identity.php:247
+#: inc/api/class-wprus-api-identity.php:412
 msgid ""
 "We could not complete your registration right now. Please try again later."
 msgstr "目前无法完成您的注册，请稍后重试。"
 
-#: inc/api/class-wprus-api-identity.php:472
-msgid ""
-"We could not create your account right now. Please try again later or "
-"contact the site administrator."
-msgstr "目前无法创建您的账户，请稍后重试或联系站点管理员。"
+#: inc/integration/woocommerce/class-wprus-integration-woocommerce.php:87
+msgid "We could not verify your new email address. Please try again later."
+msgstr "我们无法验证您的新电子邮箱地址。请稍后再试。"
 
 #: inc/templates/admin/help.php:243
 msgid ""

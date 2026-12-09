@@ -9,5 +9,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Represent a user creation rejected by WPRUS. */
+/** Represent a rejected creation with a message suitable for registration forms. */
 class Wprus_Identity_Creation_Exception extends RuntimeException {}

@@ -24,14 +24,12 @@ This plugin adds the following major features to WordPress:
 * **WP Remote Users Sync admin page:** a settings page under "Settings > WP Remote Users Sync" to manage remote sites, security settings, and activity logs.
 * **Remote Sites:** manage an unlimited amount of connected sites with configuration for incoming and outgoing User Actions (Login, Logout, Create, Update, Delete, Password, Role and Metadata).
 * **Security:** WP Remote Users Sync is the **only** plugin available allowing users to be synchronised with true layers of security in place. All communications are OpenSSL AES-256-CBC encrypted, HMAC SHA256 signed, token-validated and IP-validated.
-* **Account identity checks:** before an ordinary visitor can register, every connected site must confirm that the username and email address are unused. A matching account or an unavailable site prevents registration. After registration, the plugin checks again and does not send a Create action if a conflict or failed check appears. Users with permission to manage other users can create local accounts without these remote checks.
+* **Account identity checks:** before an ordinary visitor can register, every connected site must confirm that the username and email address are unused. This check also runs when another plugin calls WordPress's user creation functions directly. A matching account or an unavailable site prevents registration. After registration, the plugin checks again and does not send a Create action if a conflict or failed check appears. Users with permission to manage other users can create local accounts without these remote checks.
 * **Protected incoming actions:** a connected site can change, delete, log in, or log out an existing local account only when its username and identifying email address match that account. A mismatch rejects the entire received action, including any profile, password, role, or metadata changes. Email changes are checked against the sender's previous email address.
 * **Activity Logs:** when enabled, all communications between connected sites are logged for admin review and troubleshooting.
 * **Synchronise all user data:** compatible out of the box with WooCommerce, Ultimate Membership, Theme My Login, Gravity Forms, and all user-related plugins as long as they rely on WordPress user metadata and manipulate users with the WordPress user functions.
 * **Customizable:** developers can add their own User Actions using action and filter hooks, and more - see the [developers documentation](https://github.com/froger-me/wp-remote-users-sync).
 * **Unlimited websites, unlimited features:** there are no restrictions in the number of websites to connect together, and no premium version feature restrictions shenanigans - WP Remote Users Sync is fully-featured right out of the box.
-
-Other registration systems can handle validation by registering a callback for `wprus_validate_user_creation`. The plugin checks connected sites and passes the result to the callback with the username, email address, and user data. The callback must stop creation through its registration system when the result reports a conflict or a failed check. Without such a callback, an ordinary user creation outside WordPress and WooCommerce registration is rejected with a standard WordPress error page.
 
 == Troubleshooting ==
 
@@ -51,13 +49,18 @@ Each **bug** report will be addressed in a timely manner if properly documented 
 
 Although WP Remote Users Sync works out of the box with most combinations of WordPress plugins and themes, there are some edge cases necessitating integration, with code included in the core files of WP Remote Users Sync executing under certain conditions.
 
-WooCommerce is included in the plugin's default integration list. Developers can use `wprus_registered_integrations` to change that list. When an active plugin's integration class is created, `wprus_did_register_integration` runs. After all listed plugins are checked, `wprus_did_register_integrations` runs with an object that later holds the main plugin, its request handlers, settings, and activity logger. Once settings are valid, `wprus_integration_run` passes that populated object to integration code. See the developer documentation for the arguments and examples.
-
 Integrations added to core are limited to popular plugins and themes: any extra code specific to a handful of installations require a separate custom plugin not shared with the community (created and maintained by a third-party developer).
 
-A typical example necessitating custom integration includes plugins or themes relying on their own custom tables, directly updating the database with SQL queries instead of using WordPress built-in functions, destroying sessions with low-level functions instead of using the built-in WordPress method, etc.
+Integrations explicitely included:
+- WooCommerce
+- MemberPress
+- Simple Membership
 
-If such need for plugin integration arises, website administrators **MUST** contact a third-party developer. The plugin author currently does not have the bandwidth to take on custom work for WPRUS.
+A typical example necessitating custom integration includes plugins relying on their own custom tables, leveraging a custom error output channels, directly updating the database with SQL queries instead of using WordPress built-in functions, destroying sessions with low-level functions instead of using the built-in WordPress method, etc.
+
+Developers can use the `wprus_registered_integrations` filter to add new integrations.
+
+If such need for specific plugin integration arises, website administrators **MUST** contact a third-party developer. The plugin author currently does not have the bandwidth to take on custom work for WPRUS.
 
 == Upgrade Notice ==
 
@@ -195,8 +198,10 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 == Changelog ==
 
 = 2.4.2 =
+* Add `wprus_identity_error_message` to customize registration and email-change error messages shown to users.
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
-* Add Simple WP Membership integration for frontend registration and user synchronization.
+* Add an explicit MemberPress integration.
+* Add an explicit Simple WP Membership integration.
 * Require WordPress 6.8 or later and remove password hashing support for earlier versions.
 * Override WordPress password hashing only when the plugin is configured.
 * Improve PHP formatting and code comments throughout the plugin.

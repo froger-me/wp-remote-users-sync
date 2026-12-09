@@ -49,6 +49,7 @@ class Wprus_Integration_WooCommerce {
 			$this->identity = $integration->api['identity'];
 
 			add_action( 'woocommerce_save_account_details_errors', array( $this, 'validate_account_email' ), 10, 2 );
+			add_action( 'woocommerce_before_customer_object_save', array( $this, 'validate_customer_email' ), 10 );
 
 			add_filter( 'woocommerce_registration_errors', array( $this, 'woocommerce_registration_errors' ), 10, 3 );
 		}
@@ -81,12 +82,33 @@ class Wprus_Integration_WooCommerce {
 		$result = $this->identity->check_email_change( $user->ID, $user->user_email );
 
 		if ( is_wp_error( $result ) ) {
-			$code    = $result->get_error_code();
-			$message = 'wprus_email_exists' === $code
-				? $this->identity->get_public_error_message( $result )
-				: __( 'We could not verify your new email address. Please try again later.', 'wp-remote-users-sync' );
+			$errors->add( $result->get_error_code(), $this->identity->get_public_error_message( $result, 'email_change' ) );
+		}
+	}
 
-			$errors->add( $code, $message );
+	/**
+	 * Stop customer saves that would otherwise ignore WordPress's rejected update.
+	 *
+	 * @param WC_Customer $customer Customer being saved.
+	 * @return void
+	 * @throws WC_Data_Exception When the proposed email cannot be used.
+	 */
+	public function validate_customer_email( $customer ) {
+
+		if ( ! $customer->get_id() || ! array_key_exists( 'email', $customer->get_changes() ) ) {
+			return;
+		}
+
+		$result = $this->identity->check_email_change( $customer->get_id(), $customer->get_email() );
+
+		if ( is_wp_error( $result ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- WooCommerce formats this message for its account forms and responses.
+			throw new WC_Data_Exception(
+				$result->get_error_code(),
+				$this->identity->get_public_error_message( $result, 'email_change' ),
+				409
+			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 }

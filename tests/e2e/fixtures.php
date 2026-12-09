@@ -122,6 +122,21 @@ if ( is_wp_error( $wprus_swpm_page ) ) {
 	WP_CLI::error( $wprus_swpm_page->get_error_message() );
 }
 
+foreach ( array(
+	'profile' => '[swpm_profile_form]',
+	'login'   => '[swpm_login_form]',
+) as $wprus_swpm_form => $wprus_swpm_shortcode ) {
+	wp_insert_post(
+		array(
+			'post_title'   => 'WPRUS test membership ' . $wprus_swpm_form,
+			'post_name'    => 'wprus-test-swpm-' . $wprus_swpm_form,
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_content' => $wprus_swpm_shortcode,
+		)
+	);
+}
+
 $wprus_test_user = get_user_by( 'login', 'wprus_test_alice' );
 
 if ( ! $wprus_test_user ) {

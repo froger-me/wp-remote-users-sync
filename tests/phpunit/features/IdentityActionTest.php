@@ -12,6 +12,27 @@ use AnyapeWPTestTools\HttpMock;
 
 /** Exercise account identity checks with disposable WordPress users. */
 class IdentityActionTest extends Wprus_Feature_Test_Case {
+	/**
+	 * Availability results with and without earlier checks or error handlers.
+	 *
+	 * @return array Registration cases.
+	 */
+	public static function creation_results() {
+		$cases = array();
+
+		foreach ( array( 'available', 'wprus_username_exists', 'wprus_email_exists', 'wprus_identity_unavailable' ) as $result ) {
+
+			foreach ( array( false, true ) as $earlier ) {
+
+				foreach ( array( false, true ) as $handler ) {
+					$cases[ $result . ( $earlier ? ': earlier check' : ': direct creation' ) . ( $handler ? ': handler' : ': no handler' ) ] = array( $result, $earlier, $handler );
+				}
+			}
+		}
+
+		return $cases;
+	}
+
 	/** WordPress saves a new email only after the receiving site confirms it is unused. */
 	public function test_local_email_changes_require_a_clear_reply_from_receiving_sites() {
 		$id = self::factory()->user->create( array( 'user_email' => 'current@example.test' ) );
@@ -80,6 +101,24 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		} finally {
 			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
 		}
+	}
+
+	/** An earlier email check is reused once, then another update must check again. */
+	public function test_email_check_is_reused_until_one_update_attempt() {
+		$id = self::factory()->user->create( array( 'user_email' => 'original@example.test' ) );
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+		$this->queue_email_change_check( 'available' );
+
+		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+		$data     = array( 'user_email' => 'new@example.test' );
+
+		$this->assertTrue( $identity->check_email_change( $id, $data['user_email'] ) );
+		$this->assertTrue( $identity->check_email_change( $id, $data['user_email'] ) );
+		$this->assertSame( $data, $identity->require_safe_email_change( $data, true, $id ) );
+		$this->assertSame( array(), $identity->require_safe_email_change( $data, true, $id ) );
+		$this->assertSame( 'original@example.test', get_userdata( $id )->user_email );
 	}
 
 	/** A matching existing account can receive a legitimate email change. */
@@ -176,30 +215,117 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		$this->assertTrue( Wprus_Api_Identity::verify_incoming_identity( $this->payload( 'identity_new' ), 'create' ) );
 	}
 
-	/** Unsupported local creation is rejected before WordPress writes the user. */
-	public function test_unvalidated_local_creation_throws_before_insertion() {
+	/**
+	 * Every creation is checked, and a returning handler cannot allow a failure.
+	 *
+	 * @dataProvider creation_results
+	 * @param string $result Connected-site response.
+	 * @param bool   $earlier Whether the form already checked the same values.
+	 * @param bool   $handler Whether a handler receives the result and returns.
+	 */
+	public function test_creation_checks_and_reuses_earlier_results( $result, $earlier, $handler ) {
+		wp_set_current_user( 0 );
+
+		$identity                   = new Wprus_Api_Identity( 'identity', $this->settings );
+		$guard                      = array( $identity, 'require_validated_creation' );
+		$previous_log_settings      = Wprus_Logger::$log_settings;
+		Wprus_Logger::$log_settings = array(
+			'enable'  => true,
+			'min_num' => 100,
+		);
+		$requests                   = 0;
+		$received                   = null;
+		$observe                    = static function ( $response, $arguments, $url ) use ( &$requests ) {
+
+			if ( 'https://wprus-peer.test/wprus/identity/' === $url ) {
+				++$requests;
+			}
+
+			return $response;
+		};
+		$callback                   = static function ( $username, $email, $data, $checked ) use ( &$received ) {
+			$received = $checked;
+		};
+
+		$this->queue_identity_checks( array( $result ) );
+		add_filter( 'pre_http_request', $observe, 1, 3 );
+		add_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX, 4 );
+
+		if ( $handler ) {
+			add_action( 'wprus_validate_user_creation', $callback, 10, 4 );
+		}
+
+		try {
+
+			if ( $earlier ) {
+
+				for ( $attempt = 0; $attempt < 2; ++$attempt ) {
+					$errors = $identity->validate_registration( new WP_Error(), 'identity_candidate', 'candidate@example.test' );
+
+					$this->assertSame( 'available' !== $result, $errors->has_errors() );
+				}
+			}
+
+			try {
+				$id = wp_create_user( 'identity_candidate', 'private-test-password', 'candidate@example.test' );
+
+				$this->assertSame( 'available', $result );
+				$this->assertGreaterThan( 0, $id );
+				$this->assertInstanceOf( WP_User::class, get_userdata( $id ) );
+			} catch ( Wprus_Identity_Creation_Exception $exception ) {
+				$this->assertNotSame( 'available', $result );
+				$this->assertSame( $identity->get_public_error_message( new WP_Error( $result ) ), $exception->getMessage() );
+				$this->assertFalse( username_exists( 'identity_candidate' ) );
+				$this->assertStringContainsString( $result, Wprus_Logger::get_logs() );
+				$this->assertStringNotContainsString( 'private-test-password', Wprus_Logger::get_logs() );
+			}
+
+			$this->assertSame( 1, $requests );
+
+			if ( $handler && ( ! $earlier || 'available' !== $result ) ) {
+
+				if ( 'available' === $result ) {
+					$this->assertTrue( $received );
+				} else {
+					$this->assertWPError( $received );
+					$this->assertSame( $result, $received->get_error_code() );
+				}
+			}
+		} finally {
+			remove_filter( 'pre_http_request', $observe, 1 );
+			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
+			remove_action( 'wprus_validate_user_creation', $callback, 10 );
+
+			Wprus_Logger::$log_settings = $previous_log_settings;
+		}
+	}
+
+	/** Changed values and a second insertion must obtain their own availability result. */
+	public function test_creation_results_match_both_fields_and_are_used_once() {
 		wp_set_current_user( 0 );
 
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+		$data     = array(
+			'user_login' => 'identity_candidate',
+			'user_email' => 'candidate@example.test',
+		);
 
-		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
+		$this->queue_identity_checks( array( 'available', 'wprus_username_exists', 'wprus_email_exists', 'wprus_username_exists' ) );
+		$this->assertFalse( $identity->validate_registration( new WP_Error(), $data['user_login'], $data['user_email'] )->has_errors() );
 
-		try {
-			wp_insert_user(
-				array(
-					'user_login' => 'identity_unvalidated',
-					'user_email' => 'unvalidated@example.test',
-					'user_pass'  => 'password',
-				)
-			);
-			$this->fail( 'The creation should have been rejected.' );
-		} catch ( Wprus_Identity_Creation_Exception $exception ) {
-			$this->assertStringContainsString( 'identity_unvalidated', $exception->getMessage() );
-		} finally {
-			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
+		foreach ( array( array( 'user_login' => 'different_username' ), array( 'user_email' => 'different@example.test' ) ) as $change ) {
+
+			try {
+				$identity->require_validated_creation( array_merge( $data, $change ), false, null, array() );
+				$this->fail( 'Changed account values must be checked separately.' );
+			} catch ( Wprus_Identity_Creation_Exception $exception ) {
+				$this->assertNotEmpty( $exception->getMessage() );
+			}
 		}
 
-		$this->assertFalse( get_user_by( 'login', 'identity_unvalidated' ) );
+		$this->assertSame( $data, $identity->require_validated_creation( $data, false, null, array() ) );
+		$this->expectException( Wprus_Identity_Creation_Exception::class );
+		$identity->require_validated_creation( $data, false, null, array() );
 	}
 
 	/** A verified incoming Create can insert a new account through the shared handler. */
@@ -441,39 +567,19 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 
 	/** A failed second check skips only this user's outgoing Create action. */
 	public function test_post_creation_conflict_suppresses_create_without_user_metadata() {
-		$id       = self::factory()->user->create(
+		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+
+		$this->queue_identity_checks( array( 'available', 'wprus_username_exists' ) );
+		wp_set_current_user( 0 );
+		$this->assertFalse( $identity->validate_registration( new WP_Error(), 'identity_postcheck', 'postcheck@example.test' )->has_errors() );
+
+		$id = self::factory()->user->create(
 			array(
 				'user_login' => 'identity_postcheck',
 				'user_email' => 'postcheck@example.test',
 			)
 		);
-		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
 
-		HttpMock::queue(
-			'https://wprus-peer.test/wprus/token/',
-			HttpMock::response(
-				wp_json_encode(
-					array(
-						'nonce'  => 'identity-token',
-						'expiry' => time() + 600,
-					)
-				)
-			)
-		);
-		HttpMock::queue(
-			'https://wprus-peer.test/wprus/identity/',
-			HttpMock::response(
-				wp_json_encode(
-					array(
-						'success' => true,
-						'data'    => array(
-							'username_exists' => true,
-							'email_exists'    => false,
-						),
-					)
-				)
-			)
-		);
 		wp_set_current_user( 0 );
 		$identity->check_created_user( $id );
 
@@ -521,5 +627,45 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 			)
 		);
 		$this->assertInstanceOf( WP_User::class, get_userdata( $id ) );
+	}
+
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
+
+	/**
+	 * Queue one remote check for each supplied outcome.
+	 *
+	 * @param array $results Availability outcomes in request order.
+	 * @return void
+	 */
+	private function queue_identity_checks( $results ) {
+		$tokens  = array();
+		$replies = array();
+
+		foreach ( $results as $result ) {
+			$tokens[]  = HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'identity-token',
+						'expiry' => time() + HOUR_IN_SECONDS,
+					)
+				)
+			);
+			$replies[] = 'wprus_identity_unavailable' === $result ? HttpMock::timeout() : HttpMock::response(
+				wp_json_encode(
+					array(
+						'success' => true,
+						'data'    => array(
+							'username_exists' => 'wprus_username_exists' === $result,
+							'email_exists'    => 'wprus_email_exists' === $result,
+						),
+					)
+				)
+			);
+		}
+
+		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', ...$tokens );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', ...$replies );
 	}
 }
