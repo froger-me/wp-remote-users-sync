@@ -38,6 +38,66 @@ delete_option( 'wprus_tests_peer' );
 delete_option( 'wprus_tests_peer_mode' );
 update_option( 'default_role', 'subscriber' );
 
+// Use real Profile Builder forms; the runner restores plugins, settings, tables, and pages.
+add_action(
+	'activated_plugin',
+	static function () {
+		remove_action( 'activated_plugin', 'wppb_activate_plugin_redirect' );
+	},
+	0
+);
+
+foreach ( array( 'profile-builder/index.php', 'profile-builder-pro/index.php' ) as $wprus_pb_plugin ) {
+	$wprus_pb_activation = activate_plugin( $wprus_pb_plugin );
+
+	if ( is_wp_error( $wprus_pb_activation ) ) {
+		WP_CLI::error( 'Profile Builder is required for registration browser tests: ' . $wprus_pb_activation->get_error_message() );
+	}
+
+	remove_action( 'activated_plugin', 'wppb_activate_plugin_redirect' );
+}
+
+if ( ! function_exists( 'wppb_prepopulate_fields' ) ) {
+	wppb_plugin_init();
+}
+
+wppb_generate_default_settings_defaults();
+delete_option( 'wppb_manage_fields' );
+wppb_prepopulate_fields();
+
+foreach ( array(
+	'registration' => '[wppb-register]',
+	'profile'      => '[wppb-edit-profile]',
+	'login'        => '[wppb-login]',
+) as $wprus_pb_form => $wprus_pb_shortcode ) {
+	$wprus_pb_page = wp_insert_post(
+		array(
+			'post_title'   => 'WPRUS test Profile Builder ' . $wprus_pb_form,
+			'post_name'    => 'wprus-test-pb-' . $wprus_pb_form,
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_content' => $wprus_pb_shortcode,
+		),
+		true
+	);
+
+	if ( is_wp_error( $wprus_pb_page ) ) {
+		WP_CLI::error( $wprus_pb_page->get_error_message() );
+	}
+
+	if ( 'registration' === $wprus_pb_form ) {
+		$wprus_pb_settings                          = get_option( 'wppb_general_settings', array() );
+		$wprus_pb_settings['activationLandingPage'] = $wprus_pb_page;
+		$wprus_pb_settings['emailConfirmation']     = 'yes';
+		$wprus_pb_settings['adminApproval']         = 'no';
+		$wprus_pb_settings['automaticallyLogIn']    = 'No';
+		$wprus_pb_settings['loginWith']             = 'username';
+
+		update_option( 'wppb_general_settings', $wprus_pb_settings );
+		wppb_signup_schema( array(), $wprus_pb_settings );
+	}
+}
+
 // Set up a real WooCommerce account form inside the test runner's database snapshot.
 $wprus_woocommerce_activation = activate_plugin( 'woocommerce/woocommerce.php' );
 

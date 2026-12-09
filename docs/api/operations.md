@@ -19,6 +19,14 @@ All paths are relative to the receiving site's full HTTPS base URL. The examples
 | `GET` | `/wprus/logout/` | End a session in the visiting user's browser. |
 | `POST` | `/wprus/logout/` | Apply a logout notification to the receiving session. |
 
+## Password values
+
+Create, Update and Password requests use `user_pass` for the password value. By default it is the original password, which the receiving site hashes normally. The normal WPRUS sender continues to send original passwords.
+
+To send a saved password hash, set `user_pass_is_hash` to `true` and provide `user_pass_hash_type`. Supported types are `wordpress-bcrypt` (the complete `$wp` value), `bcrypt`, `phpass`, and native PHP password algorithms available on the receiving server, such as `argon2id`. The value must match the declared type. The receiver stores an accepted hash without hashing it again. Hashes require the same incoming password permission as original passwords.
+
+Omit both format fields for an original password. A false `user_pass_is_hash` is also allowed without a type. Missing types, unsupported or mismatched types, and non-boolean flags return the operation's `invalid_*_request` error with HTTP 400. Passwords and hashes belong only inside encrypted `wprusdata` and must never be logged.
+
 ## Error responses and retries
 
 - Server-to-server errors return `{"success":false,"data":{"code":"specific_error_code"}}`.
@@ -139,6 +147,8 @@ Create an account on the receiving site.
 | `user_email` | Yes | Email address of the new account |
 | `Profile fields` | Optional | `display_name`, `first_name`, `last_name`, `nickname`, `user_nicename`, `user_url`, `description`, `locale` and other allowed profile settings; see `UserFields` in the [OpenAPI specification](openapi.yaml) |
 | `user_pass` | Optional | Password inside encrypted message; requires password permission |
+| `user_pass_is_hash` | Optional | Set to `true` only when `user_pass` is an already saved password hash |
+| `user_pass_hash_type` | When sending a hash | Hash format described under Password values |
 | `roles` | Optional | Object with `set` (role name or false) and `add` (list of role names or false); requires role permission |
 
 ### Success
@@ -188,6 +198,8 @@ Update an existing account or create it when the incoming Create action is also 
 | `base_url` | Yes | Registered sender URL (not the token request's receiver URL) |
 | `Profile fields` | Optional | Any accepted profile field, such as `user_email` for a new email address, `display_name` or `user_activation_key`; see `UserFields` in the [OpenAPI specification](openapi.yaml) |
 | `user_pass` | Optional | New password; requires password permission |
+| `user_pass_is_hash` | Optional | Set to `true` only when `user_pass` is an already saved password hash |
+| `user_pass_hash_type` | When sending a hash | Hash format described under Password values |
 | `roles` | Optional | Object with `set` and `add`; requires role permission |
 
 ### Success
@@ -280,6 +292,10 @@ Set an existing account's password.
 | `identity_email` | For an existing account | Current account email on the receiver; previous email when changing address |
 | `base_url` | Yes | Registered sender URL (not the token request's receiver URL) |
 | `user_pass` | Yes | New password, **only inside** the encrypted message; do not log or send it in the outer HTTP body |
+| `user_pass_is_hash` | Optional | Set to `true` when `user_pass` is an already saved password hash |
+| `user_pass_hash_type` | When sending a hash | Hash format described under Password values |
+
+Saved-hash requests change only the stored password and clear its password-reset key and cached account data. They do not emit WordPress's `wp_set_password` action, which requires the unavailable original password.
 
 ### Success
 
@@ -298,6 +314,8 @@ Set an existing account's password.
 | 403 | `password_not_allowed` | Incoming Password disabled |
 | 404 | `user_not_found` | Account does not exist |
 | 409 | `identity_mismatch` | Login and identifying email do not match an existing account |
+| 500 | `password_update_failed` | The database could not save the password hash |
+
 
 ## Metadata: POST /wprus/meta/
 

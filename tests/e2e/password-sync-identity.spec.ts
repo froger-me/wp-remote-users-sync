@@ -55,20 +55,24 @@ test('a trusted peer cannot reset a different same-login Administrator password'
     const anonymousMe = await attacker.get('/wp-json/wp/v2/users/me');
     expect(anonymousMe.status()).toBe(401);
 
-    const sendPeerPassword = async (username: string, password: string, identityEmail?: string) => {
+    const sendPeerPassword = async (username: string, password: string, identityEmail?: string, hashType?: string, action = 'password') => {
       const tokenResponse = await attacker.post('/wprus/token/', {
-        data: { wprusdata: encryptMessage({ method: 'post', action: 'password', base_url: peerUrl }) },
+        data: { wprusdata: encryptMessage({ method: 'post', action, base_url: peerUrl }) },
       });
       expect(tokenResponse.status()).toBe(200);
       const { nonce } = await tokenResponse.json() as { nonce: string };
       expect(nonce).toBeTruthy();
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | boolean> = {
         username,
         user_pass: password,
         base_url: peerUrl,
       };
       if (identityEmail !== undefined) payload.identity_email = identityEmail;
-      return attacker.post('/wprus/password/', {
+      if (hashType !== undefined) {
+        payload.user_pass_is_hash = true;
+        payload.user_pass_hash_type = hashType;
+      }
+      return attacker.post(`/wprus/${action}/`, {
         data: { wprusdata: encryptMessage(payload), token: nonce },
       });
     };
@@ -98,6 +102,19 @@ test('a trusted peer cannot reset a different same-login Administrator password'
     expect((await sendPeerPassword(controlLogin, changedControlPassword, controlEmail)).status()).toBe(200);
     expect(await passwordMatches(controlLogin, changedControlPassword)).toBe(true);
     expect(await passwordMatches(adminLogin, originalAdminPassword)).toBe(true);
+
+    // A saved WordPress hash uses the same identity checks and remains usable for login.
+    const savedPassword = 'Saved browser password!';
+    const savedPasswordHash = '$wp$2y$12$h.xs9SI12AKG8z0sdLcgqOQw9jjiJiJYOjxcRzCBBKo1QrMTmURUC';
+    expect((await sendPeerPassword(controlLogin, savedPasswordHash, sourceEmail, 'wordpress-bcrypt')).status()).toBe(409);
+    expect(await passwordMatches(controlLogin, changedControlPassword)).toBe(true);
+    expect((await sendPeerPassword(controlLogin, savedPasswordHash, controlEmail, 'unsupported')).status()).toBe(400);
+    expect(await passwordMatches(controlLogin, changedControlPassword)).toBe(true);
+    expect((await sendPeerPassword(controlLogin, savedPasswordHash, controlEmail, 'wordpress-bcrypt')).status()).toBe(200);
+    expect(await passwordMatches(controlLogin, savedPassword)).toBe(true);
+    expect(await passwordMatches(controlLogin, savedPasswordHash)).toBe(false);
+    expect((await sendPeerPassword(controlLogin, savedPasswordHash, controlEmail, 'wordpress-bcrypt', 'update')).status()).toBe(200);
+    expect(await passwordMatches(controlLogin, savedPassword)).toBe(true);
 
     const loginAs = async (password: string) => {
       const session = await playwrightRequest.newContext({

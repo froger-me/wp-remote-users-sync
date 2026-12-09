@@ -11,6 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Handle the Password action for connected sites. */
 class Wprus_Api_Password extends Wprus_Api_Abstract {
+	/**
+	 * Prepared account fields whose password hash must survive account creation.
+	 *
+	 * @var array
+	 */
+	protected $incoming_password_hash = array();
 
 	/*******************************************************************
 	 * Public methods
@@ -71,7 +77,10 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	}
 
 	/**
-	 * Apply the receiving site's password setting to incoming user fields.
+	 * Apply password permissions and prepare a password value for the owning API.
+	 *
+	 * For a hash on a new account, the caller must remove the temporary filter
+	 * with clear_incoming_password_hash() in a finally block after saving.
 	 *
 	 * @param array         $data Incoming user fields.
 	 * @param array         $site Sending site settings.
@@ -79,24 +88,109 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return array User fields with an allowed or generated password.
 	 */
 	public function handle_notification_password_data( $data, $site, $user = false ) {
+		$this->clear_incoming_password_hash();
 
-		if ( $user ) {
+		$is_hash = ! empty( $data['user_pass_is_hash'] );
 
-			if ( $data['user_pass'] ) {
-				$data['user_pass'] = wp_hash_password( $data['user_pass'] );
-			}
-		}
+		unset( $data['user_pass_is_hash'], $data['user_pass_hash_type'] );
 
-		if ( ! $site['incoming_actions']['password'] || ! $data['user_pass'] ) {
+		if ( empty( $site['incoming_actions']['password'] ) || empty( $data['user_pass'] ) ) {
 
 			if ( $user ) {
 				unset( $data['user_pass'] );
 			} else {
 				$data['user_pass'] = wp_generate_password( 16 );
 			}
+		} elseif ( $user && ! $is_hash ) {
+			$data['user_pass'] = wp_hash_password( $data['user_pass'] );
+		} elseif ( ! $user && $is_hash ) {
+			$this->incoming_password_hash = $data;
+
+			add_filter( 'wp_pre_insert_user_data', array( $this, 'apply_incoming_password_hash' ), PHP_INT_MAX, 4 );
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Preserve the prepared password hash during this account's creation only.
+	 *
+	 * @param array    $fields Database fields prepared by WordPress.
+	 * @param bool     $update Whether WordPress is updating an existing account.
+	 * @param int|null $user_id Account ID when updating, or null when creating.
+	 * @param array    $userdata Account fields supplied by the owning API handler.
+	 * @return array Database fields with the original saved hash for this account.
+	 */
+	public function apply_incoming_password_hash( $fields, $update, $user_id, $userdata ) {
+
+		if ( ! $update && ! empty( $this->incoming_password_hash ) && $this->incoming_password_hash === $userdata ) {
+			$fields['user_pass'] = $this->incoming_password_hash['user_pass'];
+
+			$this->clear_incoming_password_hash();
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Remove the password filter after the owning API finishes saving the account.
+	 *
+	 * @return void
+	 */
+	public function clear_incoming_password_hash() {
+		$this->incoming_password_hash = array();
+
+		remove_filter( 'wp_pre_insert_user_data', array( $this, 'apply_incoming_password_hash' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Validate the password value and optional declaration of its saved hash format.
+	 *
+	 * Unmarked values remain original passwords. A marked hash requires a type
+	 * supported by WordPress and this PHP installation, matching its stored format.
+	 *
+	 * @param array $data Incoming request fields.
+	 * @return bool Whether the password fields have a supported, unambiguous format.
+	 */
+	public function validate_password_data( $data ) {
+
+		if ( isset( $data['user_pass'] ) && false !== $data['user_pass'] && ! is_string( $data['user_pass'] ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( 'user_pass_is_hash', $data ) && ! is_bool( $data['user_pass_is_hash'] ) ) {
+			return false;
+		}
+
+		if ( empty( $data['user_pass_is_hash'] ) ) {
+			return ! array_key_exists( 'user_pass_hash_type', $data );
+		}
+
+		if (
+			! isset( $data['user_pass'], $data['user_pass_hash_type'] ) ||
+			! is_string( $data['user_pass'] ) ||
+			! is_string( $data['user_pass_hash_type'] ) ||
+			'' === $data['user_pass'] ||
+			strlen( $data['user_pass'] ) > 255
+		) {
+			return false;
+		}
+
+		$hash = $data['user_pass'];
+		$type = $data['user_pass_hash_type'];
+
+		if ( 'wordpress-bcrypt' === $type ) {
+			return str_starts_with( $hash, '$wp' ) && 'bcrypt' === password_get_info( substr( $hash, 3 ) )['algoName'];
+		}
+
+		if ( 'phpass' === $type ) {
+			return 1 === preg_match( '/^\$P\$[5-9A-S][.\/0-9A-Za-z]{30}$/D', $hash );
+		}
+
+		$algorithm = password_get_info( $hash )['algoName'];
+
+		return ( 'bcrypt' === $type || in_array( $type, password_algos(), true ) ) &&
+			$type === $algorithm;
 	}
 
 	/**
@@ -125,6 +219,8 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return bool Whether the password was changed.
 	 */
 	public function handle_notification() {
+		global $wpdb;
+
 		$data   = $this->get_data_post();
 		$result = false;
 
@@ -146,9 +242,43 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 			$user = get_user_by( 'login', $data['username'] );
 
 			if ( $user ) {
+
+				if ( ! empty( $data['user_pass_is_hash'] ) ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Follow wp_set_password() for an already hashed password, without changing any profile fields.
+					$saved = $wpdb->update(
+						$wpdb->users,
+						array(
+							'user_pass'           => $data['user_pass'],
+							'user_activation_key' => '',
+						),
+						array( 'ID' => $user->ID ),
+						array( '%s', '%s' ),
+						array( '%d' )
+					);
+
+					if ( false === $saved ) {
+						$this->set_response_error( 'password_update_failed', 500 );
+						Wprus_Logger::log(
+							sprintf(
+								// translators: %1$s is the username, %2$s is the caller.
+								__( 'Password action failed - could not save the password for user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
+								$user->user_login,
+								$site['url']
+							),
+							'alert',
+							'db_log'
+						);
+
+						return false;
+					}
+
+					clean_user_cache( $user->ID );
+				} else {
+					wp_set_password( $data['user_pass'], $user->ID );
+				}
+
 				$result = true;
 
-				wp_set_password( $data['user_pass'], $user->ID );
 				Wprus_Logger::log(
 					sprintf(
 						// translators: %1$s is the username, %2$s is the caller.
@@ -244,7 +374,10 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return bool Whether the request contains the required fields.
 	 */
 	protected function validate( $data ) {
-		$valid = parent::validate( $data ) && ! empty( $data['user_pass'] );
+		$valid =
+			parent::validate( $data ) &&
+			! empty( $data['user_pass'] ) &&
+			$this->validate_password_data( $data );
 
 		return $valid;
 	}

@@ -226,3 +226,7 @@ Check a test connection before accepting live requests:
 ## Keep credentials secure
 
 Use HTTPS, store the shared keys securely and avoid logging passwords, token values or unencrypted account data. The encryption and signature keys are shared credentials for the connected group; give them only to applications trusted to communicate with that group.
+
+### Password format fields
+
+The decrypted fields for Create, Update and Password may include `user_pass_is_hash: true` and `user_pass_hash_type` alongside `user_pass`. These identify a saved password hash; without them, `user_pass` remains an original password. Both forms use the same encryption, signature, token, account identity and password-permission checks. See [Password values](operations.md#password-values) for supported formats and validation.

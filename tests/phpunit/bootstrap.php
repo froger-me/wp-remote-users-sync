@@ -15,6 +15,15 @@ $GLOBALS['wprus_test_settings'] = wprus_test_settings();
 // Keep MemberPress's activation redirect from ending the PHP test process.
 tests_add_filter( 'mepr_activation_redirect_url', '__return_empty_string', PHP_INT_MAX );
 
+// Keep Profile Builder's activation redirect from ending the PHP test process.
+tests_add_filter(
+	'activated_plugin',
+	static function () {
+		remove_action( 'activated_plugin', 'wppb_activate_plugin_redirect' );
+	},
+	0
+);
+
 // Let the toolkit activate SWPM after WordPress has loaded its page URL functions.
 tests_add_filter(
 	'pre_option_swpm_db_version',

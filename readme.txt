@@ -51,10 +51,11 @@ Although WP Remote Users Sync works out of the box with most combinations of Wor
 
 Integrations added to core are limited to popular plugins and themes: any extra code specific to a handful of installations require a separate custom plugin not shared with the community (created and maintained by a third-party developer).
 
-Integrations explicitely included:
-- WooCommerce
-- MemberPress
-- Simple Membership
+Integrations explicitly included:
+- [WooCommerce](https://wordpress.org/plugins/woocommerce/)
+- [MemberPress](https://memberpress.com/)
+- [Profile Builder](https://wordpress.org/plugins/profile-builder/)
+- [Simple Membership](https://wordpress.org/plugins/simple-membership/)
 
 A typical example necessitating custom integration includes plugins relying on their own custom tables, leveraging a custom error output channels, directly updating the database with SQL queries instead of using WordPress built-in functions, destroying sessions with low-level functions instead of using the built-in WordPress method, etc.
 
@@ -201,7 +202,9 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Add `wprus_identity_error_message` to customize registration and email-change error messages shown to users.
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
 * Add an explicit MemberPress integration.
+* Add an explicit Profile Builder integration.
 * Add an explicit Simple WP Membership integration.
+* Add ability to received hashed passwords.
 * Require WordPress 6.8 or later and remove password hashing support for earlier versions.
 * Override WordPress password hashing only when the plugin is configured.
 * Improve PHP formatting and code comments throughout the plugin.

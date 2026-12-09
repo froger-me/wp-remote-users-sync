@@ -22,6 +22,10 @@ class Wprus_Integration {
 			'plugin'     => 'memberpress/memberpress.php',
 			'class_name' => 'Wprus_Integration_MemberPress',
 		),
+		'profile-builder'   => array(
+			'plugin'     => 'profile-builder/index.php',
+			'class_name' => 'Wprus_Integration_Profile_Builder',
+		),
 		'simple-membership' => array(
 			'plugin'     => 'simple-membership/simple-wp-membership.php',
 			'class_name' => 'Wprus_Integration_Simple_Membership',

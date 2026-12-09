@@ -56,8 +56,13 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 			unset( $data['base_url'] );
 			unset( $data['roles'] );
 
-			$data          = $this->password_handler->handle_notification_password_data( $data, $site );
-			$maybe_user_id = wp_insert_user( $data );
+			$data = $this->password_handler->handle_notification_password_data( $data, $site );
+
+			try {
+				$maybe_user_id = wp_insert_user( $data );
+			} finally {
+				$this->password_handler->clear_incoming_password_hash();
+			}
 
 			if ( isset( $data['user_pass'] ) ) {
 				$data['user_pass'] = '** HIDDEN **';
@@ -184,13 +189,23 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 	 *******************************************************************/
 
 	/**
+	 * Validate account fields and any explicit password hash declaration.
+	 *
+	 * @param array $data Incoming request fields.
+	 * @return bool Whether the request and its password fields are valid.
+	 */
+	protected function validate( $data ) {
+		return parent::validate( $data ) && $this->password_handler->validate_password_data( $data );
+	}
+
+	/**
 	 * Keep only user fields that the Create action sends.
 	 *
 	 * @param array $data Received user fields.
 	 * @return array Accepted user fields.
 	 */
 	protected function sanitize( $data ) {
-		$accepted_fields = array(
+		$accepted_fields    = array(
 			'username',
 			'base_url',
 			'user_nicename',
@@ -210,10 +225,11 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 			'show_admin_bar_front',
 			'locale',
 			'user_pass',
+			'user_pass_is_hash',
+			'user_pass_hash_type',
 			'roles',
 		);
-		$data            = array_intersect_key( $data, array_fill_keys( $accepted_fields, true ) );
-
+		$data               = array_intersect_key( $data, array_fill_keys( $accepted_fields, true ) );
 		$data['user_pass']  = isset( $data['user_pass'] ) ? $data['user_pass'] : false;
 		$data['roles']      = isset( $data['roles'] ) && is_array( $data['roles'] ) ? $data['roles'] : array();
 		$data['user_login'] = $data['username'];

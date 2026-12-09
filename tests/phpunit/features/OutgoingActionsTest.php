@@ -17,24 +17,9 @@ use AnyapeWPTestTools\HttpMock;
  * @group wprus-actions
  */
 class OutgoingActionsTest extends Wprus_Feature_Test_Case {
-	/**
-	 * Set up the simulated peer for a specific action.
-	 *
-	 * @param string $action Action to receive.
-	 * @return Wprus_Test_Peer Simulated connected site.
-	 */
-	private function peer_for( $action ) {
-		require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-peer.php';
-		$peer  = new Wprus_Test_Peer();
-		$reply = static function ( $arguments, $url ) use ( $peer ) {
-			return $peer->receive( $arguments, $url );
-		};
-
-		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $reply );
-		HttpMock::queue( 'https://wprus-peer.test/wprus/' . $action . '/', $reply );
-
-		return $peer;
-	}
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
 
 	/** A local user creation sends an encrypted message to an independent peer. */
 	public function test_create_action_sends_a_profile_to_the_simulated_site() {
@@ -267,6 +252,8 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 		}
 
 		$this->assertSame( 'new-password', $peer->users['peer_alice']['user_pass'] );
+		$this->assertArrayNotHasKey( 'user_pass_is_hash', $peer->requests[1]['data'] );
+		$this->assertArrayNotHasKey( 'user_pass_hash_type', $peer->requests[1]['data'] );
 		$this->assertSame( '/wprus/password/', $peer->requests[1]['path'] );
 		$this->assertSame( 'source-subscriber@example.test', $peer->requests[1]['data']['identity_email'] );
 	}
@@ -294,5 +281,27 @@ class OutgoingActionsTest extends Wprus_Feature_Test_Case {
 
 		$this->assertSame( array( 'hello' ), $peer->users['peer_alice']['meta']['test_note'] );
 		$this->assertSame( '/wprus/meta/', $peer->requests[1]['path'] );
+	}
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
+
+	/**
+	 * Set up the simulated peer for a specific action.
+	 *
+	 * @param string $action Action to receive.
+	 * @return Wprus_Test_Peer Simulated connected site.
+	 */
+	private function peer_for( $action ) {
+		require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-peer.php';
+		$peer  = new Wprus_Test_Peer();
+		$reply = static function ( $arguments, $url ) use ( $peer ) {
+			return $peer->receive( $arguments, $url );
+		};
+
+		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $reply );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/' . $action . '/', $reply );
+
+		return $peer;
 	}
 }

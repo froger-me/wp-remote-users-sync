@@ -78,8 +78,13 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 			}
 
 			if ( $user || ( $site['incoming_actions']['create'] && ! $user ) ) {
-				$data          = $this->password_handler->handle_notification_password_data( $data, $site, $user );
-				$maybe_user_id = wp_insert_user( $data );
+				$data = $this->password_handler->handle_notification_password_data( $data, $site, $user );
+
+				try {
+					$maybe_user_id = wp_insert_user( $data );
+				} finally {
+					$this->password_handler->clear_incoming_password_hash();
+				}
 			} else {
 				$this->set_response_error( 'user_not_found', 404 );
 				Wprus_Logger::log(
@@ -268,6 +273,16 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 	 *******************************************************************/
 
 	/**
+	 * Validate account fields and any explicit password hash declaration.
+	 *
+	 * @param array $data Incoming request fields.
+	 * @return bool Whether the request and its password fields are valid.
+	 */
+	protected function validate( $data ) {
+		return parent::validate( $data ) && $this->password_handler->validate_password_data( $data );
+	}
+
+	/**
 	 * Keep only user fields that the Update action sends.
 	 *
 	 * @param array $data Received user fields.
@@ -295,6 +310,8 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 			'locale',
 			'user_activation_key',
 			'user_pass',
+			'user_pass_is_hash',
+			'user_pass_hash_type',
 			'roles',
 		);
 		$data              = array_intersect_key( $data, array_fill_keys( $accepted_fields, true ) );

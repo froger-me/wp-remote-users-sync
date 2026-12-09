@@ -1101,33 +1101,41 @@ msgid "Password"
 msgstr ""
 
 #. %s is the username.
-#: inc/api/class-wprus-api-password.php:222
+#: inc/api/class-wprus-api-password.php:354
 #, php-format
 msgid "Password action - firing action reset for username \"%s\""
 msgstr ""
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:154
+#: inc/api/class-wprus-api-password.php:286
 #, php-format
 msgid ""
 "Password action - password successfully reset for user \"%1$s\" from %2$s."
 msgstr ""
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:166
+#: inc/api/class-wprus-api-password.php:298
 #, php-format
 msgid ""
 "Password action aborted - cannot reset, user \"%1$s\" from %2$s does not "
 "exist locally."
 msgstr ""
 
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:264
+#, php-format
+msgid ""
+"Password action failed - could not save the password for user \"%1$s\" from "
+"%2$s."
+msgstr ""
+
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-password.php:179
+#: inc/api/class-wprus-api-password.php:311
 #, php-format
 msgid "Password action failed - incoming password action not enabled for %s"
 msgstr ""
 
-#: inc/api/class-wprus-api-password.php:133
+#: inc/api/class-wprus-api-password.php:230
 msgid "Password action failed - received invalid data."
 msgstr ""
 

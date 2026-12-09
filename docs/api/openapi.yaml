@@ -225,6 +225,8 @@ paths:
           - "user_not_found"
         "409":
           - "identity_mismatch"
+        "500":
+          - "password_update_failed"
       responses:
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
@@ -235,6 +237,8 @@ paths:
         "404":
           "$ref": "#/components/responses/RequestError"
         "409":
+          "$ref": "#/components/responses/RequestError"
+        "500":
           "$ref": "#/components/responses/RequestError"
   "/wprus/meta/":
     post:
@@ -673,8 +677,33 @@ components:
         user_pass:
           type: "string"
           description: "New password inside encrypted wprusdata"
+        user_pass_is_hash:
+          type: "boolean"
+          default: false
+          description: "True only when user_pass is an already saved password hash."
+        user_pass_hash_type:
+          type: "string"
+          enum: ["wordpress-bcrypt", "bcrypt", "phpass", "argon2i", "argon2id"]
+          description: "Required when user_pass_is_hash is true; must match the value and be supported by the receiver."
         roles:
           "$ref": "#/components/schemas/RoleChanges"
+      dependentRequired:
+        user_pass_hash_type: ["user_pass_is_hash", "user_pass"]
+      allOf:
+        - if:
+            properties:
+              user_pass_is_hash:
+                const: true
+            required: ["user_pass_is_hash"]
+          then:
+            required: ["user_pass", "user_pass_hash_type"]
+            properties:
+              user_pass:
+                minLength: 1
+                maxLength: 255
+          else:
+            not:
+              required: ["user_pass_hash_type"]
     RoleChanges:
       type: "object"
       properties:
@@ -738,8 +767,31 @@ components:
           properties:
             user_pass:
               type: "string"
-              description: "New password inside encrypted wprusdata"
+              description: "Original password or explicitly marked saved hash inside encrypted wprusdata."
               minLength: 1
+            user_pass_is_hash:
+              type: "boolean"
+              default: false
+            user_pass_hash_type:
+              type: "string"
+              enum: ["wordpress-bcrypt", "bcrypt", "phpass", "argon2i", "argon2id"]
+              description: "Required for a saved hash; must match its value and be supported by the receiver."
+          dependentRequired:
+            user_pass_hash_type: ["user_pass_is_hash", "user_pass"]
+          allOf:
+            - if:
+                properties:
+                  user_pass_is_hash:
+                    const: true
+                required: ["user_pass_is_hash"]
+              then:
+                required: ["user_pass", "user_pass_hash_type"]
+                properties:
+                  user_pass:
+                    maxLength: 255
+              else:
+                not:
+                  required: ["user_pass_hash_type"]
     MetadataAddEntry:
       type: "object"
       required:

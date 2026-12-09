@@ -11,6 +11,30 @@ if ( ! defined( 'ANYAPE_WP_TEST_TOOLS_E2E' ) || ! ANYAPE_WP_TEST_TOOLS_E2E ) {
 
 require_once WP_PLUGIN_DIR . '/wp-remote-users-sync/tests/support/class-wprus-test-peer.php';
 
+// Keep confirmation messages inside the restored test database instead of sending email.
+add_filter(
+	'pre_wp_mail',
+	static function ( $result, $mail ) {
+		$recipients = (array) $mail['to'];
+
+		foreach ( $recipients as $recipient ) {
+
+			if ( preg_match( '/^(wprus_test_pb_[a-z0-9_]+)@example\.test$/', $recipient, $matches ) ) {
+				$messages   = get_option( 'wprus_tests_pb_mail_' . $matches[1], array() );
+				$messages[] = $mail['message'];
+
+				update_option( 'wprus_tests_pb_mail_' . $matches[1], $messages, false );
+
+				return true;
+			}
+		}
+
+		return $result;
+	},
+	10,
+	2
+);
+
 // SWPM reads the container's HTTP connection; browser redirects need the public HTTPS address.
 add_filter(
 	'swpm_get_current_page_url_filter',
@@ -323,6 +347,55 @@ add_filter(
 add_action(
 	'rest_api_init',
 	static function () {
+		register_rest_route(
+			'wprus-tests/v1',
+			'/profile-builder',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => static function ( WP_REST_Request $request ) {
+					$token = $request->get_header( 'X-WPRUS-Test-Token' );
+					$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
+
+					return current_user_can( 'manage_options' ) && is_string( $hash ) && '' !== $hash && is_string( $token ) && '' !== $token && hash_equals( $hash, hash( 'sha256', $token ) );
+				},
+				'callback'            => static function ( WP_REST_Request $request ) {
+					$options                      = get_option( 'wppb_general_settings' );
+					$options['emailConfirmation'] = $request->get_param( 'confirmation' ) ? 'yes' : 'no';
+					$settings                     = get_option( 'wprus' );
+
+					foreach ( $settings['sites'] as &$site ) {
+
+						if ( 'https://wprus-peer.test' === $site['url'] ) {
+							$site['outgoing_actions']['update']   = (bool) $request->get_param( 'update' );
+							$site['outgoing_actions']['password'] = true;
+						}
+					}
+
+					unset( $site );
+
+					update_option( 'wppb_general_settings', $options );
+					update_option( 'wprus', $settings );
+
+					return array( 'success' => true );
+				},
+			)
+		);
+		register_rest_route(
+			'wprus-tests/v1',
+			'/profile-builder-mail/(?P<username>wprus_test_pb_[a-z0-9_]+)',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => static function ( WP_REST_Request $request ) {
+					$token = $request->get_header( 'X-WPRUS-Test-Token' );
+					$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
+
+					return is_string( $hash ) && '' !== $hash && is_string( $token ) && '' !== $token && hash_equals( $hash, hash( 'sha256', $token ) );
+				},
+				'callback'            => static function ( WP_REST_Request $request ) {
+					return get_option( 'wprus_tests_pb_mail_' . $request['username'], array() );
+				},
+			)
+		);
 		register_rest_route(
 			'wprus-tests/v1',
 			'/user/(?P<username>wprus_test_[a-z0-9_]+)',

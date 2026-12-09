@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WP Remote Users Sync\n"
 "POT-Creation-Date: 2020-08-29 15:19+0000\n"
-"PO-Revision-Date: 2026-12-09 05:35+0000\n"
+"PO-Revision-Date: 2026-12-09 19:16+0000\n"
 "Last-Translator: Dan Froal\n"
 "Language-Team: Chinese (China)\n"
 "Language: zh_CN\n"
@@ -171,7 +171,7 @@ msgstr "用户john_doe56在站点1上的角色为“管理员”、“shop_manag
 msgid "Access granted"
 msgstr "登录成功"
 
-#: inc/api/class-wprus-api-identity.php:162
+#: inc/api/class-wprus-api-identity.php:168
 msgid "Account not created"
 msgstr "未创建账户"
 
@@ -1136,33 +1136,41 @@ msgid "Password"
 msgstr "密码"
 
 #. %s is the username.
-#: inc/api/class-wprus-api-password.php:222
+#: inc/api/class-wprus-api-password.php:354
 #, php-format
 msgid "Password action - firing action reset for username \"%s\""
 msgstr "密码操作-用户名“%s”的触发操作重置"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:154
+#: inc/api/class-wprus-api-password.php:286
 #, php-format
 msgid ""
 "Password action - password successfully reset for user \"%1$s\" from %2$s."
 msgstr "密码操作-已成功从%2$s为用户“%1$s”重置密码。"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:166
+#: inc/api/class-wprus-api-password.php:298
 #, php-format
 msgid ""
 "Password action aborted - cannot reset, user \"%1$s\" from %2$s does not "
 "exist locally."
 msgstr "密码操作已中止-无法重置，%2$s中的用户“%1$s”在本地不存在。"
 
+#. %1$s is the username, %2$s is the caller.
+#: inc/api/class-wprus-api-password.php:264
+#, php-format
+msgid ""
+"Password action failed - could not save the password for user \"%1$s\" from "
+"%2$s."
+msgstr "密码操作失败：无法保存来自 %2$s 的用户“%1$s”的密码。"
+
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-password.php:179
+#: inc/api/class-wprus-api-password.php:311
 #, php-format
 msgid "Password action failed - incoming password action not enabled for %s"
 msgstr "密码操作失败-未为%s启用传入密码操作"
 
-#: inc/api/class-wprus-api-password.php:133
+#: inc/api/class-wprus-api-password.php:230
 msgid "Password action failed - received invalid data."
 msgstr "密码操作失败-接收到无效数据。"
 
@@ -1480,7 +1488,7 @@ msgid ""
 "(such as address information in WooCommerce)."
 msgstr "此操作对于同步插件添加的用户数据（例如WooCommerce中的地址信息）特别有用。"
 
-#: inc/api/class-wprus-api-identity.php:410
+#: inc/api/class-wprus-api-identity.php:438
 msgid "This email address is already in use."
 msgstr "此电子邮箱地址已被使用。"
 
@@ -1499,7 +1507,7 @@ msgid ""
 "the connected websites."
 msgstr "这意味着对性能的影响取决于所连接网站之间的响应时间。"
 
-#: inc/api/class-wprus-api-identity.php:408
+#: inc/api/class-wprus-api-identity.php:433
 msgid "This username is already in use. Please choose another."
 msgstr "此用户名已被使用，请选择其他用户名。"
 
@@ -1673,12 +1681,12 @@ msgstr ""
 "警告：此选项可能会打开该网站及其相关连接的站点以进行恶意操作。仅在高级维护会导致远程站点上的服务器信息无效的情况下才使用此方法，例如在使用WP-"
 "CLI工具操作用户数据之前。"
 
-#: inc/api/class-wprus-api-identity.php:412
+#: inc/api/class-wprus-api-identity.php:445
 msgid ""
 "We could not complete your registration right now. Please try again later."
 msgstr "目前无法完成您的注册，请稍后重试。"
 
-#: inc/integration/woocommerce/class-wprus-integration-woocommerce.php:87
+#: inc/api/class-wprus-api-identity.php:444
 msgid "We could not verify your new email address. Please try again later."
 msgstr "我们无法验证您的新电子邮箱地址。请稍后再试。"
 
