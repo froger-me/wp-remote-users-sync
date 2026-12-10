@@ -240,6 +240,7 @@ require_once dirname( __DIR__ ) . '/support/class-wprus-test-peer.php';
 $wprus_test_peer                            = new Wprus_Test_Peer();
 $wprus_test_peer->users['wprus_test_alice'] = array( 'logged_in' => false );
 $wprus_test_peer->users['wprus_test_dup']   = array( 'user_email' => 'existing@example.test' );
+$wprus_test_peer->users['wprus_test_email@example.test'] = array( 'user_email' => 'different@example.test' );
 
 update_option( 'wprus_tests_peer', $wprus_test_peer, false );
 
@@ -251,3 +252,16 @@ if ( false === file_put_contents( WPMU_PLUGIN_DIR . '/zz-wprus-tests.php', $wpru
 }
 
 set_transient( 'wprus_flush', true );
+
+// Account integrations use the installed plugins; their records are restored by the runner.
+foreach ( array( 'theme-my-login/theme-my-login.php', 'ultimate-member/ultimate-member.php', 'gravityforms/gravityforms.php', 'gravityformsuserregistration/userregistration.php' ) as $wprus_account_plugin ) {
+	$wprus_activation = activate_plugin( $wprus_account_plugin );
+
+	if ( is_wp_error( $wprus_activation ) ) {
+		WP_CLI::error( $wprus_activation->get_error_message() );
+	}
+}
+
+delete_option( 'wprus_tests_account_forms' );
+
+require_once __DIR__ . '/integration/buddypress/fixtures.php';

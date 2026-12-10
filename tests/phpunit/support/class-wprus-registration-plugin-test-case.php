@@ -1,0 +1,275 @@
+<?php
+/**
+ * Shared setup for account plugin compatibility tests.
+ *
+ * @package Wprus
+ */
+
+// Load the shared account test helpers.
+require_once __DIR__ . '/class-wprus-test-create.php';
+
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/buddypress/class-wprus-integration-buddypress.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/theme-my-login/class-wprus-integration-theme-my-login.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/ultimate-member/class-wprus-integration-ultimate-member.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/gravityformsuserregistration/class-wprus-integration-gravityformsuserregistration.php';
+
+use AnyapeWPTestTools\HttpMock;
+
+/** Keep account plugin checks independent within the shared PHP test process. */
+abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Case {
+	/**
+	 * Integration callbacks restored after each test.
+	 *
+	 * @var array
+	 */
+	private $callbacks = array();
+	/**
+	 * Integrations started by the current test.
+	 *
+	 * @var array
+	 */
+	private $integrations = array();
+
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+
+	/** Prepare independent integration callbacks and form state. */
+	protected function setUp(): void {
+		parent::setUp();
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update'] = true;
+
+		$this->reload_settings();
+
+		global $wp_filter;
+
+		$this->callbacks    = array();
+		$this->integrations = array();
+
+		foreach ( $wp_filter as $hook => $callbacks ) {
+
+			foreach ( $callbacks->callbacks as $priority => $entries ) {
+
+				foreach ( $entries as $entry ) {
+					$callback = $entry['function'];
+
+					if ( is_array( $callback ) && $this->is_integration( $callback[0] ) ) {
+						$this->callbacks[] = array( $hook, $callback, $priority, $entry['accepted_args'] );
+
+						remove_filter( $hook, $callback, $priority );
+					}
+				}
+			}
+		}
+
+		if ( function_exists( 'UM' ) ) {
+			UM()->form()->errors = null;
+		}
+	}
+
+	/** Remove this test's callbacks and restore the installed integrations. */
+	protected function tearDown(): void {
+		global $wp_filter;
+
+		foreach ( $wp_filter as $hook => $callbacks ) {
+
+			foreach ( $callbacks->callbacks as $priority => $entries ) {
+
+				foreach ( $entries as $entry ) {
+					$callback = $entry['function'];
+
+					if ( is_array( $callback ) && ( in_array( $callback[0], $this->integrations, true ) || $callback[0] instanceof Wprus_Api_Password ) && 'shutdown' === $hook ) {
+						remove_filter( $hook, $callback, $priority );
+					} elseif ( is_array( $callback ) && $this->is_integration( $callback[0] ) ) {
+						remove_filter( $hook, $callback, $priority );
+					}
+				}
+			}
+		}
+
+		foreach ( $this->callbacks as $callback ) {
+			add_filter( ...$callback );
+		}
+
+		wp_cache_delete( 'wprus_api_password_user', 'wprus' );
+		wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+
+		if ( function_exists( 'UM' ) ) {
+			UM()->form()->errors = null;
+		}
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Skip tests when their optional third-party plugin is absent.
+	 *
+	 * @param string $entry_function Plugin entry function.
+	 * @return void
+	 */
+	protected function require_plugin( $entry_function ) {
+
+		if ( ! function_exists( $entry_function ) ) {
+			$this->markTestSkipped( 'The account plugin must be loaded for its compatibility tests.' );
+		}
+	}
+
+	/**
+	 * Whether a callback belongs to one of these integrations.
+	 *
+	 * @param mixed $owner Callback owner.
+	 * @return bool Whether it belongs to these integrations.
+	 */
+	protected function is_integration( $owner ) {
+		return $owner instanceof Wprus_Integration_BuddyPress || $owner instanceof Wprus_Integration_Theme_My_Login || $owner instanceof Wprus_Integration_Ultimate_Member || $owner instanceof Wprus_Integration_GravityFormsUserRegistration;
+	}
+
+	/**
+	 * Start an integration with this test's connection settings.
+	 *
+	 * @param string                $class_name Integration class name.
+	 * @param Wprus_Api_Update|null $update Optional update sender.
+	 * @return object Started integration.
+	 */
+	protected function start_integration( $class_name, $update = null ) {
+		$integration       = new $class_name( false );
+		$context           = new Wprus_Integration();
+		$context->settings = $this->settings;
+		$context->api      = array(
+			'identity' => new Wprus_Api_Identity( 'identity', $this->settings ),
+			'update'   => $update,
+			'password' => $this->action( 'password' ),
+		);
+
+		$integration->wprus_integration_run( $context );
+
+		$this->integrations[] = $integration;
+
+		return $integration;
+	}
+
+	/**
+	 * Queue connected-site registration availability.
+	 *
+	 * @param string $outcome Available, username, email or unavailable.
+	 * @param int    $count Number of checks to answer.
+	 * @return void
+	 */
+	protected function queue_registration( $outcome, $count = 1 ) {
+		$token = HttpMock::response(
+			wp_json_encode(
+				array(
+					'nonce'  => 'registration-token',
+					'expiry' => time() + 600,
+				)
+			)
+		);
+		$reply = 'unavailable' === $outcome ? HttpMock::timeout() : HttpMock::response(
+			wp_json_encode(
+				array(
+					'success' => true,
+					'data'    => array(
+						'username_exists' => 'username' === $outcome,
+						'email_exists'    => 'email' === $outcome,
+					),
+				)
+			)
+		);
+
+		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', ...array_fill( 0, $count, $token ) );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', ...array_fill( 0, $count, $reply ) );
+	}
+
+	/**
+	 * Queue one successful outgoing action.
+	 *
+	 * @param string $endpoint Operation being sent.
+	 * @return void
+	 */
+	protected function queue_send( $endpoint ) {
+		HttpMock::queue(
+			'https://wprus-peer.test/wprus/token/',
+			HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'send-token',
+						'expiry' => time() + 600,
+					)
+				)
+			)
+		);
+		HttpMock::queue( 'https://wprus-peer.test/wprus/' . $endpoint . '/', HttpMock::response( '{"success":true,"data":true}' ) );
+	}
+
+	/**
+	 * Save a real Gravity Form, feed and entry with mapped account fields.
+	 *
+	 * @param bool $update Whether to create an update feed.
+	 * @return array Form, feed and saved entry.
+	 */
+	protected function gravity_form( $update ) {
+		$user_id = $update ? self::factory()->user->create(
+			array(
+				'first_name' => 'Original',
+				'user_email' => 'gf-original@example.test',
+			)
+		) : 0;
+		$form_id = GFAPI::add_form(
+			array(
+				'title'  => 'Account compatibility',
+				'fields' => array(
+					array(
+						'id'    => 1,
+						'type'  => 'text',
+						'label' => 'Username',
+					),
+					array(
+						'id'    => 2,
+						'type'  => 'email',
+						'label' => 'Email',
+					),
+					array(
+						'id'    => 3,
+						'type'  => 'text',
+						'label' => 'First name',
+					),
+				),
+			)
+		);
+		$meta    = array(
+			'feedType'    => $update ? 'update' : 'create',
+			'username'    => '1',
+			'email'       => '2',
+			'password'    => '',
+			'role'        => 'subscriber',
+			'first_name'  => '3',
+			'displayname' => 'username',
+			'userMeta'    => array(),
+			'sendEmail'   => false,
+		);
+		$feed_id = GFAPI::add_feed( $form_id, $meta, 'gravityformsuserregistration' );
+		$entry   = array(
+			'form_id'    => $form_id,
+			'created_by' => $user_id,
+			'1'          => 'gf_candidate',
+			'2'          => 'gf-changed@example.test',
+			'3'          => 'Completed',
+		);
+		$id      = GFAPI::add_entry( $entry );
+
+		$this->assertIsInt( $form_id );
+		$this->assertIsInt( $feed_id );
+		$this->assertIsInt( $id );
+
+		$entry['id'] = $id;
+
+		if ( $update ) {
+			wp_set_current_user( $user_id );
+		} else {
+			wp_set_current_user( 0 );
+		}
+
+		return array( GFAPI::get_form( $form_id ), gf_user_registration()->get_feed( $feed_id ), $entry );
+	}
+}

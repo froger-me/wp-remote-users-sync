@@ -12,6 +12,67 @@ use AnyapeWPTestTools\HttpMock;
 
 $GLOBALS['wprus_test_settings'] = wprus_test_settings();
 
+// These plugins load translations during startup; their notices break isolated PHP test responses.
+tests_add_filter(
+	'doing_it_wrong_trigger_error',
+	static function ( $trigger, $function_name, $message ) {
+
+		if ( '_load_textdomain_just_in_time' === $function_name && ! did_action( 'init' ) ) {
+
+			foreach ( array( 'ultimate-member', 'woocommerce', 'gravityforms' ) as $domain ) {
+
+				if ( str_contains( $message, '<code>' . $domain . '</code>' ) ) {
+					return false;
+				}
+			}
+		}
+
+		return $trigger;
+	},
+	10,
+	3
+);
+
+// Load BuddyPress account components in the disposable test site when BuddyPress is selected.
+tests_add_filter(
+	'pre_option_bp-active-components',
+	static function () {
+		return array(
+			'members'  => 1,
+			'settings' => 1,
+			'xprofile' => 1,
+		);
+	}
+);
+
+// Install BuddyPress's baseline fields before the toolkit creates its administrator.
+tests_add_filter(
+	'wp_loaded',
+	static function () {
+
+		if ( function_exists( 'buddypress' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-schema.php';
+
+			bp_update_option( 'bp-xprofile-fullname-field-name', bp_xprofile_fullname_field_name() );
+			bp_core_install(
+				array(
+					'members'  => 1,
+					'settings' => 1,
+					'xprofile' => 1,
+				)
+			);
+
+			// Align the installed baseline field with BuddyPress's configured name.
+			$field       = new BP_XProfile_Field( 1 );
+			$field->name = bp_xprofile_fullname_field_name();
+
+			$field->save();
+			wp_cache_delete( 'fullname_field_id', 'bp_xprofile' );
+		}
+	},
+	PHP_INT_MAX
+);
+
 // Keep MemberPress's activation redirect from ending the PHP test process.
 tests_add_filter( 'mepr_activation_redirect_url', '__return_empty_string', PHP_INT_MAX );
 

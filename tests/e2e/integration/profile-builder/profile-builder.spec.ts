@@ -1,7 +1,7 @@
-import { test, expect } from '../../../../../.anyape-wp-test-tools/e2e/test';
+import { test, expect } from '../../../../../../../.anyape-wp-test-tools/e2e/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import fs from 'node:fs/promises';
-import { encryptMessage } from './support/protocol';
+import { encryptMessage } from '../../support/protocol';
 
 const password = 'Profile-Builder-Strong-Password-1843!';
 type PeerRequest = { path: string; data: Record<string, unknown> };

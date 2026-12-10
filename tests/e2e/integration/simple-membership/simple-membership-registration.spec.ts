@@ -1,4 +1,4 @@
-import { test, expect } from '../../../../../.anyape-wp-test-tools/e2e/test';
+import { test, expect } from '../../../../../../../.anyape-wp-test-tools/e2e/test';
 import fs from 'node:fs/promises';
 
 // An administrator session would bypass the account checks that caused the failure.

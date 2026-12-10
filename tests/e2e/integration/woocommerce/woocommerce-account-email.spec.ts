@@ -1,4 +1,4 @@
-import { test, expect } from '../../../../../.anyape-wp-test-tools/e2e/test';
+import { test, expect } from '../../../../../../../.anyape-wp-test-tools/e2e/test';
 import fs from 'node:fs/promises';
 
 test('WooCommerce keeps the original email when a connected site already uses the new address', async ({ page }) => {

@@ -523,3 +523,6 @@ add_action(
 		);
 	}
 );
+
+require_once __DIR__ . '/account-plugins.php';
+require_once dirname( __DIR__ ) . '/integration/buddypress/support.php';

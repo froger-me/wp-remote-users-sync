@@ -6,7 +6,7 @@
  */
 
 // Load the shared test helpers and registration integration.
-require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
+require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-create.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/simple-membership/class-wprus-integration-simple-membership.php';
 
 use AnyapeWPTestTools\HttpMock;

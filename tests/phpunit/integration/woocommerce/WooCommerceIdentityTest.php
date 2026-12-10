@@ -6,7 +6,7 @@
  */
 
 // Load the shared action helpers.
-require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
+require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-create.php';
 
 use AnyapeWPTestTools\HttpMock;
 
