@@ -419,9 +419,9 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	}
 
 	/**
-	 * Show a clear error without exposing connected-site details.
+	 * Choose the public feedback for an account failure.
 	 *
-	 * @param WP_Error $error Error returned by a connected-site check.
+	 * @param WP_Error $error Account failure, optionally with its own public message.
 	 * @param string   $context Either registration or email_change.
 	 * @return string Message suitable for an account form.
 	 */
@@ -443,6 +443,12 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 				$message = 'email_change' === $context
 					? __( 'We could not verify your new email address. Please try again later.', 'wp-remote-users-sync' )
 					: __( 'We could not complete your registration right now. Please try again later.', 'wp-remote-users-sync' );
+		}
+
+		$provided_message = $error->get_error_message();
+
+		if ( '' !== $provided_message ) {
+			$message = $provided_message;
 		}
 
 		return apply_filters( 'wprus_identity_error_message', $message, $type );
@@ -489,7 +495,7 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 	 * @param bool  $update Whether this is an existing account.
 	 * @param int   $user_id Existing user ID, when updating.
 	 * @param array $userdata Original user fields supplied to WordPress.
-	 * @return array User fields when creation is allowed.
+	 * @return array User fields when allowed, or empty fields after a handled rejection.
 	 * @throws Wprus_Identity_Creation_Exception When a connected-site check fails.
 	 */
 	public function require_validated_creation( $data, $update, $user_id, $userdata ) {
@@ -498,24 +504,27 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 			return $data;
 		}
 
-		$username = isset( $data['user_login'] ) ? $data['user_login'] : '';
-		$email    = isset( $data['user_email'] ) ? $data['user_email'] : '';
-		$key      = $this->build_registration_check_key( $username, $email );
-
-		if ( isset( self::$registration_check_results[ $key ] ) && true === self::$registration_check_results[ $key ] ) {
-			unset( self::$registration_check_results[ $key ] );
-
-			return $data;
-		}
-
-		$result = $this->get_registration_check_result( $username, $email );
+		$username       = isset( $data['user_login'] ) ? $data['user_login'] : '';
+		$email          = isset( $data['user_email'] ) ? $data['user_email'] : '';
+		$key            = $this->build_registration_check_key( $username, $email );
+		$checked_result = $this->get_registration_check_result( $username, $email );
 
 		unset( self::$registration_check_results[ $key ] );
 
-		do_action( 'wprus_validate_user_creation', $username, $email, $data, $result );
+		$result = apply_filters( 'wprus_validate_user_creation', $checked_result, $username, $email, $data );
 
 		if ( true === $result ) {
 			return $data;
+		}
+
+		if ( false === $result && has_action( 'wprus_user_creation_rejected' ) ) {
+			do_action( 'wprus_user_creation_rejected', $username, $email, $data, $checked_result );
+
+			return array();
+		}
+
+		if ( ! is_wp_error( $result ) ) {
+			$result = new WP_Error( 'wprus_identity_unavailable' );
 		}
 
 		$code           = $result->get_error_code();
@@ -525,8 +534,14 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 			'wprus_email_exists'         => 'a connected site already uses this email address',
 			'wprus_identity_unavailable' => 'a connected site could not be checked',
 		);
-		$reason         = $reasons[ $code ] ?? 'the connected-site check failed';
-		$message        = sprintf( 'WPRUS blocked account creation for "%s": %s (%s).', $username, $reason, $code );
+		$error_data     = $result->get_error_data( $code );
+		$reason         = is_array( $error_data ) ? ( $error_data['reason'] ?? '' ) : $error_data;
+
+		if ( ! is_string( $reason ) || '' === trim( $reason ) ) {
+			$reason = $reasons[ $code ] ?? 'the connected-site check failed';
+		}
+
+		$message = sprintf( 'WPRUS blocked account creation for "%s": %s (%s).', $username, $reason, $code );
 
 		$this->log_creation_failure( $message );
 		throw new Wprus_Identity_Creation_Exception( $public_message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped

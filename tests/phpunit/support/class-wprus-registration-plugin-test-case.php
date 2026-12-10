@@ -153,10 +153,9 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	 * Queue connected-site registration availability.
 	 *
 	 * @param string $outcome Available, username, email or unavailable.
-	 * @param int    $count Number of checks to answer.
 	 * @return void
 	 */
-	protected function queue_registration( $outcome, $count = 1 ) {
+	protected function queue_registration( $outcome ) {
 		$token = HttpMock::response(
 			wp_json_encode(
 				array(
@@ -177,8 +176,8 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 			)
 		);
 
-		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', ...array_fill( 0, $count, $token ) );
-		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', ...array_fill( 0, $count, $reply ) );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $token );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', $reply );
 	}
 
 	/**

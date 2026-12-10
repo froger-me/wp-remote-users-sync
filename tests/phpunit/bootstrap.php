@@ -51,9 +51,11 @@ tests_add_filter(
 	static function () {
 
 		if ( function_exists( 'buddypress' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-schema.php';
 
 			bp_update_option( 'bp-xprofile-fullname-field-name', bp_xprofile_fullname_field_name() );
+			bp_update_option( 'bp-db-version', bp_get_db_version() );
 			bp_core_install(
 				array(
 					'members'  => 1,

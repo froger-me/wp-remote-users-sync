@@ -51,9 +51,13 @@ async function register(page: Page, username: string, email: string) {
 
 async function login(page: Page, username: string, chosenPassword: string) {
   await page.goto('/wp-login.php');
+  const usernameField = page.locator('#user_login');
+  await expect(await usernameField.inputValue() ? page.locator('#user_pass') : usernameField).toBeFocused();
   await page.locator('#user_login').fill(username);
   await page.locator('#user_pass').fill(chosenPassword);
+  const response = page.waitForResponse(result => result.request().isNavigationRequest() && result.request().method() === 'POST');
   await page.locator('#wp-submit').click();
+  await (await response).finished();
   const state = await page.context().storageState();
   return state.cookies.some(cookie => cookie.name.startsWith('wordpress_logged_in'));
 }

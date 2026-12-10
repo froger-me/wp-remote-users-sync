@@ -412,30 +412,32 @@ Fired when an action is received and the token could not be validated.
 
 ___
 
-## wprus_validate_user_creation
+## wprus_user_creation_rejected
 
 ```php
-do_action( 'wprus_validate_user_creation', (string) $username, (string) $email, (array) $data, (mixed) $result );
+do_action( 'wprus_user_creation_rejected', $username, $email, $data, $checked_result );
 ```
 
 **Description**
 
-WPRUS checks account availability before WordPress saves a new account. It reuses an earlier result for the same username and email during that request, then discards it when insertion is attempted. If an earlier check already succeeded, creation continues without this action. Otherwise, WPRUS calls this action with the final username, email address, user data, and the check result.
+Handle a local account creation rejected by returning `false` from `wprus_validate_user_creation`. Report the error through the form that owns the request, throw an exception that its registration function catches, or send its expected response and end the request.
 
-An integration can use this action to display errors through its own form and end the request. If the function returns, WPRUS still rejects a failed check, logs the reason, and throws `Wprus_Identity_Creation_Exception` with a message suitable for display. Uncaught exceptions of this type produce a WordPress error page. Registering a function does not allow failed checks to pass. Requests outside the integration's form can be left to WPRUS.
+This action runs only when at least one handler is registered. Without a handler, a `false` decision uses WPRUS's default unavailable-check error and prevents creation.
+
+If all handlers return, WPRUS stops its creation check without throwing its default exception. It returns empty user fields so WordPress rejects insertion with its `empty_data` error. The calling plugin must handle that failed insertion. Returning from this action does not authorize creation.
 
 **Parameters**
 
 `$username`
-> (string) The username WordPress is about to save.
+> (string) The final username WordPress was about to save.
 
 `$email`
-> (string) The email address WordPress is about to save.
+> (string) The final email address WordPress was about to save.
 
 `$data`
-> (array) The user fields WordPress is about to save, after WordPress has cleaned their values.
+> (array) User fields after WordPress has cleaned their values.
+`$checked_result`
+> (true|WP_Error) The connected-site availability result passed into the creation-decision filter. It may be `true` when the filter rejects an otherwise available account.
 
-`$result`
-> (true|WP_Error) `true` when the username and email address are available on every connected site. Otherwise, a `WP_Error` with code `wprus_username_exists`, `wprus_email_exists`, or `wprus_identity_unavailable`.
 
 ___

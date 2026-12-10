@@ -33,6 +33,37 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		return $cases;
 	}
 
+	/**
+	 * Registration decisions supplied by another plugin.
+	 *
+	 * @return array Creation decisions and expected saved-account results.
+	 */
+	public static function filtered_creation_cases() {
+		return array(
+			'allow after conflict'     => array( 'wprus_username_exists', 'allow' ),
+			'reject after approval'    => array( 'available', 'reject' ),
+			'handled conflict'         => array( 'wprus_username_exists', 'handled' ),
+			'handled cached approval'  => array( 'available', 'handled' ),
+			'invalid handler response' => array( 'available', 'invalid' ),
+			'no handler for conflict'  => array( 'wprus_username_exists', 'handled', false ),
+			'no handler for approval'  => array( 'available', 'handled', false ),
+		);
+	}
+
+	/**
+	 * Supplied public messages and log reasons, including empty-value fallbacks.
+	 *
+	 * @return array Account failure details.
+	 */
+	public static function creation_error_details() {
+		return array(
+			'policy message and reason' => array( 'registration_policy', 'Use your organization email.', array( 'reason' => 'An organization address is required.' ), 'Use your organization email.', 'An organization address is required.' ),
+			'message and string data'   => array( 'wprus_username_exists', 'This name is reserved for support.', 'Reserved by the help desk.', 'This name is reserved for support.', 'Reserved by the help desk.' ),
+			'empty supplied details'    => array( 'wprus_email_exists', '', array( 'reason' => '' ), 'This email address is already in use.', 'a connected site already uses this email address' ),
+			'unrelated error data'      => array( 'registration_policy', '', array( 'status' => 503 ), 'We could not complete your registration right now. Please try again later.', 'the connected-site check failed' ),
+		);
+	}
+
 	/** WordPress saves a new email only after the receiving site confirms it is unused. */
 	public function test_local_email_changes_require_a_clear_reply_from_receiving_sites() {
 		$id = self::factory()->user->create( array( 'user_email' => 'current@example.test' ) );
@@ -243,8 +274,10 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 
 			return $response;
 		};
-		$callback                   = static function ( $username, $email, $data, $checked ) use ( &$received ) {
+		$callback                   = static function ( $checked ) use ( &$received ) {
 			$received = $checked;
+
+			return $checked;
 		};
 
 		$this->queue_identity_checks( array( $result ) );
@@ -252,7 +285,7 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		add_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX, 4 );
 
 		if ( $handler ) {
-			add_action( 'wprus_validate_user_creation', $callback, 10, 4 );
+			add_filter( 'wprus_validate_user_creation', $callback, 10, 4 );
 		}
 
 		try {
@@ -282,7 +315,7 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 
 			$this->assertSame( 1, $requests );
 
-			if ( $handler && ( ! $earlier || 'available' !== $result ) ) {
+			if ( $handler ) {
 
 				if ( 'available' === $result ) {
 					$this->assertTrue( $received );
@@ -294,7 +327,163 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		} finally {
 			remove_filter( 'pre_http_request', $observe, 1 );
 			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', $callback, 10 );
+			remove_filter( 'wprus_validate_user_creation', $callback, 10 );
+
+			Wprus_Logger::$log_settings = $previous_log_settings;
+		}
+	}
+
+	/**
+	 * A plugin may change the decision or handle rejection without the default exception.
+	 *
+	 * @dataProvider filtered_creation_cases
+	 * @param string $remote Connected-site availability.
+	 * @param string $decision Another plugin's creation decision.
+	 * @param bool   $handler Whether the rejection action has a handler.
+	 * @return void
+	 */
+	public function test_registration_filter_controls_saved_accounts( $remote, $decision, $handler = true ) {
+		wp_set_current_user( 0 );
+
+		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+		$reported = new WP_Error();
+		$filter   = static function () use ( $decision ) {
+
+			if ( 'allow' === $decision ) {
+				return true;
+			}
+
+			if ( 'reject' === $decision ) {
+				return new WP_Error( 'wprus_email_exists' );
+			}
+
+			if ( 'handled' === $decision ) {
+				return false;
+			}
+
+			return null;
+		};
+		$reject   = static function ( $username, $email, $data, $checked ) use ( $reported ) {
+			$reported->add( 'registration', $username, array( $email, $data['user_login'], $checked ) );
+		};
+
+		$this->queue_identity_checks( array( $remote ) );
+		// An earlier successful check must still allow the filter to reject insertion.
+		$identity->validate_registration( new WP_Error(), 'filtered_candidate', 'filtered@example.test' );
+
+		$callbacks = array();
+		$handled   = $handler && 'handled' === $decision;
+		$allowed   = 'allow' === $decision;
+
+		if ( $handler ) {
+			add_action( 'wprus_user_creation_rejected', $reject, 10, 4 );
+		} else {
+			global $wp_filter;
+
+			foreach ( $wp_filter['wprus_user_creation_rejected']->callbacks ?? array() as $priority => $entries ) {
+
+				foreach ( $entries as $entry ) {
+					$callbacks[] = array( $entry['function'], $priority, $entry['accepted_args'] );
+				}
+			}
+
+			remove_all_actions( 'wprus_user_creation_rejected' );
+		}
+
+		add_filter( 'wprus_validate_user_creation', $filter, 10, 4 );
+		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
+
+		try {
+
+			try {
+				$user_id = wp_create_user( 'filtered_candidate', 'Private test password!', 'filtered@example.test' );
+
+				if ( $allowed ) {
+					$this->assertIsInt( $user_id );
+				} else {
+					$this->assertTrue( $handled );
+					$this->assertWPError( $user_id );
+					$this->assertSame( 'filtered_candidate', $reported->get_error_message( 'registration' ) );
+
+					$reported_data = $reported->get_error_data( 'registration' );
+
+					$this->assertSame( array( 'filtered@example.test', 'filtered_candidate' ), array_slice( $reported_data, 0, 2 ) );
+
+					if ( 'available' === $remote ) {
+						$this->assertTrue( $reported_data[2] );
+					} else {
+						$this->assertWPError( $reported_data[2] );
+						$this->assertSame( $remote, $reported_data[2]->get_error_code() );
+					}
+				}
+			} catch ( Wprus_Identity_Creation_Exception $error ) {
+				$expected = 'reject' === $decision ? 'wprus_email_exists' : 'wprus_identity_unavailable';
+
+				$this->assertFalse( $allowed || $handled );
+				$this->assertSame( $identity->get_public_error_message( new WP_Error( $expected ) ), $error->getMessage() );
+			}
+
+			$this->assertSame( $handled, $reported->has_errors() );
+			$this->assertSame( $allowed, (bool) username_exists( 'filtered_candidate' ) );
+		} finally {
+			remove_action( 'wprus_user_creation_rejected', $reject, 10 );
+			remove_filter( 'wprus_validate_user_creation', $filter, 10 );
+			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
+
+			foreach ( $callbacks as $callback ) {
+				add_action( 'wprus_user_creation_rejected', ...$callback );
+			}
+		}
+	}
+
+	/**
+	 * Registration failures retain their own public message and logging reason.
+	 *
+	 * @dataProvider creation_error_details
+	 * @param string       $code Error code supplied by the registration policy.
+	 * @param string       $message Public message supplied by the policy.
+	 * @param string|array $data Error details supplied by the policy.
+	 * @param string       $expected_message Message displayed to the user.
+	 * @param string       $expected_reason Reason written to the log.
+	 * @return void
+	 */
+	public function test_creation_errors_preserve_supplied_details( $code, $message, $data, $expected_message, $expected_reason ) {
+		wp_set_current_user( 0 );
+
+		$identity                   = new Wprus_Api_Identity( 'identity', $this->settings );
+		$error                      = new WP_Error( $code, $message, $data );
+		$previous_log_settings      = Wprus_Logger::$log_settings;
+		Wprus_Logger::$log_settings = array(
+			'enable'  => true,
+			'min_num' => 100,
+		);
+		$reject                     = static function () use ( $error ) {
+			return $error;
+		};
+
+		$this->queue_identity_checks( array( 'available' ) );
+		add_filter( 'wprus_validate_user_creation', $reject );
+		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
+
+		try {
+
+			try {
+				wp_create_user( 'detailed_candidate', 'Private test password!', 'details@example.test' );
+				$this->fail( 'The policy must reject account creation.' );
+			} catch ( Wprus_Identity_Creation_Exception $exception ) {
+				$this->assertSame( $expected_message, $exception->getMessage() );
+			}
+
+			$this->assertFalse( username_exists( 'detailed_candidate' ) );
+			$this->assertStringContainsString( $expected_reason, Wprus_Logger::get_logs() );
+			$this->assertStringContainsString( $code, Wprus_Logger::get_logs() );
+
+			if ( '' !== $message ) {
+				$this->assertSame( $message, $identity->get_public_error_message( $error, 'email_change' ) );
+			}
+		} finally {
+			remove_filter( 'wprus_validate_user_creation', $reject );
+			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
 
 			Wprus_Logger::$log_settings = $previous_log_settings;
 		}
@@ -380,15 +569,17 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 		);
 
 		$received_result = null;
-		$callback        = static function ( $username, $email, $data, $result ) use ( &$received_result ) {
+		$callback        = static function ( $result ) use ( &$received_result ) {
 			$received_result = $result;
 
 			if ( is_wp_error( $result ) ) {
 				throw new Wprus_Identity_Creation_Exception( 'Handled by the registration system.' );
 			}
+
+			return $result;
 		};
 
-		add_action( 'wprus_validate_user_creation', $callback, 10, 4 );
+		add_filter( 'wprus_validate_user_creation', $callback, 10, 4 );
 
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 		wp_set_current_user( 0 );
@@ -406,7 +597,7 @@ class IdentityActionTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( 'Handled by the registration system.', $exception->getMessage() );
 		} finally {
 			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', $callback, 10 );
+			remove_filter( 'wprus_validate_user_creation', $callback, 10 );
 		}
 
 		$this->assertWPError( $received_result );

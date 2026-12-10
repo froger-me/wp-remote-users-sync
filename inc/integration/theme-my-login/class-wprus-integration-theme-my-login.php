@@ -53,27 +53,38 @@ class Wprus_Integration_Theme_My_Login {
 		add_action( 'register_new_user', array( $this, 'send_registration_password' ), PHP_INT_MAX );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
-			add_filter( 'registration_errors', array( $this, 'validate_email_registration' ), 9, 3 );
+			add_action( 'wprus_after_init_notification_hooks', array( $this, 'replace_registration_check' ), 10, 2 );
+
+			remove_filter( 'registration_errors', array( $this->identity, 'validate_registration' ), 10 );
+			add_filter( 'registration_errors', array( $this, 'validate_registration' ), 10, 3 );
 			add_filter( 'wpmu_validate_user_signup', array( $this, 'validate_signup' ), PHP_INT_MAX );
 		}
 	}
 
 	/**
-	 * Check the final email username before WordPress validates TML's temporary username.
+	 * Replace the default callback after the identity API has registered its hooks.
+	 *
+	 * @param string             $endpoint API operation being initialized.
+	 * @param Wprus_Api_Abstract $api API object registering its callbacks.
+	 * @return void
+	 */
+	public function replace_registration_check( $endpoint, $api ) {
+
+		if ( 'identity' === $endpoint && $api === $this->identity ) {
+			remove_filter( 'registration_errors', array( $api, 'validate_registration' ), 10 );
+		}
+	}
+
+	/**
+	 * Run WordPress's registration check once with the username TML will save.
 	 *
 	 * @param WP_Error $errors Existing registration errors.
-	 * @param string   $username Temporary username submitted by TML.
+	 * @param string   $username Submitted username, which TML may replace with the email.
 	 * @param string   $email Submitted email address.
-	 * @return WP_Error Registration errors for the username that will be saved.
+	 * @return WP_Error Registration errors for the final username.
 	 */
-	public function validate_email_registration( $errors, $username, $email ) {
-		$final_username = tml_set_user_login( $username );
-
-		if ( $final_username !== $username ) {
-			return $this->identity->validate_registration( $errors, $final_username, $email );
-		}
-
-		return $errors;
+	public function validate_registration( $errors, $username, $email ) {
+		return $this->identity->validate_registration( $errors, tml_set_user_login( $username ), $email );
 	}
 
 	/**

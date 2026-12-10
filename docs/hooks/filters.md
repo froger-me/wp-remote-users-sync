@@ -348,7 +348,7 @@ Filter the WPRUS error messages shown during registration and email changes, inc
 **Parameters**
 
 `$message`
-> (string) The translated error message. Return plain text without HTML; the form or error page escapes it for display.
+> (string) A nonempty message supplied by the `WP_Error`, or the translated default shown below. Return plain text without HTML; the form or error page escapes it for display.
 
 `$type`
 > (string) Identifies the message. Values and their default text:
@@ -648,6 +648,36 @@ Filter wether the settings are valid ; called before running any other part of t
 
 `$settings`
 > (mixed ) Array of all the settings.  
+
+___
+
+## wprus_validate_user_creation
+
+```php
+apply_filters( 'wprus_validate_user_creation', $result, $username, $email, $data );
+```
+
+**Description**
+
+Choose how WPRUS handles a local account creation after checking connected sites. The filter receives the final username and email, including when WPRUS reuses an earlier check for those same values. That earlier result is consumed before the filter runs.
+
+Return `true` to allow creation. This overrides a failed connected-site check, so return it only when your own policy explicitly allows the account. Return a `WP_Error` to use WPRUS's normal rejection. Its nonempty message is displayed to the user. Error data may contain a string reason or an array with a nonempty `reason` string for the log; otherwise WPRUS uses the default reason for the code. Return `false` to reject creation through the `wprus_user_creation_rejected` action instead of WPRUS's default exception. That action receives the account fields and the connected-site result, so a handler can report or finish the rejection. If no handler is registered for that action, a `false` decision uses the default unavailable-check error and prevents creation. If the action returns, WordPress receives empty user data and returns its `empty_data` error. The calling plugin must handle that error. Any other return value is rejected as an unavailable identity check.
+
+A handler may instead throw its own exception or send its own response and end the request. This filter does not run for updates, authenticated incoming operations, or users allowed to manage accounts.
+
+**Parameters**
+
+`$result`
+> (true|WP_Error|false) The creation decision. Initially `true` or a `WP_Error` with code `wprus_username_exists`, `wprus_email_exists`, or `wprus_identity_unavailable`. A preceding filter may have returned `false` to handle rejection itself.
+
+`$username`
+> (string) The username WordPress is about to save.
+
+`$email`
+> (string) The email address WordPress is about to save.
+
+`$data`
+> (array) User fields after WordPress has cleaned their values.
 
 ___
 

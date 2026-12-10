@@ -311,7 +311,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 
 			HttpMock::queue( 'https://wprus-peer.test/wprus/' . $endpoint . '/', HttpMock::response( '{"success":true,"data":true}' ) );
 			$update->notify_remote();
-			$integration->send_activation_passwords();
+			$integration->send_saved_passwords();
 
 			$this->assertCount( 1, $sent );
 			$this->assertSame( $hash, $sent[0]['user_pass'] );
@@ -330,33 +330,6 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			remove_action( 'wprus_after_firing_action', $capture );
 			wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
 			$this->remove_integration( $integration );
-		}
-	}
-
-	/**
-	 * Sites without Profile Builder register no integration callbacks.
-	 *
-	 * @return void
-	 */
-	public function test_inactive_profile_builder_registers_no_callbacks() {
-		add_filter( 'pre_option_active_plugins', '__return_empty_array' );
-		add_filter( 'pre_site_option_active_sitewide_plugins', '__return_empty_array' );
-
-		try {
-			$integration = $this->start_integration();
-
-			$this->assertFalse( has_action( 'wppb_activate_user', array( $integration, 'track_activation' ) ) );
-			$this->assertFalse( has_action( 'wprus_validate_user_creation', array( $integration, 'handle_social_creation_result' ) ) );
-			$this->assertFalse( has_filter( 'wprus_action_data', array( $integration, 'attach_activation_password' ) ) );
-			$this->assertFalse( has_filter( 'wppb_output_field_errors_filter', array( $integration, 'validate_registration' ) ) );
-			$this->assertFalse( has_filter( 'wppb_check_form_field_default-e-mail', array( $integration, 'validate_account_email' ) ) );
-		} finally {
-			remove_filter( 'pre_option_active_plugins', '__return_empty_array' );
-			remove_filter( 'pre_site_option_active_sitewide_plugins', '__return_empty_array' );
-
-			if ( isset( $integration ) ) {
-				$this->remove_integration( $integration );
-			}
 		}
 	}
 
@@ -440,11 +413,13 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 	 * @return void
 	 */
 	protected function remove_integration( $integration ) {
-		remove_action( 'wppb_activate_user', array( $integration, 'track_activation' ), PHP_INT_MAX );
-		remove_action( 'shutdown', array( $integration, 'send_activation_passwords' ), PHP_INT_MAX - 100 );
-		remove_action( 'wprus_validate_user_creation', array( $integration, 'handle_social_creation_result' ), 10 );
+		remove_action( 'wppb_activate_user', array( $integration, 'track_completed_user' ), PHP_INT_MAX );
+		remove_action( 'shutdown', array( $integration, 'send_saved_passwords' ), PHP_INT_MAX - 100 );
+		remove_action( 'wprus_user_creation_rejected', array( $integration, 'handle_social_creation_result' ), 10 );
 
-		remove_filter( 'wprus_action_data', array( $integration, 'attach_activation_password' ), PHP_INT_MAX );
+		remove_filter( 'wprus_validate_user_creation', array( $integration, 'validate_social_creation' ), 10 );
+
+		remove_filter( 'wprus_action_data', array( $integration, 'attach_saved_password' ), PHP_INT_MAX );
 		remove_filter( 'wppb_output_field_errors_filter', array( $integration, 'validate_registration' ), PHP_INT_MAX );
 		remove_filter( 'wppb_check_form_field_default-e-mail', array( $integration, 'validate_account_email' ), PHP_INT_MAX );
 	}

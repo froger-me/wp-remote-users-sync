@@ -373,6 +373,7 @@ add_action(
 
 					unset( $site );
 
+					update_option( 'users_can_register', true );
 					update_option( 'wppb_general_settings', $options );
 					update_option( 'wprus', $settings );
 

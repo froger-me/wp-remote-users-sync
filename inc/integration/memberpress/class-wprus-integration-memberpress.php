@@ -45,9 +45,10 @@ class Wprus_Integration_MemberPress {
 		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
 			$this->identity = $integration->api['identity'];
 
-			add_action( 'wprus_validate_user_creation', array( $this, 'handle_cart_creation_result' ), 10, 4 );
+			add_action( 'wprus_user_creation_rejected', array( $this, 'handle_cart_creation_result' ), 10, 4 );
 			add_action( 'init', array( $this, 'check_email_before_username_change' ), 9 );
 
+			add_filter( 'wprus_validate_user_creation', array( $this, 'validate_cart_creation' ), 10 );
 			add_filter( 'mepr_validate_signup', array( $this, 'validate_registration' ), PHP_INT_MAX, 2 );
 			add_filter( 'mepr_validate_account', array( $this, 'validate_account_email' ), PHP_INT_MAX, 2 );
 			add_filter( 'mepr_validate_account_ajax', array( $this, 'validate_account_email' ), PHP_INT_MAX, 2 );
@@ -80,39 +81,53 @@ class Wprus_Integration_MemberPress {
 	}
 
 	/**
+	 * Select MemberPress cart feedback after the default creation check fails.
+	 *
+	 * @param true|WP_Error|false $result Current creation decision.
+	 * @return true|WP_Error|false False for a rejected cart account, otherwise unchanged.
+	 */
+	public function validate_cart_creation( $result ) {
+
+		if ( is_wp_error( $result ) ) {
+
+			foreach ( array( 'mepr_cart_checkout_validate_step', 'mepr_cart_create_payment_intent', 'mepr_cart_place_order' ) as $action ) {
+
+				if ( doing_action( 'wp_ajax_nopriv_' . $action ) || doing_action( 'wp_ajax_' . $action ) ) {
+					return false;
+				}
+			}
+		}
+
+		return $result;
+	}
+
+	/**
 	 * Show WPRUS's account check errors in MemberPress cart checkout.
 	 *
-	 * @param string        $username Username WordPress is about to save.
-	 * @param string        $email Email address WordPress is about to save.
-	 * @param array         $data User fields WordPress is about to save.
-	 * @param true|WP_Error $result WPRUS account availability result.
+	 * @param string        $username Final username.
+	 * @param string        $email Final email address.
+	 * @param array         $data User fields WordPress was about to save.
+	 * @param true|WP_Error $checked_result Connected-site availability result.
 	 * @return void
 	 */
-	public function handle_cart_creation_result( $username, $email, $data, $result ) {
+	public function handle_cart_creation_result( $username, $email, $data, $checked_result ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WordPress passes the checked result as the fourth argument.
 
-		if ( ! is_wp_error( $result ) ) {
+		if ( false !== $this->validate_cart_creation( $checked_result ) ) {
 			return;
 		}
 
-		foreach ( array( 'mepr_cart_checkout_validate_step', 'mepr_cart_create_payment_intent', 'mepr_cart_place_order' ) as $action ) {
+		$code    = $checked_result->get_error_code();
+		$message = 'wprus_username_exists' === $code
+			? $this->identity->get_public_error_message( new WP_Error( 'wprus_email_exists' ) )
+			: $this->identity->get_public_error_message( $checked_result );
 
-			if ( ! doing_action( 'wp_ajax_nopriv_' . $action ) && ! doing_action( 'wp_ajax_' . $action ) ) {
-				continue;
-			}
-
-			$code    = $result->get_error_code();
-			$message = 'wprus_username_exists' === $code
-				? $this->identity->get_public_error_message( new WP_Error( 'wprus_email_exists' ) )
-				: $this->identity->get_public_error_message( $result );
-
-			wp_send_json_error(
-				array(
-					'code'    => $code,
-					'message' => $message,
-				),
-				422
-			);
-		}
+		wp_send_json_error(
+			array(
+				'code'    => $code,
+				'message' => $message,
+			),
+			422
+		);
 	}
 
 	/**

@@ -9,49 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/class-wprus-integration-completed-user.php';
+
 /** Connect Profile Builder's form checks and confirmed accounts to WPRUS. */
-class Wprus_Integration_Profile_Builder {
+class Wprus_Integration_Profile_Builder extends Wprus_Integration_Completed_User {
 	/**
 	 * Shared account checker.
 	 *
-	 * @var Wprus_Api_Identity
+	 * @var Wprus_Api_Identity|null
 	 */
 	private $identity;
-	/**
-	 * Shared user update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	private $update;
-	/**
-	 * Shared password action sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	private $password;
-	/**
-	 * Connection settings shared with the request handlers.
-	 *
-	 * @var Wprus_Settings
-	 */
-	private $settings;
-	/**
-	 * Activated accounts waiting for their final password to be sent.
-	 *
-	 * @var array
-	 */
-	private $activated_users = array();
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
 
 	/*******************************************************************
 	 * Public methods
@@ -64,112 +31,19 @@ class Wprus_Integration_Profile_Builder {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
-		$this->settings = $integration->settings;
+		$this->init_user_completion( $integration );
 
-		if ( ! is_plugin_active( 'profile-builder/index.php' ) ) {
-			return;
-		}
-
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
-
-		add_action( 'wppb_activate_user', array( $this, 'track_activation' ), PHP_INT_MAX, 1 );
-
-		add_filter( 'wprus_action_data', array( $this, 'attach_activation_password' ), PHP_INT_MAX, 3 );
+		add_action( 'wppb_activate_user', array( $this, 'track_completed_user' ), PHP_INT_MAX, 1 );
 
 		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
 			$this->identity = $integration->api['identity'];
 
-			add_action( 'wprus_validate_user_creation', array( $this, 'handle_social_creation_result' ), 10, 4 );
+			add_action( 'wprus_user_creation_rejected', array( $this, 'handle_social_creation_result' ), 10, 4 );
 
+			add_filter( 'wprus_validate_user_creation', array( $this, 'validate_social_creation' ), 10 );
 			add_filter( 'wppb_output_field_errors_filter', array( $this, 'validate_registration' ), PHP_INT_MAX, 4 );
 			add_filter( 'wppb_check_form_field_default-e-mail', array( $this, 'validate_account_email' ), PHP_INT_MAX, 6 );
 		}
-	}
-
-	/**
-	 * Collect the completed account after email confirmation has saved its password.
-	 *
-	 * @param int $user_id Activated account ID.
-	 * @return void
-	 */
-	public function track_activation( $user_id ) {
-		$user = get_userdata( $user_id );
-
-		if ( ! $user ) {
-			return;
-		}
-
-		$this->activated_users[ $user->user_login ] = $user->ID;
-
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user->ID );
-		}
-
-		add_action( 'shutdown', array( $this, 'send_activation_passwords' ), PHP_INT_MAX - 100 );
-	}
-
-	/**
-	 * Send the confirmed password separately when account updates are disabled.
-	 *
-	 * @return void
-	 */
-	public function send_activation_passwords() {
-
-		if ( ! $this->password instanceof Wprus_Api_Password ) {
-			return;
-		}
-
-		foreach ( $this->settings->get_sites( 'password', 'outgoing' ) as $site ) {
-
-			// An enabled account update already carries the same final password.
-			if ( ! empty( $site['outgoing_actions']['update'] ) ) {
-				continue;
-			}
-
-			foreach ( $this->activated_users as $username => $user_id ) {
-				$this->password->fire_action( $site['url'], array( 'username' => $username ) );
-			}
-		}
-	}
-
-	/**
-	 * Add the final saved password only to permitted activation requests.
-	 *
-	 * @param array  $data Outgoing account fields.
-	 * @param string $endpoint Operation being sent.
-	 * @param string $url Receiving site's configured URL.
-	 * @return array Account fields with an explicitly identified saved password hash.
-	 */
-	public function attach_activation_password( $data, $endpoint, $url ) {
-
-		if ( ! in_array( $endpoint, array( 'update', 'password' ), true ) || ! isset( $data['username'], $this->activated_users[ $data['username'] ] ) ) {
-			return $data;
-		}
-
-		// Never send the temporary password captured during activation.
-		unset( $data['user_pass'] );
-
-		$site = $this->settings->get_site( $url );
-		$user = get_userdata( $this->activated_users[ $data['username'] ] );
-
-		if ( $user && ! empty( $site['outgoing_actions']['password'] ) ) {
-			$type = password_get_info( $user->user_pass )['algoName'];
-
-			if ( str_starts_with( $user->user_pass, '$wp' ) ) {
-				$type = 'wordpress-bcrypt';
-			} elseif ( str_starts_with( $user->user_pass, '$P$' ) ) {
-				$type = 'phpass';
-			}
-
-			if ( 'unknown' !== $type ) {
-				$data['user_pass']           = $user->user_pass;
-				$data['user_pass_is_hash']   = true;
-				$data['user_pass_hash_type'] = $type;
-			}
-		}
-
-		return $data;
 	}
 
 	/**
@@ -262,15 +136,12 @@ class Wprus_Integration_Profile_Builder {
 	}
 
 	/**
-	 * Show Profile Builder Pro's normal error when Social Connect cannot create an account.
+	 * Select Social Connect's feedback after the default creation check fails.
 	 *
-	 * @param string        $username Username WordPress is about to save.
-	 * @param string        $email Email address WordPress is about to save.
-	 * @param array         $data User fields WordPress is about to save.
-	 * @param true|WP_Error $result WPRUS account availability result.
-	 * @return void
+	 * @param true|WP_Error|false $result Current creation decision.
+	 * @return true|WP_Error|false False for a rejected social signup, otherwise unchanged.
 	 */
-	public function handle_social_creation_result( $username, $email, $data, $result ) {
+	public function validate_social_creation( $result ) {
 
 		if (
 			is_wp_error( $result ) &&
@@ -279,6 +150,24 @@ class Wprus_Integration_Profile_Builder {
 				doing_action( 'wp_ajax_nopriv_wppb_sc_handle_login_click' )
 			)
 		) {
+			return false;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Show Profile Builder Pro's normal error when Social Connect cannot create an account.
+	 *
+	 * @param string        $username Final username.
+	 * @param string        $email Final email address.
+	 * @param array         $data User fields WordPress was about to save.
+	 * @param true|WP_Error $checked_result Connected-site availability result.
+	 * @return void
+	 */
+	public function handle_social_creation_result( $username, $email, $data, $checked_result ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WordPress passes the checked result as the fourth argument.
+
+		if ( false === $this->validate_social_creation( $checked_result ) ) {
 			wp_die( 'failed' );
 		}
 	}

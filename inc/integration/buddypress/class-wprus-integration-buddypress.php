@@ -9,49 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/class-wprus-integration-completed-user.php';
+
 /** Connect BuddyPress account checks and completed activations to WPRUS. */
-class Wprus_Integration_BuddyPress {
+class Wprus_Integration_BuddyPress extends Wprus_Integration_Completed_User {
 	/**
 	 * Shared account checker.
 	 *
-	 * @var Wprus_Api_Identity
+	 * @var Wprus_Api_Identity|null
 	 */
 	private $identity;
-	/**
-	 * Shared user update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	private $update;
-	/**
-	 * Shared password action sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	private $password;
-	/**
-	 * Connection settings shared with the request handlers.
-	 *
-	 * @var Wprus_Settings
-	 */
-	private $settings;
-	/**
-	 * Activated accounts waiting for their final password to be sent.
-	 *
-	 * @var array
-	 */
-	private $activated_users = array();
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
 
 	/*******************************************************************
 	 * Public methods
@@ -64,14 +31,10 @@ class Wprus_Integration_BuddyPress {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
-		$this->settings = $integration->settings;
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
+		$this->init_user_completion( $integration );
 
 		add_action( 'bp_core_activated_user', array( $this, 'track_activation' ), PHP_INT_MAX, 2 );
 		add_action( 'bp_core_general_settings_after_save', array( $this, 'send_settings_password' ), PHP_INT_MAX );
-
-		add_filter( 'wprus_action_data', array( $this, 'attach_activation_password' ), PHP_INT_MAX, 3 );
 
 		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
 			$this->identity = $integration->api['identity'];
@@ -96,82 +59,7 @@ class Wprus_Integration_BuddyPress {
 			return;
 		}
 
-		$user = get_userdata( $user_id );
-
-		if ( ! $user ) {
-			return;
-		}
-
-		$this->activated_users[ $user->user_login ] = $user->ID;
-
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user->ID );
-		}
-
-		add_action( 'shutdown', array( $this, 'send_activation_passwords' ), PHP_INT_MAX - 100 );
-	}
-
-	/**
-	 * Send the confirmed password separately when account updates are disabled.
-	 *
-	 * @return void
-	 */
-	public function send_activation_passwords() {
-
-		if ( ! $this->password instanceof Wprus_Api_Password ) {
-			return;
-		}
-
-		foreach ( $this->settings->get_sites( 'password', 'outgoing' ) as $site ) {
-
-			// An enabled account update already carries the same final password.
-			if ( ! empty( $site['outgoing_actions']['update'] ) ) {
-				continue;
-			}
-
-			foreach ( $this->activated_users as $username => $user_id ) {
-				$this->password->fire_action( $site['url'], array( 'username' => $username ) );
-			}
-		}
-	}
-
-	/**
-	 * Add the final saved password only to permitted activation requests.
-	 *
-	 * @param array  $data Outgoing account fields.
-	 * @param string $endpoint Operation being sent.
-	 * @param string $url Receiving site's configured URL.
-	 * @return array Account fields with an explicitly identified saved password hash.
-	 */
-	public function attach_activation_password( $data, $endpoint, $url ) {
-
-		if ( ! in_array( $endpoint, array( 'update', 'password' ), true ) || ! isset( $data['username'], $this->activated_users[ $data['username'] ] ) ) {
-			return $data;
-		}
-
-		// Never send the temporary password captured during activation.
-		unset( $data['user_pass'] );
-
-		$site = $this->settings->get_site( $url );
-		$user = get_userdata( $this->activated_users[ $data['username'] ] );
-
-		if ( $user && ! empty( $site['outgoing_actions']['password'] ) ) {
-			$type = password_get_info( $user->user_pass )['algoName'];
-
-			if ( str_starts_with( $user->user_pass, '$wp' ) ) {
-				$type = 'wordpress-bcrypt';
-			} elseif ( str_starts_with( $user->user_pass, '$P$' ) ) {
-				$type = 'phpass';
-			}
-
-			if ( 'unknown' !== $type ) {
-				$data['user_pass']           = $user->user_pass;
-				$data['user_pass_is_hash']   = true;
-				$data['user_pass_hash_type'] = $type;
-			}
-		}
-
-		return $data;
+		$this->track_completed_user( $user_id );
 	}
 
 	/**

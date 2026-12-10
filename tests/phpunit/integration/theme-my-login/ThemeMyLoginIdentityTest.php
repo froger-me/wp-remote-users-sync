@@ -88,11 +88,31 @@ class ThemeMyLoginIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		$_POST['user_email']       = 'candidate@example.test';
 
 		$this->start_integration( Wprus_Integration_Theme_My_Login::class );
-		$this->queue_registration( $outcome, 'available' === $outcome ? 2 : 1 );
+		$this->queue_registration( $outcome );
 
-		$errors = apply_filters( 'registration_errors', new WP_Error(), 'temporaryusername', 'candidate@example.test' );
+		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+		$checked  = array();
+		$observe  = static function ( $response, $arguments, $url ) use ( $identity, &$checked ) {
 
-		$this->assertSame( 'available' !== $outcome, $errors->has_errors(), implode( '; ', $errors->get_error_messages() ) );
+			if ( 'https://wprus-peer.test/wprus/identity/' === $url ) {
+				$body      = json_decode( $arguments['body'], true );
+				$checked[] = $identity->decrypt_data( $body['wprusdata'] );
+			}
+
+			return $response;
+		};
+
+		add_filter( 'pre_http_request', $observe, 1, 3 );
+
+		try {
+			$errors = apply_filters( 'registration_errors', new WP_Error(), 'temporaryusername', 'candidate@example.test' );
+
+			$this->assertSame( 'available' !== $outcome, $errors->has_errors(), implode( '; ', $errors->get_error_messages() ) );
+			$this->assertCount( 1, $checked );
+			$this->assertSame( 'candidate@example.test', $checked[0]['username'] );
+		} finally {
+			remove_filter( 'pre_http_request', $observe, 1 );
+		}
 	}
 
 	/**

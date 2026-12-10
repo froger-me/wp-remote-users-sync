@@ -17,6 +17,12 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	 * @var array
 	 */
 	private $bp_state = array();
+	/**
+	 * WordPress screen restored after each test.
+	 *
+	 * @var WP_Screen|null
+	 */
+	private $screen;
 
 	/*******************************************************************
 	 * Public methods
@@ -143,7 +149,7 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 
 		try {
 			$update->notify_remote();
-			$integration->send_activation_passwords();
+			$integration->send_saved_passwords();
 
 			$this->assertCount( 1, $sent );
 			$this->assertSame( $hash, $sent[0]['user_pass'] );
@@ -331,6 +337,8 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 
 		$this->assertSame( 'available' === $outcome, (bool) username_exists( 'wprustestbpdelayed' ) );
 
+		bp_members_delete_signup_cache( $signups['signups'][0]->signup_id );
+
 		$signups = BP_Signup::get( array( 'activation_key' => $key ) );
 
 		$this->assertSame( 'available' === $outcome, (bool) $signups['signups'][0]->active );
@@ -378,6 +386,7 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		parent::setUp();
 
 		$this->bp_state = array();
+		$this->screen   = get_current_screen();
 
 		if ( function_exists( 'buddypress' ) ) {
 			$bp = buddypress();
@@ -400,6 +409,9 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 			}
 		}
 
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the screen saved before this test's front-end request.
+		$GLOBALS['current_screen'] = $this->screen;
+
 		parent::tearDown();
 	}
 
@@ -410,6 +422,8 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	 */
 	protected function require_buddypress() {
 		$this->require_plugin( 'bp_core_validate_user_signup' );
+
+		set_current_screen( 'front' );
 
 		require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-schema.php';
 		require_once buddypress()->plugin_dir . 'bp-settings/actions/general.php';

@@ -161,7 +161,8 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		} finally {
 			remove_filter( 'mepr_fetch_options', $options );
 			remove_filter( 'mepr_validate_signup', array( $integration, 'validate_registration' ), PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_action( 'wprus_user_creation_rejected', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_filter( 'wprus_validate_user_creation', array( $integration, 'validate_cart_creation' ), 10 );
 			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
 		}
 	}
@@ -186,7 +187,8 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( array(), apply_filters( 'mepr_validate_signup', array(), array() ) );
 		} finally {
 			remove_filter( 'mepr_validate_signup', array( $integration, 'validate_registration' ), PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_action( 'wprus_user_creation_rejected', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_filter( 'wprus_validate_user_creation', array( $integration, 'validate_cart_creation' ), 10 );
 		}
 	}
 
@@ -343,7 +345,8 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 			remove_all_actions( $hook );
 			remove_filter( 'mepr_fetch_options', $options, PHP_INT_MAX );
 			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_action( 'wprus_user_creation_rejected', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_filter( 'wprus_validate_user_creation', array( $integration, 'validate_cart_creation' ), 10 );
 			remove_filter( 'mepr_validate_signup', array( $integration, 'validate_registration' ), PHP_INT_MAX );
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', $die_handler );
@@ -398,7 +401,8 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		} finally {
 			$this->assertFalse( email_exists( 'unrelated@example.test' ) );
 			remove_filter( 'wp_pre_insert_user_data', $guard, PHP_INT_MAX );
-			remove_action( 'wprus_validate_user_creation', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_action( 'wprus_user_creation_rejected', array( $integration, 'handle_cart_creation_result' ), 10 );
+			remove_filter( 'wprus_validate_user_creation', array( $integration, 'validate_cart_creation' ), 10 );
 			remove_filter( 'mepr_validate_signup', array( $integration, 'validate_registration' ), PHP_INT_MAX );
 
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the submitted request.
@@ -469,7 +473,7 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 		global $wp_filter;
 
-		foreach ( array( 'mepr_validate_signup', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'init' ) as $hook ) {
+		foreach ( array( 'mepr_validate_signup', 'wprus_user_creation_rejected', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'init' ) as $hook ) {
 
 			if ( ! isset( $wp_filter[ $hook ] ) ) {
 				continue;

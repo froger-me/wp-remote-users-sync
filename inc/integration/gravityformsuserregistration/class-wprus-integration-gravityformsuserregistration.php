@@ -9,50 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/class-wprus-integration-completed-user.php';
+
 /** Connect User Registration forms and delayed account processing to WPRUS. */
-class Wprus_Integration_GravityFormsUserRegistration {
+class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_Completed_User {
 	/**
 	 * Shared account checker.
 	 *
 	 * @var Wprus_Api_Identity|null
 	 */
 	private $identity;
-	/**
-	 * Shared user update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	private $update;
-	/**
-	 * Shared password action sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	private $password;
-	/**
-	 * Connection settings shared with the request handlers.
-	 *
-	 * @var Wprus_Settings
-	 */
-	private $settings;
-	/**
-	 * Completed accounts indexed by username.
-	 *
-	 * @var array
-	 */
-	private $completed_users = array();
-
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
 
 	/*******************************************************************
 	 * Public methods
@@ -65,15 +31,12 @@ class Wprus_Integration_GravityFormsUserRegistration {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
-		$this->settings = $integration->settings;
+		$this->init_user_completion( $integration );
+
 		$this->identity = $integration->api['identity'] ?? null;
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
 
 		add_action( 'gform_user_registered', array( $this, 'track_completed_user' ), PHP_INT_MAX );
 		add_action( 'gform_user_updated', array( $this, 'track_completed_user' ), PHP_INT_MAX );
-
-		add_filter( 'wprus_action_data', array( $this, 'attach_saved_password' ), PHP_INT_MAX, 3 );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
 			add_filter( 'gform_user_registration_validation', array( $this, 'validate_form' ), PHP_INT_MAX, 3 );
@@ -144,89 +107,6 @@ class Wprus_Integration_GravityFormsUserRegistration {
 		}
 
 		return $feeds;
-	}
-
-	/**
-	 * Collect final metadata and passwords after registration, activation or updates.
-	 *
-	 * @param int $user_id Completed account ID.
-	 * @return void
-	 */
-	public function track_completed_user( $user_id ) {
-		$user = get_userdata( $user_id );
-
-		if ( ! $user ) {
-			return;
-		}
-
-		$this->completed_users[ $user->user_login ] = $user->ID;
-
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user->ID );
-		}
-
-		add_action( 'shutdown', array( $this, 'send_saved_passwords' ), PHP_INT_MAX - 100 );
-	}
-
-	/**
-	 * Send the final password when account updates are disabled.
-	 *
-	 * @return void
-	 */
-	public function send_saved_passwords() {
-
-		if ( ! $this->password instanceof Wprus_Api_Password ) {
-			return;
-		}
-
-		foreach ( $this->settings->get_sites( 'password', 'outgoing' ) as $site ) {
-
-			if ( ! empty( $site['outgoing_actions']['update'] ) ) {
-				continue;
-			}
-
-			foreach ( $this->completed_users as $username => $user_id ) {
-				$this->password->fire_action( $site['url'], array( 'username' => $username ) );
-			}
-		}
-	}
-
-	/**
-	 * Replace temporary passwords with each completed account's final saved password.
-	 *
-	 * @param array  $data Outgoing account fields.
-	 * @param string $endpoint Operation being sent.
-	 * @param string $url Receiving site's configured URL.
-	 * @return array Account fields with an explicitly identified saved password hash.
-	 */
-	public function attach_saved_password( $data, $endpoint, $url ) {
-
-		if ( ! in_array( $endpoint, array( 'update', 'password' ), true ) || ! isset( $data['username'], $this->completed_users[ $data['username'] ] ) ) {
-			return $data;
-		}
-
-		unset( $data['user_pass'] );
-
-		$site = $this->settings->get_site( $url );
-		$user = get_userdata( $this->completed_users[ $data['username'] ] );
-
-		if ( $user && ! empty( $site['outgoing_actions']['password'] ) ) {
-			$type = password_get_info( $user->user_pass )['algoName'];
-
-			if ( str_starts_with( $user->user_pass, '$wp' ) ) {
-				$type = 'wordpress-bcrypt';
-			} elseif ( str_starts_with( $user->user_pass, '$P$' ) ) {
-				$type = 'phpass';
-			}
-
-			if ( 'unknown' !== $type ) {
-				$data['user_pass']           = $user->user_pass;
-				$data['user_pass_is_hash']   = true;
-				$data['user_pass_hash_type'] = $type;
-			}
-		}
-
-		return $data;
 	}
 
 	/*******************************************************************

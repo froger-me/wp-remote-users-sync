@@ -173,72 +173,44 @@ WPRUS calls `wprus_require_integration_file` when it needs a registered class th
 
 ## Handle registration when there is no form filter
 
-If the plugin has no suitable registration filter but needs its own error response, use `wprus_validate_user_creation`. WPRUS calls it just before WordPress saves an account that has not passed the earlier checks. It passes the username, email, user fields, and the availability result. WPRUS performs this check whether or not a function is registered for the action.
+For account creation that reaches WordPress before your form can check availability, use the `wprus_validate_user_creation` filter. WPRUS has already obtained or reused a result for the final username and email. Your handler does not need to contact connected sites again.
 
-The result is `true` when the account can be created. Otherwise, it is a `WP_Error` with one of these codes:
+The first argument is `true` or a `WP_Error` with code `wprus_username_exists`, `wprus_email_exists`, or `wprus_identity_unavailable`. Return it unchanged to keep the default decision. Return a different `WP_Error` to use WPRUS's rejection for that error, or `true` to explicitly authorize creation. A nonempty error message is used for user feedback. Its data may be a reason string or an array containing a `reason` string for the log; empty values use WPRUS's existing defaults.
 
-| Error code | Meaning |
-| --- | --- |
-| `wprus_username_exists` | A connected site already uses the username. |
-| `wprus_email_exists` | A connected site already uses the email address. |
-| `wprus_identity_unavailable` | A connected site could not be checked. |
+Return `false` to select the `wprus_user_creation_rejected` action for error handling. That action receives the final account fields and the connected-site result. Your handler can add a form error, throw an exception caught by its registration function, or send a response and end the request.
 
-Use this action to show the error response your form expects and end the request. If your function returns without handling an error, WPRUS still logs the failure and stops account creation. You can return immediately for requests from other forms and leave their errors to WPRUS.
-
-This separate plugin example shows how to choose your own error messages and display a WordPress error page:
+Without a registered handler, a `false` decision uses the default unavailable-check error and prevents creation. If the action returns, WordPress rejects the empty user data with its `empty_data` error. Use this path only when the calling plugin handles a failed insertion. For example, replace `example_form_add_error()` below with your form's error method:
 
 ```php
-<?php
 /**
- * Plugin Name: Example WPRUS registration error handling
- * Description: Stops account creation when connected-site availability checks fail.
- * Version: 1.0.0
+ * Select this form's error handling when account availability fails.
  *
- * @package ExampleWprusRegistration
+ * @param true|WP_Error|false $result Current creation decision.
+ * @return true|WP_Error|false Creation decision.
  */
+function example_wprus_creation_result( $result ) {
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
-
-/**
- * Show an error when WPRUS cannot allow the account to be created.
- *
- * @param string        $username Final username being saved.
- * @param string        $email Final email address being saved.
- * @param array         $data User fields WordPress is about to save.
- * @param true|WP_Error $result Whether the username and email are available.
- * @return void
- */
-function example_wprus_require_available_account( $username, $email, $data, $result ) {
-
-	if ( true === $result ) {
-		return;
+	if ( doing_action( 'example_form_register' ) && is_wp_error( $result ) ) {
+		return false;
 	}
 
-	$code = is_wp_error( $result ) ? $result->get_error_code() : 'wprus_identity_unavailable';
-
-	switch ( $code ) {
-		case 'wprus_username_exists':
-			$message = __( 'This username is already in use. Please choose another.', 'example-wprus-registration' );
-
-			break;
-		case 'wprus_email_exists':
-			$message = __( 'This email address is already in use.', 'example-wprus-registration' );
-
-			break;
-		default:
-			$message = __( 'We could not check account availability. Please try again later.', 'example-wprus-registration' );
-	}
-
-	wp_die( esc_html( $message ), '', array( 'response' => 422 ) );
+	return $result;
 }
-add_action( 'wprus_validate_user_creation', 'example_wprus_require_available_account', 10, 4 );
+add_filter( 'wprus_validate_user_creation', 'example_wprus_creation_result' );
+
+/** Report rejection through the form that owns this request. */
+function example_wprus_creation_rejected() {
+
+	if ( doing_action( 'example_form_register' ) ) {
+		example_form_add_error( 'Please choose another account name or try again later.' );
+	}
+}
+add_action( 'wprus_user_creation_rejected', 'example_wprus_creation_rejected' );
 ```
 
-WPRUS has already contacted the connected sites, so use the result it supplies. Calling `wp_insert_user()` from this function would start another account creation.
+Leave requests from other forms unchanged. Do not call `wp_insert_user()` from either handler, because that starts another creation attempt.
 
-If the form expects a response for its JavaScript, send that response and end the request in place of `wp_die()`. Any records the plugin saved before this point will remain. Use an earlier form check when one is available.
+An earlier check is still needed when a plugin saves pending signups, membership records, or payment data before calling WordPress. Keep that check in the integration and use the plugin's own errors. WPRUS reuses the result for the same final account values when insertion follows in the same request.
 
 ## Check email changes
 

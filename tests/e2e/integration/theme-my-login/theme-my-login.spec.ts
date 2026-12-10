@@ -44,7 +44,13 @@ for (const outcome of ['available', 'username', 'email', 'unavailable'] as const
     const visitor = await context.newPage();
     try {
       if (outcome === 'unavailable') await control.mode('timeout');
+      const before = (await control.peer()).requests.length;
       await register(visitor, forms, 'tml', '', email);
+      if (outcome !== 'unavailable') {
+        const checks = (await control.peer()).requests.slice(before).filter(request => request.path === '/wprus/identity/');
+        expect(checks).toHaveLength(outcome === 'available' ? 2 : 1);
+        expect(checks.every(request => request.data.username === email)).toBe(true);
+      }
       if (outcome === 'available') {
         expect((await control.peer()).users[email]?.user_email).toBe(email);
         const final = (await control.peer()).requests.filter(request => request.data.username === email && request.path === '/wprus/password/').at(-1);

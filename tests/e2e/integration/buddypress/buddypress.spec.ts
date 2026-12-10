@@ -27,13 +27,17 @@ async function signup(page: Page, url: string, username: string, email: string) 
   await page.goto(url);
   const form = page.locator('#signup-form, #signup_form');
   await expect(form).toBeVisible();
-  await form.locator('[name="signup_username"]').fill(username);
   await form.locator('[name="signup_email"]').fill(email);
   await form.locator('[name="signup_password"]').fill(password);
   const confirmation = form.locator('[name="signup_password_confirm"]');
   if (await confirmation.isVisible()) await confirmation.fill(password);
   await form.locator('#field_1').fill('BuddyPress Member');
-  await form.locator('[type="submit"]').click();
+  await form.locator('[name="signup_username"]').fill(username);
+  await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest() && response.request().method() === 'POST'),
+    form.locator('[type="submit"]').click(),
+  ]);
+  await page.waitForLoadState('domcontentloaded');
 }
 
 for (const outcome of ['available', 'username', 'email', 'unavailable'] as const) {
@@ -109,7 +113,7 @@ for (const outcome of ['available', 'conflict', 'unavailable'] as const) {
         expect(pending.verification).toBeTruthy();
         await visitor.goto(pending.verification as string);
       } else {
-        await expect(visitor.locator('#buddypress .bp-feedback.error, #buddypress #message.error')).toContainText(outcome === 'conflict' ? 'email address is already in use' : 'try again later');
+        await expect(visitor.locator('#buddypress .bp-feedback.error, #buddypress #message.error').first()).toContainText(outcome === 'conflict' ? 'email address is already in use' : 'try again later');
       }
       const saved = await (await control.lookup(username)).json() as Account;
       expect(saved.user_email).toBe(outcome === 'available' ? newEmail : originalEmail);
@@ -142,7 +146,7 @@ test('BuddyPress rechecks email availability when a pending change is confirmed'
     expect(pending.verification).toBeTruthy();
     await control.mode('timeout');
     await visitor.goto(pending.verification as string);
-    await expect(visitor.locator('#buddypress .bp-feedback.error, #buddypress #message.error')).toContainText('try again later');
+    await expect(visitor.locator('#buddypress .bp-feedback.error, #buddypress #message.error').first()).toContainText('try again later');
     const saved = await (await control.lookup(username)).json() as Account;
     expect(saved.user_email).toBe(originalEmail);
     expect(saved.verification).toBe(pending.verification);
