@@ -1114,7 +1114,7 @@ abstract class Wprus_Api_Abstract {
 	 * @return mixed The data
 	 */
 	protected function get_data_get() {
-		return $this->data['get'];
+		return isset( $this->data['get'] ) && is_array( $this->data['get'] ) ? $this->data['get'] : array();
 	}
 
 	/**
@@ -1123,7 +1123,7 @@ abstract class Wprus_Api_Abstract {
 	 * @return mixed The data
 	 */
 	protected function get_data_post() {
-		return $this->data['post'];
+		return isset( $this->data['post'] ) && is_array( $this->data['post'] ) ? $this->data['post'] : array();
 	}
 
 	/**

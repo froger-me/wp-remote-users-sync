@@ -145,3 +145,9 @@ tests_add_filter(
 	10,
 	4
 );
+
+// Prepare the optional ProfilePress dependency before plugin activation.
+require_once __DIR__ . '/integration/wp-user-avatar/bootstrap.php';
+
+// Other plugin forms do not submit WP-Members's optional custom fields.
+require_once __DIR__ . '/integration/wp-members/bootstrap.php';

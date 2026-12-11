@@ -17,6 +17,24 @@ class Wprus_Integration_MemberPress {
 	 * @var Wprus_Api_Identity
 	 */
 	private $identity;
+	/**
+	 * Shared connected-site settings.
+	 *
+	 * @var Wprus_Settings
+	 */
+	private $settings;
+	/**
+	 * Account details captured before MemberPress changes the username.
+	 *
+	 * @var array
+	 */
+	private $original_accounts = array();
+	/**
+	 * Username availability results for email changes within this request.
+	 *
+	 * @var array
+	 */
+	private $username_checks = array();
 
 	/**
 	 * Register integration startup.
@@ -44,11 +62,13 @@ class Wprus_Integration_MemberPress {
 
 		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
 			$this->identity = $integration->api['identity'];
+			$this->settings = $integration->settings;
 
 			add_action( 'wprus_user_creation_rejected', array( $this, 'handle_cart_creation_result' ), 10, 4 );
 			add_action( 'init', array( $this, 'check_email_before_username_change' ), 9 );
 
 			add_filter( 'wprus_validate_user_creation', array( $this, 'validate_cart_creation' ), 10 );
+			add_filter( 'wprus_action_data', array( $this, 'attach_previous_username' ), PHP_INT_MAX - 1, 2 );
 			add_filter( 'mepr_validate_signup', array( $this, 'validate_registration' ), PHP_INT_MAX, 2 );
 			add_filter( 'mepr_validate_account', array( $this, 'validate_account_email' ), PHP_INT_MAX, 2 );
 			add_filter( 'mepr_validate_account_ajax', array( $this, 'validate_account_email' ), PHP_INT_MAX, 2 );
@@ -153,7 +173,19 @@ class Wprus_Integration_MemberPress {
 			return;
 		}
 
-		$result = $this->identity->check_email_change( $user->ID, $email );
+		// MemberPress must also accept the ordinary account fields before renaming.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The account nonce was verified above.
+		$errors = MeprUser::validate_account( $_POST, MeprUsersCtrl::validate_extra_profile_fields( null, null, new MeprUser( $user->ID ) ) );
+
+		if ( $errors ) {
+			remove_action( 'init', array( MeprCtrlFactory::fetch( 'account' ), 'maybe_update_username' ) );
+
+			return;
+		}
+
+		$this->remember_account( $user );
+
+		$result = $this->check_email_change( $user, $email );
 
 		if ( is_wp_error( $result ) ) {
 			remove_action( 'init', array( MeprCtrlFactory::fetch( 'account' ), 'maybe_update_username' ) );
@@ -181,12 +213,103 @@ class Wprus_Integration_MemberPress {
 			return $errors;
 		}
 
-		$result = $this->identity->check_email_change( $user->ID, $email );
+		$this->remember_account( $user );
+
+		$result = $this->check_email_change( $user, $email );
 
 		if ( is_wp_error( $result ) ) {
-			$errors[ $result->get_error_code() ] = $this->identity->get_public_error_message( $result, 'email_change' );
+			$errors[] = $this->identity->get_public_error_message( $result, 'email_change' );
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * Identify the existing remote account when MemberPress renamed the local one.
+	 *
+	 * @param array  $data Outgoing account fields.
+	 * @param string $endpoint Operation being sent.
+	 * @return array Account fields including the previous username for a rename.
+	 */
+	public function attach_previous_username( $data, $endpoint ) {
+
+		if ( 'update' !== $endpoint || ! is_array( $data ) || ! isset( $data['username'] ) ) {
+			return $data;
+		}
+
+		$user = get_user_by( 'login', $data['username'] );
+		$old  = $user ? ( $this->original_accounts[ $user->ID ] ?? null ) : null;
+
+		if ( $old && $old['username'] !== $user->user_login ) {
+			$data['previous_username'] = $old['username'];
+			$data['identity_email']    = $old['email'];
+		}
+
+		return $data;
+	}
+
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
+
+	/**
+	 * Keep the first account details from before MemberPress's direct username write.
+	 *
+	 * @param WP_User|MeprUser $user Account being edited.
+	 * @return void
+	 */
+	private function remember_account( $user ) {
+
+		if ( ! isset( $this->original_accounts[ $user->ID ] ) ) {
+			$this->original_accounts[ $user->ID ] = array(
+				'username' => $user->user_login,
+				'email'    => $user->user_email,
+			);
+		}
+	}
+
+	/**
+	 * Check both the new email and any email-based username before MemberPress writes.
+	 *
+	 * @param WP_User|MeprUser $user Account being edited.
+	 * @param string           $email Proposed email address.
+	 * @return true|WP_Error Whether the account changes are available on connected sites.
+	 */
+	private function check_email_change( $user, $email ) {
+		$result = $this->identity->check_email_change( $user->ID, $email );
+		$old    = $this->original_accounts[ $user->ID ];
+
+		if (
+			is_wp_error( $result ) ||
+			! MeprOptions::fetch()->username_is_email ||
+			$old['username'] !== $old['email'] ||
+			$old['email'] === $email ||
+			username_exists( $email )
+		) {
+			return $result;
+		}
+
+		$key = $user->ID . ':' . $email;
+
+		if ( ! isset( $this->username_checks[ $key ] ) ) {
+			$this->username_checks[ $key ] = true;
+
+			foreach ( $this->settings->get_sites() as $site ) {
+
+				if ( ! array_filter( $site['outgoing_actions'] ) ) {
+					continue;
+				}
+
+				$checked = $this->identity->check_remote_site( $site, $email, $email );
+
+				if ( is_wp_error( $checked ) || $checked['username_exists'] ) {
+					$this->username_checks[ $key ] = is_wp_error( $checked ) ? $checked : new WP_Error( 'wprus_email_exists' );
+
+					break;
+				}
+			}
+		}
+
+		return $this->username_checks[ $key ];
 	}
 }

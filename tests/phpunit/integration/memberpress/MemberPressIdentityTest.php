@@ -9,6 +9,10 @@
 require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-create.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/memberpress/class-wprus-integration-memberpress.php';
 
+if ( is_file( WPRUS_PLUGIN_PATH . 'dev/wprus-memberpress-temp-integration.php' ) ) {
+	require_once WPRUS_PLUGIN_PATH . 'dev/wprus-memberpress-temp-integration.php';
+}
+
 use AnyapeWPTestTools\HttpMock;
 
 /** Exercise MemberPress form errors and its WordPress account creation. */
@@ -70,22 +74,23 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 		wp_set_current_user( 0 );
 
-		$identity     = new Wprus_Api_Identity( 'identity', $this->settings );
-		$integration  = new Wprus_Integration_MemberPress( false );
-		$context      = new Wprus_Integration();
-		$context->api = array( 'identity' => $identity );
-		$params       = array(
+		$identity          = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => $identity );
+		$context->settings = $this->settings;
+		$params            = array(
 			'user_login' => 'memberpress_member',
 			'user_email' => 'memberpress@example.test',
 		);
-		$username     = $email_username ? $params['user_email'] : $params['user_login'];
-		$options      = static function ( $options ) use ( $email_username ) {
+		$username          = $email_username ? $params['user_email'] : $params['user_login'];
+		$options           = static function ( $options ) use ( $email_username ) {
 			$options                    = clone $options;
 			$options->username_is_email = $email_username;
 
 			return $options;
 		};
-		$guard        = array( $identity, 'require_validated_creation' );
+		$guard             = array( $identity, 'require_validated_creation' );
 
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/token/',
@@ -169,11 +174,12 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 	/** Existing form errors and membership purchases by signed-in users need no new account. */
 	public function test_existing_errors_and_signed_in_purchases_are_preserved() {
-		$identity     = new Wprus_Api_Identity( 'identity', $this->settings );
-		$integration  = new Wprus_Integration_MemberPress( false );
-		$context      = new Wprus_Integration();
-		$context->api = array( 'identity' => $identity );
-		$errors       = array( 'terms' => 'Please accept the terms.' );
+		$identity          = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => $identity );
+		$context->settings = $this->settings;
+		$errors            = array( 'terms' => 'Please accept the terms.' );
 
 		$integration->wprus_integration_run( $context );
 
@@ -211,18 +217,19 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		MeprCartSessionService::reset_session_cache();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Save the request for restoration after the test.
-		$previous_post   = $_POST;
-		$previous_cookie = $_COOKIE;
-		$identity        = new Wprus_Api_Identity( 'identity', $this->settings );
-		$integration     = new Wprus_Integration_MemberPress( false );
-		$context         = new Wprus_Integration();
-		$context->api    = array( 'identity' => $identity );
-		$email           = 'cart-member@example.test';
-		$hook            = 'wp_ajax_nopriv_' . $action;
-		$guard           = array( $identity, 'require_validated_creation' );
-		$controller      = ( new ReflectionClass( MeprCartCheckoutCtrl::class ) )->newInstanceWithoutConstructor();
-		$method          = new ReflectionMethod( $controller, 'mepr_cart_checkout_validate_step' === $action ? 'validate_account_step' : 'maybe_create_guest_account_inline' );
-		$options         = static function ( $options ) {
+		$previous_post     = $_POST;
+		$previous_cookie   = $_COOKIE;
+		$identity          = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => $identity );
+		$context->settings = $this->settings;
+		$email             = 'cart-member@example.test';
+		$hook              = 'wp_ajax_nopriv_' . $action;
+		$guard             = array( $identity, 'require_validated_creation' );
+		$controller        = ( new ReflectionClass( MeprCartCheckoutCtrl::class ) )->newInstanceWithoutConstructor();
+		$method            = new ReflectionMethod( $controller, 'mepr_cart_checkout_validate_step' === $action ? 'validate_account_step' : 'maybe_create_guest_account_inline' );
+		$options           = static function ( $options ) {
 			$options                                   = clone $options;
 			$options->disable_checkout_password_fields = false;
 			$options->require_fname_lname              = false;
@@ -231,12 +238,12 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 			return $options;
 		};
-		$die_handler     = static function () {
+		$die_handler       = static function () {
 			return static function () {
 				throw new RuntimeException( 'Response sent.' );
 			};
 		};
-		$completed       = false;
+		$completed         = false;
 
 		$method->setAccessible( true );
 		HttpMock::queue(
@@ -365,12 +372,13 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		wp_set_current_user( 0 );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Save the request for restoration after the test.
-		$previous_post = $_POST;
-		$identity      = new Wprus_Api_Identity( 'identity', $this->settings );
-		$integration   = new Wprus_Integration_MemberPress( false );
-		$context       = new Wprus_Integration();
-		$context->api  = array( 'identity' => $identity );
-		$guard         = array( $identity, 'require_validated_creation' );
+		$previous_post     = $_POST;
+		$identity          = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => $identity );
+		$context->settings = $this->settings;
+		$guard             = array( $identity, 'require_validated_creation' );
 
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/token/',
@@ -430,6 +438,61 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		$this->check_memberpress_email_change( $outcome, true );
 	}
 
+	/** Invalid ordinary account fields must not leave the username changed alone. */
+	public function test_native_account_errors_prevent_username_change() {
+
+		if ( ! class_exists( 'MeprOptions' ) ) {
+			$this->markTestSkipped( 'MemberPress must be loaded for account form tests.' );
+		}
+
+		$id = self::factory()->user->create(
+			array(
+				'user_login' => 'old-member@example.test',
+				'user_email' => 'old-member@example.test',
+			)
+		);
+
+		wp_set_current_user( $id );
+
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => new Wprus_Api_Identity( 'identity', $this->settings ) );
+		$context->settings = $this->settings;
+		$options           = static function ( $options ) {
+			$options                      = clone $options;
+			$options->username_is_email   = true;
+			$options->require_fname_lname = true;
+
+			return $options;
+		};
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Preserve the account form for restoration.
+		$previous_post = $_POST;
+
+		add_filter( 'mepr_fetch_options', $options, PHP_INT_MAX );
+		remove_all_actions( 'init' );
+		$integration->wprus_integration_run( $context );
+		add_action( 'init', array( MeprCtrlFactory::fetch( 'account' ), 'maybe_update_username' ) );
+
+		try {
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Submit a verified form without the required first and last names.
+			$_POST = array(
+				'user_email'           => 'new-member@example.test',
+				'mepr-process-account' => 'Y',
+				'mepr_account_nonce'   => wp_create_nonce( 'update_account' ),
+			);
+
+			do_action( 'init' );
+
+			$this->assertSame( 'old-member@example.test', get_userdata( $id )->user_login );
+			$this->assertSame( 'old-member@example.test', get_userdata( $id )->user_email );
+		} finally {
+			remove_filter( 'mepr_fetch_options', $options, PHP_INT_MAX );
+
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the account submission.
+			$_POST = $previous_post;
+		}
+	}
+
 	/** The default integration list loads MemberPress support when the plugin is active. */
 	public function test_active_memberpress_registers_its_integration() {
 		$registered = null;
@@ -467,13 +530,22 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 	 * Protected methods
 	 *******************************************************************/
 
+	/**
+	 * Select the integration whose MemberPress behavior is being exercised.
+	 *
+	 * @return Wprus_Integration_MemberPress|Wprus_MP_Temp_Integration Integration under test.
+	 */
+	protected function integration() {
+		return new Wprus_Integration_MemberPress( false );
+	}
+
 	/** Prepare an independent checker when MemberPress was loaded at test startup. */
 	protected function setUp(): void {
 		parent::setUp();
 
 		global $wp_filter;
 
-		foreach ( array( 'mepr_validate_signup', 'wprus_user_creation_rejected', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'init' ) as $hook ) {
+		foreach ( array( 'mepr_validate_signup', 'wprus_user_creation_rejected', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'wprus_action_data', 'wp_pre_insert_user_data', 'init' ) as $hook ) {
 
 			if ( ! isset( $wp_filter[ $hook ] ) ) {
 				continue;
@@ -484,7 +556,7 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 				foreach ( $callbacks as $callback ) {
 					$function = $callback['function'];
 
-					if ( is_array( $function ) && $function[0] instanceof Wprus_Integration_MemberPress ) {
+					if ( is_array( $function ) && ( $function[0] instanceof Wprus_Integration_MemberPress || $function[0] instanceof Wprus_MP_Temp_Integration ) ) {
 						remove_filter( $hook, $function, $priority );
 					}
 				}
@@ -525,12 +597,30 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		$this->reload_settings();
 		$this->queue_email_change_check( $outcome );
 
-		$identity     = new Wprus_Api_Identity( 'identity', $this->settings );
-		$integration  = new Wprus_Integration_MemberPress( false );
-		$context      = new Wprus_Integration();
-		$context->api = array( 'identity' => $identity );
-		$controller   = MeprCtrlFactory::fetch( 'account' );
-		$options      = static function ( $options ) {
+		if ( 'available' === $outcome ) {
+			HttpMock::reset();
+
+			$token = HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'email-token',
+						'expiry' => time() + HOUR_IN_SECONDS,
+					)
+				)
+			);
+			$reply = HttpMock::response( '{"success":true,"data":{"username_exists":false,"email_exists":false}}' );
+
+			HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $token, $token );
+			HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', $reply, $reply );
+		}
+
+		$identity          = new Wprus_Api_Identity( 'identity', $this->settings );
+		$integration       = $this->integration();
+		$context           = new Wprus_Integration();
+		$context->api      = array( 'identity' => $identity );
+		$context->settings = $this->settings;
+		$controller        = MeprCtrlFactory::fetch( 'account' );
+		$options           = static function ( $options ) {
 			$options                    = clone $options;
 			$options->username_is_email = true;
 
@@ -593,7 +683,7 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 					$user->store();
 				} else {
-					$this->assertArrayHasKey( $outcome, $errors );
+					$this->assertContains( $identity->get_public_error_message( new WP_Error( $outcome ), 'email_change' ), $errors );
 				}
 			}
 
@@ -603,6 +693,13 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( $expected, $saved->user_email );
 			$this->assertSame( $expected, $saved->user_login );
 			$this->assertSame( $expected, $saved->display_name );
+
+			if ( 'available' === $outcome ) {
+				$sent = $integration->attach_previous_username( array( 'username' => $saved->user_login ), 'update' );
+
+				$this->assertSame( 'old-member@example.test', $sent['previous_username'] );
+				$this->assertSame( 'old-member@example.test', $sent['identity_email'] );
+			}
 		} finally {
 			remove_filter( 'mepr_fetch_options', $options, PHP_INT_MAX );
 			remove_filter( 'send_auth_cookies', '__return_false' );

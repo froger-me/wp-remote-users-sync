@@ -27,7 +27,7 @@ This plugin adds the following major features to WordPress:
 * **Account identity checks:** before an ordinary visitor can register, every connected site must confirm that the username and email address are unused. This check also runs when another plugin calls WordPress's user creation functions directly. A matching account or an unavailable site prevents registration. After registration, the plugin checks again and does not send a Create action if a conflict or failed check appears. Users with permission to manage other users can create local accounts without these remote checks.
 * **Protected incoming actions:** a connected site can change, delete, log in, or log out an existing local account only when its username and identifying email address match that account. A mismatch rejects the entire received action, including any profile, password, role, or metadata changes. Email changes are checked against the sender's previous email address.
 * **Activity Logs:** when enabled, all communications between connected sites are logged for admin review and troubleshooting.
-* **Synchronise all user data:** compatible out of the box with WooCommerce, Ultimate Member, Theme My Login, Gravity Forms, and all user-related plugins as long as they rely on WordPress user metadata and manipulate users with the WordPress user functions.
+* **Synchronise WordPress accounts:** share account details, passwords, roles, and selected WordPress user metadata across connected sites. Included integrations support the account forms listed below. Membership records, payments, social-provider connections, and data in separate plugin tables are not copied automatically.
 * **Customizable:** developers can add their own User Actions using action and filter hooks, and more - see the [developers documentation](https://github.com/froger-me/wp-remote-users-sync).
 * **Unlimited websites, unlimited features:** there are no restrictions in the number of websites to connect together, and no premium version feature restrictions shenanigans - WP Remote Users Sync is fully-featured right out of the box.
 
@@ -56,10 +56,12 @@ Integrations explicitly included:
 - [Gravity Forms User Registration Add-On](https://www.gravityforms.com/feature/user-registration/)
 - [MemberPress](https://memberpress.com/)
 - [Profile Builder](https://wordpress.org/plugins/profile-builder/)
+- [ProfilePress](https://wordpress.org/plugins/wp-user-avatar/)
 - [Simple Membership](https://wordpress.org/plugins/simple-membership/)
 - [Theme My Login](https://wordpress.org/plugins/theme-my-login/)
 - [Ultimate Member](https://ultimatemember.com/)
 - [WooCommerce](https://wordpress.org/plugins/woocommerce/)
+- [WP-Members](https://wordpress.org/plugins/wp-members/)
 
 A typical example necessitating custom integration includes plugins relying on their own custom tables, leveraging a custom error output channels, directly updating the database with SQL queries instead of using WordPress built-in functions, destroying sessions with low-level functions instead of using the built-in WordPress method, etc.
 
@@ -209,6 +211,8 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Add an explicit Gravity Forms User Registration Add-On integration.
 * Add an explicit MemberPress integration.
 * Add an explicit Profile Builder integration.
+* Add an explicit ProfilePress integration.
+* Add an explicit WP-Members integration.
 * Add an explicit Simple Membership integration.
 * Add an explicit Theme My Login integration.
 * Add an explicit Ultimate Member integration.

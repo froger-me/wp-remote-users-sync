@@ -265,3 +265,9 @@ foreach ( array( 'theme-my-login/theme-my-login.php', 'ultimate-member/ultimate-
 delete_option( 'wprus_tests_account_forms' );
 
 require_once __DIR__ . '/integration/buddypress/fixtures.php';
+
+require_once __DIR__ . '/integration/wp-user-avatar/fixtures.php';
+require_once __DIR__ . '/integration/wp-members/fixtures.php';
+
+// MemberPress uses its own real forms; the runner restores all changes.
+require __DIR__ . '/integration/memberpress/fixtures.php';

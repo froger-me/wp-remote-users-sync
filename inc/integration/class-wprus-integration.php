@@ -15,42 +15,9 @@ class Wprus_Integration {
 	/**
 	 * Registered integrations.
 	 *
-	 * @var array
+	 * @var array|null
 	 */
-	public static $integrations = array(
-		'buddypress'                   => array(
-			'plugin'     => 'buddypress/bp-loader.php',
-			'class_name' => 'Wprus_Integration_BuddyPress',
-		),
-		'gravityformsuserregistration' => array(
-			'plugin'     => 'gravityformsuserregistration/userregistration.php',
-			'class_name' => 'Wprus_Integration_GravityFormsUserRegistration',
-		),
-		'theme-my-login'               => array(
-			'plugin'     => 'theme-my-login/theme-my-login.php',
-			'class_name' => 'Wprus_Integration_Theme_My_Login',
-		),
-		'ultimate-member'              => array(
-			'plugin'     => 'ultimate-member/ultimate-member.php',
-			'class_name' => 'Wprus_Integration_Ultimate_Member',
-		),
-		'memberpress'                  => array(
-			'plugin'     => 'memberpress/memberpress.php',
-			'class_name' => 'Wprus_Integration_MemberPress',
-		),
-		'profile-builder'              => array(
-			'plugin'     => 'profile-builder/index.php',
-			'class_name' => 'Wprus_Integration_Profile_Builder',
-		),
-		'simple-membership'            => array(
-			'plugin'     => 'simple-membership/simple-wp-membership.php',
-			'class_name' => 'Wprus_Integration_Simple_Membership',
-		),
-		'woocommerce'                  => array(
-			'plugin'     => 'woocommerce/woocommerce.php',
-			'class_name' => 'Wprus_Integration_WooCommerce',
-		),
-	);
+	protected static $integrations;
 
 	/**
 	 * Main plugin object.
@@ -99,6 +66,11 @@ class Wprus_Integration {
 	 * @return void No value is returned.
 	 */
 	public static function init() {
+
+		if ( null === self::$integrations ) {
+			self::$integrations = require __DIR__ . '/integrations.php';
+		}
+
 		$integrations = apply_filters( 'wprus_registered_integrations', self::$integrations );
 
 		if ( empty( $integrations ) ) {

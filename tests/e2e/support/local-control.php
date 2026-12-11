@@ -60,6 +60,76 @@ add_filter(
 	}
 );
 
+
+// Each test account page uses MemberPress's normal page and asset selection.
+add_filter(
+	'mepr_fetch_options',
+	static function ( $options ) {
+
+		if ( str_contains( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), '/wprus-test-mp-account-ajax/' ) ) {
+			$options                                 = clone $options;
+			$options->account_page_id                = (int) get_option( 'wprus_tests_mp_ajax_account_page' );
+			$options->design_enable_account_template = true;
+		}
+
+		return $options;
+	}
+);
+
+// Run the same MemberPress forms against either implementation in separate requests.
+add_filter(
+	'wprus_registered_integrations',
+	static function ( $integrations ) {
+
+		if ( get_option( 'wprus_tests_mp_temporary' ) ) {
+			require_once WP_PLUGIN_DIR . '/wp-remote-users-sync/dev/wprus-memberpress-temp-integration.php';
+
+			unset( $integrations['memberpress'] );
+
+						$integrations = Wprus_MP_Temp_Integration::register( $integrations );
+
+			if ( get_option( 'wprus_tests_mp_v241' ) ) {
+				$integrations['memberpress']['plugin'] = 'wprus-memberpress-v241-tests/wprus.php';
+			}
+
+			return $integrations;
+		}
+
+		return $integrations;
+	},
+	PHP_INT_MAX
+);
+
+$wprus_mp_mode = static function () {
+	$token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ?? '' ) );
+	$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
+
+	if ( ! is_string( $hash ) || '' === $hash || '' === $token || ! hash_equals( $hash, hash( 'sha256', $token ) ) ) {
+		wp_send_json_error( 'Invalid test secret.', 403 );
+	}
+
+	$plugins = get_option( 'active_plugins', array() );
+
+	if ( ! in_array( 'memberpress/memberpress.php', $plugins, true ) ) {
+		$plugins[] = 'memberpress/memberpress.php';
+
+		update_option( 'active_plugins', $plugins );
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Authorized by the test run's secret above.
+	$temporary = 'temporary' === sanitize_key( wp_unslash( $_POST['implementation'] ?? '' ) );
+
+	if ( $temporary && ! is_file( WP_PLUGIN_DIR . '/wp-remote-users-sync/dev/wprus-memberpress-temp-integration.php' ) ) {
+		wp_send_json_success( array( 'available' => false ) );
+	}
+
+	update_option( 'wprus_tests_mp_temporary', $temporary );
+	wp_send_json_success( array( 'available' => true ) );
+};
+
+add_action( 'wp_ajax_wprus_tests_mp_mode', $wprus_mp_mode );
+add_action( 'wp_ajax_nopriv_wprus_tests_mp_mode', $wprus_mp_mode );
+
 $wprus_test_identity = static function () {
 	$token = isset( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ) ) : '';
 	$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
@@ -349,6 +419,81 @@ add_action(
 	static function () {
 		register_rest_route(
 			'wprus-tests/v1',
+			'/memberpress-rename-message',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => static function ( WP_REST_Request $request ) {
+					$token = $request->get_header( 'X-WPRUS-Test-Token' );
+					$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
+
+					return is_string( $hash ) && '' !== $hash && is_string( $token ) && '' !== $token && hash_equals( $hash, hash( 'sha256', $token ) );
+				},
+				'callback'            => static function ( WP_REST_Request $request ) {
+					$previous = sanitize_email( $request->get_param( 'previous_username' ) );
+					$next     = sanitize_email( $request->get_param( 'username' ) );
+					$user     = get_user_by( 'login', $previous );
+
+					if ( ! $user || ! str_starts_with( $previous, 'wprus_test_mp_' ) || ! str_starts_with( $next, 'wprus_test_mp_' ) ) {
+						return new WP_Error( 'wprus_test_missing_user', 'Test user not found.', array( 'status' => 404 ) );
+					}
+
+					$settings = get_option( 'wprus' );
+					$settings['sites'][0]['incoming_actions']['create'] = (bool) $request->get_param( 'create' );
+
+					update_option( 'wprus', $settings );
+
+					if ( $request->get_param( 'without_memberpress' ) ) {
+						$plugins = array_values( array_diff( get_option( 'active_plugins', array() ), array( 'memberpress/memberpress.php' ) ) );
+
+						update_option( 'active_plugins', $plugins );
+					}
+
+					$data = array(
+						'username'          => $next,
+						'previous_username' => $previous,
+						'identity_email'    => $user->user_email,
+						'user_email'        => $next,
+						'base_url'          => 'https://wprus-peer.test',
+					);
+
+					return array(
+						'token'     => Wprus_Nonce::create_nonce(),
+						'wprusdata' => Wprus_Crypto::encrypt( wp_json_encode( $data ), 'wprus-test-encryption-key', 'wprus-test-signature-key' ),
+					);
+				},
+			)
+		);
+
+		register_rest_route(
+			'wprus-tests/v1',
+			'/memberpress-user/(?P<email>[^/]+)',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => static function ( WP_REST_Request $request ) {
+					$token = $request->get_header( 'X-WPRUS-Test-Token' );
+					$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
+
+					return is_string( $hash ) && '' !== $hash && is_string( $token ) && '' !== $token && hash_equals( $hash, hash( 'sha256', $token ) );
+				},
+				'callback'            => static function ( WP_REST_Request $request ) {
+					$email = sanitize_email( rawurldecode( $request['email'] ) );
+					$user  = get_user_by( 'email', $email );
+
+					if ( ! $user || ! str_starts_with( $user->user_login, 'wprus_test_mp_' ) ) {
+						return new WP_Error( 'wprus_test_missing_user', 'Test user not found.', array( 'status' => 404 ) );
+					}
+
+					return array(
+						'ID'         => $user->ID,
+						'user_login' => $user->user_login,
+						'user_email' => $user->user_email,
+					);
+				},
+			)
+		);
+
+		register_rest_route(
+			'wprus-tests/v1',
 			'/profile-builder',
 			array(
 				'methods'             => 'POST',
@@ -527,3 +672,6 @@ add_action(
 
 require_once __DIR__ . '/account-plugins.php';
 require_once dirname( __DIR__ ) . '/integration/buddypress/support.php';
+
+require_once dirname( __DIR__ ) . '/integration/wp-user-avatar/support.php';
+require_once dirname( __DIR__ ) . '/integration/wp-members/support.php';

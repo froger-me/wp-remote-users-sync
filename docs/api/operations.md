@@ -9,7 +9,7 @@ All paths are relative to the receiving site's full HTTPS base URL. The examples
 | `POST` | `/wprus/token/` | Request a token before calling a server operation or opening a browser login or logout URL. |
 | `POST` | `/wprus/identity/` | Check whether either identifier is already used before creating an account. |
 | `POST` | `/wprus/create/` | Create an account on the receiving site. |
-| `POST` | `/wprus/update/` | Update an existing account or create it when the incoming Create action is also permitted. |
+| `POST` | `/wprus/update/` | Update an existing account or create it when the incoming Create action is also permitted. A request containing `previous_username` updates an existing account only; it never creates another account. |
 | `POST` | `/wprus/delete/` | Delete an account, optionally transferring its content to another account. |
 | `POST` | `/wprus/password/` | Set an existing account's password. |
 | `POST` | `/wprus/meta/` | Add, change or delete approved account metadata. |
@@ -175,7 +175,7 @@ Create an account on the receiving site.
 
 ## Update: POST /wprus/update/
 
-Update an existing account or create it when the incoming Create action is also permitted.
+Update an existing account or create it when the incoming Create action is also permitted. A request containing `previous_username` updates an existing account only; it never creates another account.
 
 ### Request
 
@@ -193,7 +193,8 @@ Update an existing account or create it when the incoming Create action is also 
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `username` | Yes | Account login name at the receiving site |
+| `username` | Yes | Current login name, or the new login name when `previous_username` is supplied |
+| `previous_username` | For a username change | Previous login name identifying the existing account; must match `identity_email` on the receiver |
 | `identity_email` | For an existing account | Current account email on the receiver; previous email when changing address |
 | `base_url` | Yes | Registered sender URL (not the token request's receiver URL) |
 | `Profile fields` | Optional | Any accepted profile field, such as `user_email` for a new email address, `display_name` or `user_activation_key`; see `UserFields` in the [OpenAPI specification](openapi.yaml) |
@@ -201,6 +202,8 @@ Update an existing account or create it when the incoming Create action is also 
 | `user_pass_is_hash` | Optional | Set to `true` only when `user_pass` is an already saved password hash |
 | `user_pass_hash_type` | When sending a hash | Hash format described under Password values |
 | `roles` | Optional | Object with `set` and `add`; requires role permission |
+
+For example, to change an email-based username from `old@example.net` to `new@example.net`, send `previous_username: "old@example.net"`, `identity_email: "old@example.net"`, `username: "new@example.net"`, and `user_email: "new@example.net"`. The receiver saves the username and email on the same account, preserving its ID, roles, and metadata. A missing original account is rejected even when incoming Create is enabled. A username owned by another account is rejected before changing either account. Later requests use the new username and email without `previous_username`.
 
 ### Success
 

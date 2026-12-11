@@ -12,6 +12,8 @@ require_once WPRUS_PLUGIN_PATH . 'inc/integration/buddypress/class-wprus-integra
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/theme-my-login/class-wprus-integration-theme-my-login.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/ultimate-member/class-wprus-integration-ultimate-member.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/gravityformsuserregistration/class-wprus-integration-gravityformsuserregistration.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-user-avatar/class-wprus-integration-wp-user-avatar.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-members/class-wprus-integration-wp-members.php';
 
 use AnyapeWPTestTools\HttpMock;
 
@@ -122,7 +124,14 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	 * @return bool Whether it belongs to these integrations.
 	 */
 	protected function is_integration( $owner ) {
-		return $owner instanceof Wprus_Integration_BuddyPress || $owner instanceof Wprus_Integration_Theme_My_Login || $owner instanceof Wprus_Integration_Ultimate_Member || $owner instanceof Wprus_Integration_GravityFormsUserRegistration;
+		return (
+			$owner instanceof Wprus_Integration_Wp_User_Avatar ||
+			$owner instanceof Wprus_Integration_Wp_Members ||
+			$owner instanceof Wprus_Integration_BuddyPress ||
+			$owner instanceof Wprus_Integration_Theme_My_Login ||
+			$owner instanceof Wprus_Integration_Ultimate_Member ||
+			$owner instanceof Wprus_Integration_GravityFormsUserRegistration
+		);
 	}
 
 	/**

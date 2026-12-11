@@ -230,3 +230,7 @@ Use HTTPS, store the shared keys securely and avoid logging passwords, token val
 ### Password format fields
 
 The decrypted fields for Create, Update and Password may include `user_pass_is_hash: true` and `user_pass_hash_type` alongside `user_pass`. These identify a saved password hash; without them, `user_pass` remains an original password. Both forms use the same encryption, signature, token, account identity and password-permission checks. See [Password values](operations.md#password-values) for supported formats and validation.
+
+### Username changes
+
+For an Update request that changes a username, `previous_username` identifies the existing account and `username` supplies the new name. The receiver verifies `previous_username` with `identity_email` and rejects a missing account or a username belonging to another account. It never uses incoming Create permission as a substitute for a missing rename target. All connected sites must support this request before username changes are enabled.

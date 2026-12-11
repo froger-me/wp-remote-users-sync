@@ -99,9 +99,11 @@ The following integrations are included and run when the corresponding plugin is
 
 | Plugin | What the integration does |
 | --- | --- |
-| [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before MemberPress saves them, including changes to email-based usernames; displays errors in cart checkout. |
+| [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before MemberPress saves them, including changes to email-based usernames; updates the same remote account after a rename and displays errors in cart checkout. |
 | [Simple WP Membership](inc/integration/simple-membership/class-wprus-integration-simple-membership.php) | Checks registration and profile email changes before saving either the member record or the WordPress account. |
 | [WooCommerce](inc/integration/woocommerce/class-wprus-integration-woocommerce.php) | Checks customer registration and email changes through the account form and customer saves. |
+
+The [temporary MemberPress plugin for WPRUS 2.4.1](dev/wprus-memberpress-temp-integration.php) checks registrations and profile email changes and supports account renames. Activate it on every connected 2.4.1 site, including receiving sites without MemberPress. It leaves the included MemberPress integration in control after updating WPRUS.
 
 See [Creating an integration plugin](docs/integration/integration.md) for how to build one, with examples of registration checks and error handling.
 

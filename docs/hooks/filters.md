@@ -535,7 +535,7 @@ ___
 apply_filters( 'wprus_registered_integrations', $integrations );
 ```
 **Description**  
-Change the list of integrations before the plugin checks which ones are active. WooCommerce is already in the default `Wprus_Integration::$integrations` array. Its class is loaded from `inc/integration/woocommerce/`. Other plugins can load their own classes through `wprus_require_integration_file`.
+Change the list of integrations before the plugin checks which ones are active. Included integrations are listed in `inc/integration/integrations.php`, which returns a PHP array. Other plugins can load their own classes through `wprus_require_integration_file`.
 
 **Parameters**  
 `$integrations`

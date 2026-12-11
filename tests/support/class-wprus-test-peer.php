@@ -141,6 +141,18 @@ class Wprus_Test_Peer {
 
 		$username = isset( $data['username'] ) ? $data['username'] : '';
 
+		if ( '/wprus/update/' === $path && isset( $data['previous_username'] ) ) {
+			$previous = $data['previous_username'];
+
+			if ( ! isset( $this->users[ $previous ] ) || 0 !== strcasecmp( $this->users[ $previous ]['user_email'], $data['identity_email'] ?? '' ) || ( $previous !== $username && isset( $this->users[ $username ] ) ) ) {
+				return new WP_Error( 'wprus_test_identity_mismatch', 'The simulated site rejected the account rename.' );
+			}
+
+			$this->users[ $username ] = $this->users[ $previous ];
+
+			unset( $this->users[ $previous ] );
+		}
+
 		if ( '/wprus/create/' === $path && '' !== $username ) {
 			$this->users[ $username ] = $data;
 		} elseif ( '/wprus/update/' === $path && isset( $this->users[ $username ] ) ) {

@@ -132,7 +132,13 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 			return false;
 		}
 
-		$user = get_user_by( 'login', $data['username'] );
+		$username = 'update' === $endpoint && array_key_exists( 'previous_username', $data ) ? $data['previous_username'] : $data['username'];
+
+		if ( ! is_string( $username ) || '' === $username ) {
+			return false;
+		}
+
+		$user = get_user_by( 'login', $username );
 
 		if ( ! $user ) {
 			return true;
@@ -141,7 +147,7 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 		return isset( $data['identity_email'] ) &&
 			is_string( $data['identity_email'] ) &&
 			'' !== $data['identity_email'] &&
-			$user->user_login === $data['username'] &&
+			$user->user_login === $username &&
 			0 === strcasecmp( $user->user_email, $data['identity_email'] );
 	}
 

@@ -17,6 +17,12 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 	 * @var array
 	 */
 	protected $user_data = array();
+	/**
+	 * Pending username change for the current update.
+	 *
+	 * @var array|null
+	 */
+	protected $username_change = null;
 
 	/*******************************************************************
 	 * Public methods
@@ -39,149 +45,16 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 	}
 
 	/**
-	 * Receive an Update request after checking the sending site's settings.
+	 * Receive an update request.
 	 *
-	 * @return bool Whether the user was updated.
+	 * @return bool Whether the requested account changes were saved.
 	 */
 	public function handle_notification() {
-		$data   = $this->get_data_post();
-		$result = false;
+		$data = $this->get_data_post();
 
-		if ( ! $this->validate( $data ) ) {
-			$this->set_response_error( 'invalid_update_request', 400 );
-			Wprus_Logger::log(
-				__( 'Create action failed - received invalid data.', 'wp-remote-users-sync' ),
-				'alert',
-				'db_log'
-			);
-
-			return $result;
-		}
-
-		$data = $this->sanitize( $data );
-		$site = $this->get_active_site_for_action( $this->endpoint, $data['base_url'] );
-
-		if ( $site ) {
-			$incoming_roles    = isset( $data['roles'] ) && ! empty( $data['roles'] ) ? $data['roles'] : false;
-			$incoming_username = $data['username'];
-			$user              = get_user_by( 'login', $data['username'] );
-
-			unset( $data['username'] );
-			unset( $data['base_url'] );
-			unset( $data['roles'] );
-
-			if ( $user ) {
-				$data['ID']         = $user->ID;
-				$data['user_login'] = $user->user_login;
-			} else {
-				$data['user_login'] = $incoming_username;
-			}
-
-			if ( $user || ( $site['incoming_actions']['create'] && ! $user ) ) {
-				$data = $this->password_handler->handle_notification_password_data( $data, $site, $user );
-
-				try {
-					$maybe_user_id = wp_insert_user( $data );
-				} finally {
-					$this->password_handler->clear_incoming_password_hash();
-				}
-			} else {
-				$this->set_response_error( 'user_not_found', 404 );
-				Wprus_Logger::log(
-					sprintf(
-						// translators: %1$s is the username; %2$s is the caller.
-						__( 'Update action failed - "%1$s" from %2$s does not exist locally and the incoming Create action is not enabled.', 'wp-remote-users-sync' ),
-						$incoming_username,
-						$site['url']
-					),
-					'alert',
-					'db_log'
-				);
-
-				return false;
-			}
-
-			if ( isset( $data['user_pass'] ) ) {
-				$data['user_pass'] = '** HIDDEN **';
-			}
-
-			if ( is_wp_error( $maybe_user_id ) ) {
-				$error_code = $maybe_user_id->get_error_code();
-				$error_code = in_array( $error_code, array( 'existing_user_login', 'existing_user_email' ), true ) ? $error_code : 'user_update_failed';
-
-				$this->set_response_error( $error_code, in_array( $error_code, array( 'existing_user_login', 'existing_user_email' ), true ) ? 409 : 422 );
-				Wprus_Logger::log(
-					array(
-						'message' => sprintf(
-							// translators: %1$s is the error; %2$s is the username; %3$s is the caller.
-							__( 'Update action failed - "%1$s" for user "%2$s" from %3$s.', 'wp-remote-users-sync' ),
-							$maybe_user_id->get_error_message(),
-							$incoming_username,
-							$site['url']
-						),
-						'data'    => $maybe_user_id,
-					),
-					'alert',
-					'db_log'
-				);
-			} elseif ( $user ) {
-				$result = true;
-
-				Wprus_Logger::log(
-					array(
-						'message' => sprintf(
-							// translators: %1$s is the username, %2$s is the caller.
-							__( 'Update action - successfully updated user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
-							$incoming_username,
-							$site['url']
-						),
-						'data'    => $data,
-					),
-					'success',
-					'db_log'
-				);
-			} else {
-				$result = true;
-
-				Wprus_Logger::log(
-					array(
-						'message' => sprintf(
-							// translators: %1$s is the username; %2$s is the caller.
-							__( 'Update action aborted - performed Create action instead: "%1$s" from %2$s was not found locally.', 'wp-remote-users-sync' ),
-							$incoming_username,
-							$site['url']
-						),
-						'data'    => $data,
-					),
-					'warning',
-					'db_log'
-				);
-			}
-
-			if ( ! is_wp_error( $maybe_user_id ) && $incoming_roles ) {
-				$user = get_user_by( 'ID', $maybe_user_id );
-
-				if ( ! $this->role_handler->handle_notification_roles( $site, $user, $incoming_roles, $error ) ) {
-					$result                            = false;
-					$error['details']['account_saved'] = true;
-
-					$this->set_response_error( $error['code'], $error['status'], $error['details'] );
-				}
-			}
-		} else {
-			$this->set_response_error( 'update_not_allowed', 403 );
-			Wprus_Logger::log(
-				sprintf(
-					// translators: %s is the URL of the caller.
-					__( 'Update action failed - incoming update action not enabled for %s', 'wp-remote-users-sync' ),
-					$data['base_url']
-				),
-				'alert',
-				'db_log'
-			);
-		}
-
-		return $result;
+		return array_key_exists( 'previous_username', $data ) ?
+			$this->handle_update_with_username_change( $data ) :
+			$this->handle_update( $data );
 	}
 
 	/**
@@ -218,7 +91,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 					'' : $user->user_activation_key,
 			);
 
-			foreach ( $sites as $index => $site ) {
+			foreach ( $sites as $site ) {
 				$data = $this->password_handler->handle_notify_remote_data( $data, $site );
 				$data = $this->role_handler->handle_notify_remote_data( $data, $site, $user );
 
@@ -268,9 +141,324 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 		return $user_login;
 	}
 
+	/**
+	 * Handler to support changing a user's login name
+	 *
+	 * @param array $fields User fields being saved.
+	 * @param bool  $update Whether an existing account is being updated.
+	 * @param int   $user_id ID of the account being updated.
+	 * @return array User fields.
+	 */
+	public function handle_username_change( $fields, $update, $user_id ) {
+
+		if (
+			$fields &&
+			$update &&
+			$this->username_change &&
+			(int) $user_id === $this->username_change['user_id']
+		) {
+			$fields['user_login'] = $this->username_change['username'];
+		}
+
+		return $fields;
+	}
+
 	/*******************************************************************
 	 * Protected methods
 	 *******************************************************************/
+
+	/**
+	 * Update an account by its existing username, creating it when allowed.
+	 *
+	 * @param array $data Incoming request fields.
+	 * @return bool Whether the requested account changes were saved.
+	 */
+	protected function handle_update( $data ) {
+		$site = $this->get_update_site( $data );
+
+		if ( ! $site ) {
+			return false;
+		}
+
+		$data = $this->sanitize( $data );
+		$user = get_user_by( 'login', $data['username'] );
+
+		return $this->save_update( $data, $site, $user );
+	}
+
+	/**
+	 * Change the username of an existing account while applying its other updates.
+	 *
+	 * @param array $data Incoming request fields, including the previous username.
+	 * @return bool Whether the requested account changes were saved.
+	 */
+	protected function handle_update_with_username_change( $data ) {
+
+		if (
+			! is_string( $data['previous_username'] ) ||
+			'' === $data['previous_username'] ||
+			! isset( $data['username'] ) ||
+			! is_string( $data['username'] ) ||
+			! validate_username( $data['username'] ) ||
+			strlen( $data['username'] ) > 60 ||
+			sanitize_user( $data['username'], true ) !== $data['username']
+		) {
+			$this->set_response_error( 'invalid_update_request', 400 );
+			Wprus_Logger::log(
+				__( 'Update action failed - received an invalid username change request.', 'wp-remote-users-sync' ),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		$site = $this->get_update_site( $data );
+
+		if ( ! $site ) {
+			return false;
+		}
+
+		$user = get_user_by( 'login', $data['previous_username'] );
+
+		if ( ! $user ) {
+			$this->set_response_error( 'user_not_found', 404 );
+			Wprus_Logger::log(
+				sprintf(
+					// translators: %1$s is the previous username; %2$s is the caller.
+					__( 'Update action failed - user "%1$s" from %2$s does not exist locally, so the username cannot be changed.', 'wp-remote-users-sync' ),
+					$data['previous_username'],
+					$site['url']
+				),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		if ( ! isset( $data['identity_email'] ) || ! is_string( $data['identity_email'] ) || 0 !== strcasecmp( $user->user_email, $data['identity_email'] ) ) {
+			$this->set_response_error( 'identity_mismatch', 409 );
+			Wprus_Logger::log(
+				sprintf(
+					// translators: %1$s is the previous username; %2$s is the caller.
+					__( 'Update action failed - user "%1$s" from %2$s does not match the identifying email address.', 'wp-remote-users-sync' ),
+					$data['previous_username'],
+					$site['url']
+				),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		$owner = get_user_by( 'login', $data['username'] );
+
+		if ( $owner && $owner->ID !== $user->ID ) {
+			$this->set_response_error( 'existing_user_login', 409 );
+			Wprus_Logger::log(
+				sprintf(
+					// translators: %1$s is the new username; %2$s is the caller.
+					__( 'Update action failed - username "%1$s" from %2$s is already in use locally.', 'wp-remote-users-sync' ),
+					$data['username'],
+					$site['url']
+				),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		$this->username_change = array(
+			'user_id'  => $user->ID,
+			'username' => $data['username'],
+		);
+
+		$data = $this->sanitize( $data );
+
+		add_filter( 'wp_pre_insert_user_data', array( $this, 'handle_username_change' ), PHP_INT_MAX, 3 );
+
+		try {
+			return $this->save_update( $data, $site, $user );
+		} finally {
+			remove_filter( 'wp_pre_insert_user_data', array( $this, 'handle_username_change' ), PHP_INT_MAX );
+
+			$this->username_change = null;
+
+			clean_user_cache( $user );
+			clean_user_cache( $user->ID );
+		}
+	}
+
+	/**
+	 * Check incoming Update data and the sending site's permission.
+	 *
+	 * @param array $data Incoming request fields.
+	 * @return array|false Connected site settings, or false on failure.
+	 */
+	protected function get_update_site( $data ) {
+
+		if ( ! $this->validate( $data ) ) {
+			$this->set_response_error( 'invalid_update_request', 400 );
+			Wprus_Logger::log(
+				__( 'Update action failed - received invalid data.', 'wp-remote-users-sync' ),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		$site = $this->get_active_site_for_action( $this->endpoint, $data['base_url'] );
+
+		if ( ! $site ) {
+			$this->set_response_error( 'update_not_allowed', 403 );
+			Wprus_Logger::log(
+				sprintf(
+					// translators: %s is the URL of the caller.
+					__( 'Update action failed - incoming update action not enabled for %s', 'wp-remote-users-sync' ),
+					$data['base_url']
+				),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		return $site;
+	}
+
+	/**
+	 * Save account fields and roles for either type of Update request.
+	 *
+	 * @param array         $data Accepted user fields.
+	 * @param array         $site Connected site settings.
+	 * @param WP_User|false $user Existing account, if found.
+	 * @return bool Whether the requested account changes were saved.
+	 */
+	protected function save_update( $data, $site, $user ) {
+		$result            = false;
+		$incoming_roles    = isset( $data['roles'] ) && ! empty( $data['roles'] ) ? $data['roles'] : false;
+		$incoming_username = $data['username'];
+
+		unset( $data['username'] );
+		unset( $data['base_url'] );
+		unset( $data['roles'] );
+
+		if ( $user ) {
+			$data['ID']         = $user->ID;
+			$data['user_login'] = $user->user_login;
+		} else {
+			$data['user_login'] = $incoming_username;
+		}
+
+		if ( $user || ( $site['incoming_actions']['create'] && ! $user ) ) {
+			$data = $this->password_handler->handle_notification_password_data( $data, $site, $user );
+
+			try {
+				$maybe_user_id = wp_insert_user( $data );
+			} finally {
+				$this->password_handler->clear_incoming_password_hash();
+			}
+		} else {
+			$this->set_response_error( 'user_not_found', 404 );
+			Wprus_Logger::log(
+				sprintf(
+					// translators: %1$s is the username; %2$s is the caller.
+					__( 'Update action failed - "%1$s" from %2$s does not exist locally and the incoming Create action is not enabled.', 'wp-remote-users-sync' ),
+					$incoming_username,
+					$site['url']
+				),
+				'alert',
+				'db_log'
+			);
+
+			return false;
+		}
+
+		if ( isset( $data['user_pass'] ) ) {
+			$data['user_pass'] = '** HIDDEN **';
+		}
+
+		if ( is_wp_error( $maybe_user_id ) ) {
+			$error_code = $maybe_user_id->get_error_code();
+			$error_code = in_array( $error_code, array( 'existing_user_login', 'existing_user_email' ), true ) ? $error_code : 'user_update_failed';
+
+			$this->set_response_error( $error_code, in_array( $error_code, array( 'existing_user_login', 'existing_user_email' ), true ) ? 409 : 422 );
+			Wprus_Logger::log(
+				array(
+					'message' => sprintf(
+						// translators: %1$s is the error; %2$s is the username; %3$s is the caller.
+						__( 'Update action failed - "%1$s" for user "%2$s" from %3$s.', 'wp-remote-users-sync' ),
+						$maybe_user_id->get_error_message(),
+						$incoming_username,
+						$site['url']
+					),
+					'data'    => $maybe_user_id,
+				),
+				'alert',
+				'db_log'
+			);
+		} elseif ( $user ) {
+			$result = true;
+
+			Wprus_Logger::log(
+				array(
+					'message' => sprintf(
+						// translators: %1$s is the username, %2$s is the caller.
+						__( 'Update action - successfully updated user "%1$s" from %2$s.', 'wp-remote-users-sync' ),
+						$incoming_username,
+						$site['url']
+					),
+					'data'    => $data,
+				),
+				'success',
+				'db_log'
+			);
+		} else {
+			$result = true;
+
+			Wprus_Logger::log(
+				array(
+					'message' => sprintf(
+						// translators: %1$s is the username; %2$s is the caller.
+						__( 'Update action aborted - performed Create action instead: "%1$s" from %2$s was not found locally.', 'wp-remote-users-sync' ),
+						$incoming_username,
+						$site['url']
+					),
+					'data'    => $data,
+				),
+				'warning',
+				'db_log'
+			);
+		}
+
+		if ( ! is_wp_error( $maybe_user_id ) && $incoming_roles ) {
+			$user = get_user_by( 'ID', $maybe_user_id );
+
+			if ( ! $this->role_handler->handle_notification_roles( $site, $user, $incoming_roles, $error ) ) {
+				$result                            = false;
+				$error['details']['account_saved'] = true;
+
+				$this->set_response_error( $error['code'], $error['status'], $error['details'] );
+				Wprus_Logger::log(
+					sprintf(
+						// translators: %1$s is the username; %2$s is the caller.
+						__( 'Update action - user "%1$s" from %2$s was saved, but the requested roles could not all be applied.', 'wp-remote-users-sync' ),
+						$incoming_username,
+						$site['url']
+					),
+					'warning',
+					'db_log'
+				);
+			}
+		}
+
+		return $result;
+	}
 
 	/**
 	 * Validate account fields and any explicit password hash declaration.

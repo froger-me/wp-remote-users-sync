@@ -53,3 +53,5 @@ For encryption, token expiration, and browser requests, see [Message format and 
 - [OpenAPI 3.1 specification](openapi.yaml)
 
 The OpenAPI specification describes the HTTP request and response bodies. Its `x-wprus-decrypted-schema` entries are **documentation-only OpenAPI extensions** that describe the JSON inside the encrypted `wprusdata` value. They are not part of the WPRUS protocol or PHP implementation, and they are neither sent in requests nor processed by WPRUS.
+
+Update requests can rename an existing account by supplying `previous_username` together with its identifying email and the new `username`. See [Update](operations.md#update-post-wprusupdate) for the account checks and required receiver support.

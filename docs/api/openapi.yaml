@@ -740,6 +740,11 @@ components:
         -
           type: "object"
           properties:
+            previous_username:
+              type: "string"
+              minLength: 1
+              maxLength: 60
+              description: "Previous login name for an existing account rename. username is the new name; identity_email must match the original account email. Never creates an account when the original is missing."
             user_activation_key:
               type: "string"
     DeleteRequest:

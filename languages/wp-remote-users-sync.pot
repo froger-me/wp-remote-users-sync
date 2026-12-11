@@ -1529,19 +1529,19 @@ msgid "Update"
 msgstr ""
 
 #. %s is the username.
-#: inc/api/class-wprus-api-update.php:241
+#: inc/api/class-wprus-api-update.php:119
 #, php-format
 msgid "Update action - firing action for username \"%s\""
 msgstr ""
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:129
+#: inc/api/class-wprus-api-update.php:412
 #, php-format
 msgid "Update action - successfully updated user \"%1$s\" from %2$s."
 msgstr ""
 
 #. %1$s is the username; %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:145
+#: inc/api/class-wprus-api-update.php:428
 #, php-format
 msgid ""
 "Update action aborted - performed Create action instead: \"%1$s\" from %2$s "
@@ -1549,13 +1549,13 @@ msgid ""
 msgstr ""
 
 #. %1$s is the error; %2$s is the username; %3$s is the caller.
-#: inc/api/class-wprus-api-update.php:112
+#: inc/api/class-wprus-api-update.php:395
 #, php-format
 msgid "Update action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr ""
 
 #. %1$s is the username; %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:88
+#: inc/api/class-wprus-api-update.php:371
 #, php-format
 msgid ""
 "Update action failed - \"%1$s\" from %2$s does not exist locally and the "
@@ -1563,7 +1563,7 @@ msgid ""
 msgstr ""
 
 #. %s is the URL of the caller.
-#: inc/api/class-wprus-api-update.php:171
+#: inc/api/class-wprus-api-update.php:321
 #, php-format
 msgid "Update action failed - incoming update action not enabled for %s"
 msgstr ""
@@ -1736,4 +1736,36 @@ msgstr ""
 msgid ""
 "Yes - as long as the websites can reach each other, WP Remote User Sync will "
 "work."
+msgstr ""
+
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:450
+#, php-format
+msgid "Update action - user \"%1$s\" from %2$s was saved, but the requested roles could not all be applied."
+msgstr ""
+
+#: inc/api/class-wprus-api-update.php:208
+msgid "Update action failed - received an invalid username change request."
+msgstr ""
+
+#: inc/api/class-wprus-api-update.php:306
+msgid "Update action failed - received invalid data."
+msgstr ""
+
+#. %1$s is the previous username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:229
+#, php-format
+msgid "Update action failed - user \"%1$s\" from %2$s does not exist locally, so the username cannot be changed."
+msgstr ""
+
+#. %1$s is the previous username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:245
+#, php-format
+msgid "Update action failed - user \"%1$s\" from %2$s does not match the identifying email address."
+msgstr ""
+
+#. %1$s is the new username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:263
+#, php-format
+msgid "Update action failed - username \"%1$s\" from %2$s is already in use locally."
 msgstr ""

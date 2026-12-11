@@ -35,7 +35,7 @@ class Wprus_Integration_Simple_Membership {
 	 *******************************************************************/
 
 	/**
-	 * Check registration data after other filters have finished changing it.
+	 * Register account checks before SWPM and WordPress save records.
 	 *
 	 * @param Wprus_Integration $integration Shared plugin objects.
 	 */
@@ -46,24 +46,43 @@ class Wprus_Integration_Simple_Membership {
 
 			add_action( 'swpm_front_end_edit_profile_form_submitted', array( $this, 'validate_profile_email' ), PHP_INT_MAX );
 
-			add_filter( 'swpm_registration_data_before_save', array( $this, 'validate_registration' ), PHP_INT_MAX );
+			add_filter( 'swpm_registration_data_before_save', array( $this, 'validate_registration_before_member_save' ), PHP_INT_MAX );
+			add_filter( 'wp_pre_insert_user_data', array( $this, 'validate_registration_before_wordpress_save' ), PHP_INT_MAX - 1, 2 );
 		}
 	}
 
 	/**
-	 * Return an error before SWPM saves a conflicting member record.
+	 * Check registration when SWPM saves its member record first.
 	 *
 	 * @param array $member_info Member fields about to be saved by SWPM.
 	 * @return array Unchanged member fields.
 	 */
-	public function validate_registration( $member_info ) {
-		$errors = $this->identity->validate_registration( new WP_Error(), $member_info['user_name'], $member_info['email'] );
-
-		if ( $errors->has_errors() ) {
-			wp_die( esc_html( $errors->get_error_message() ), '', array( 'response' => 409 ) );
-		}
+	public function validate_registration_before_member_save( $member_info ) {
+		$this->validate_registration( $member_info['user_name'], $member_info['email'] );
 
 		return $member_info;
+	}
+
+	/**
+	 * Check registration when SWPM creates the WordPress account first.
+	 *
+	 * Some SWPM registration forms create the WordPress account before preparing
+	 * the member data. The member-save check runs too late for those forms.
+	 * Use WordPress's prepared values so add-on field names do not affect checks.
+	 *
+	 * @param array $data User fields WordPress is about to save.
+	 * @param bool  $update Whether this is an existing account.
+	 * @return array Unchanged user fields.
+	 */
+	public function validate_registration_before_wordpress_save( $data, $update ) {
+
+		if ( $update || ! SwpmUtils::is_rego_form_submitted() ) {
+			return $data;
+		}
+
+		$this->validate_registration( $data['user_login'], $data['user_email'] );
+
+		return $data;
 	}
 
 	/**
@@ -84,6 +103,25 @@ class Wprus_Integration_Simple_Membership {
 
 		if ( is_wp_error( $result ) ) {
 			wp_die( esc_html( $this->identity->get_public_error_message( $result, 'email_change' ) ), '', array( 'response' => 409 ) );
+		}
+	}
+
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
+
+	/**
+	 * Apply the same account checks regardless of which record SWPM saves first.
+	 *
+	 * @param string $username Username being registered.
+	 * @param string $email Email address being registered.
+	 * @return void
+	 */
+	private function validate_registration( $username, $email ) {
+		$errors = $this->identity->validate_registration( new WP_Error(), $username, $email );
+
+		if ( $errors->has_errors() ) {
+			wp_die( esc_html( $errors->get_error_message() ), '', array( 'response' => 409 ) );
 		}
 	}
 }
