@@ -441,3 +441,29 @@ If all handlers return, WPRUS stops its creation check without throwing its defa
 
 
 ___
+
+___
+
+## wprus_user_email_change_rejected
+
+```php
+do_action( 'wprus_user_email_change_rejected', int $user_id, WP_Error $error, array $data );
+```
+
+Runs when the final email check rejects an existing account's proposed email, before WordPress saves the account. `$data` contains the fields that were rejected. Use this action to undo changes your integration already made before calling `wp_update_user()`. The account update will return a WordPress error.
+
+```php
+add_action( 'wprus_user_email_change_rejected', function ( $user_id, $error, $data ) {
+    my_plugin_restore_changes_made_before_user_save( $user_id );
+}, 10, 3 );
+```
+
+___
+
+## wprus_password
+
+```php
+do_action( 'wprus_password', string $password, string $hash );
+```
+
+Runs after WPRUS's `wp_hash_password()` implementation produces a hash. The first argument is the original password; the second is the resulting hash. WPRUS temporarily stores that association and uses the account's saved hash to retrieve its original password for synchronization. Existing callbacks accepting only the first argument remain supported. Rejected overlong passwords use `'*'` for both arguments and are not collected.

@@ -92,7 +92,7 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 			);
 
 			foreach ( $sites as $site ) {
-				$data = $this->password_handler->handle_notify_remote_data( $data, $site );
+				$data = $this->password_handler->handle_notify_remote_data( $data, $site, $user );
 				$data = $this->role_handler->handle_notify_remote_data( $data, $site, $user );
 
 				$this->user_data[ $site['url'] ] = $data;

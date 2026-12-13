@@ -151,13 +151,17 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	 *
 	 * @param string                $class_name Integration class name.
 	 * @param Wprus_Api_Update|null $update Optional update sender.
+	 * @param Wprus_Api_Create|null $create Optional create sender.
+	 * @param Wprus_Api_Meta|null   $meta Optional metadata sender.
 	 * @return object Started integration.
 	 */
-	protected function start_integration( $class_name, $update = null ) {
+	protected function start_integration( $class_name, $update = null, $create = null, $meta = null ) {
 		$integration       = new $class_name( false );
 		$context           = new Wprus_Integration();
 		$context->settings = $this->settings;
 		$context->api      = array(
+			'create'   => $create,
+			'meta'     => $meta,
 			'identity' => new Wprus_Api_Identity( 'identity', $this->settings ),
 			'update'   => $update,
 			'password' => $this->action( 'password' ),

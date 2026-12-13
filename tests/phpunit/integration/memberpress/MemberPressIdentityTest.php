@@ -450,6 +450,95 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 		}
 	}
 
+	/**
+	 * A final email conflict restores the username and display name MemberPress wrote early.
+	 *
+	 * @return void
+	 */
+	public function test_final_email_rejection_restores_early_rename() {
+
+		if ( ! class_exists( 'MeprOptions' ) ) {
+			$this->markTestSkipped( 'MemberPress must be loaded.' );
+		}
+
+		$id = self::factory()->user->create(
+			array(
+				'user_login'   => 'mp-original@example.test',
+				'user_email'   => 'mp-original@example.test',
+				'display_name' => 'mp-original@example.test',
+			)
+		);
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update'] = true;
+
+		$this->reload_settings();
+		wp_set_current_user( $id );
+
+		$integration       = new Wprus_Integration_MemberPress( false );
+		$context           = new Wprus_Integration();
+		$context->settings = $this->settings;
+		$context->api      = array( 'identity' => new Wprus_Api_Identity( 'identity', $this->settings ) );
+		$options           = static function ( $options ) {
+			$options                    = clone $options;
+			$options->username_is_email = true;
+
+			return $options;
+		};
+		$filter            = static fn() => 'mp-rejected@example.test';
+		$remember          = new ReflectionMethod( $integration, 'remember_account' );
+		$rename            = new ReflectionMethod( MeprAccountCtrl::class, 'maybe_update_username_to_email' );
+
+		$integration->wprus_integration_run( $context );
+		add_filter( 'wp_pre_insert_user_data', array( $context->api['identity'], 'require_safe_email_change' ), PHP_INT_MAX, 3 );
+		$remember->setAccessible( true );
+		$rename->setAccessible( true );
+		$remember->invoke( $integration, get_userdata( $id ) );
+		add_filter( 'mepr_fetch_options', $options );
+
+		try {
+			$user = new MeprUser( $id );
+
+			$rename->invoke( MeprCtrlFactory::fetch( 'account' ), $user, 'mp-submitted@example.test' );
+			$this->assertSame( 'mp-submitted@example.test', get_userdata( $id )->user_login );
+			$this->assertSame( 'mp-submitted@example.test', get_userdata( $id )->display_name );
+
+			HttpMock::queue(
+				'https://wprus-peer.test/wprus/token/',
+				HttpMock::response(
+					wp_json_encode(
+						array(
+							'nonce'  => 'email-token',
+							'expiry' => time() + 600,
+						)
+					)
+				)
+			);
+			HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', HttpMock::response( '{"success":true,"data":{"username_exists":false,"email_exists":true}}' ) );
+			add_filter( 'pre_user_email', $filter, 100 );
+
+			$user->user_email = 'mp-submitted@example.test';
+
+			try {
+				$user->store();
+				$this->fail( 'The final email conflict must reject the save.' );
+			} catch ( MeprCreateException $error ) {
+				$this->assertNotEmpty( $error->getMessage() );
+			}
+
+			$saved = get_userdata( $id );
+
+			$this->assertSame( 'mp-original@example.test', $saved->user_login );
+			$this->assertSame( 'mp-original@example.test', $saved->user_email );
+			$this->assertSame( 'mp-original@example.test', $saved->display_name );
+			$this->assertFalse( get_user_by( 'login', 'mp-submitted@example.test' ) );
+			$this->assertSame( 'mp-original@example.test', wp_get_current_user()->user_login );
+		} finally {
+			remove_filter( 'mepr_fetch_options', $options );
+			remove_filter( 'pre_user_email', $filter, 100 );
+			remove_filter( 'wp_pre_insert_user_data', array( $context->api['identity'], 'require_safe_email_change' ), PHP_INT_MAX );
+		}
+	}
+
 	/*******************************************************************
 	 * Protected methods
 	 *******************************************************************/
@@ -460,7 +549,7 @@ class MemberPressIdentityTest extends Wprus_Feature_Test_Case {
 
 		global $wp_filter;
 
-		foreach ( array( 'mepr_validate_signup', 'wprus_user_creation_rejected', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'wprus_action_data', 'wp_pre_insert_user_data', 'init' ) as $hook ) {
+		foreach ( array( 'mepr_validate_signup', 'wprus_user_creation_rejected', 'wprus_validate_user_creation', 'mepr_validate_account', 'mepr_validate_account_ajax', 'wprus_action_data', 'wp_pre_insert_user_data', 'init', 'wprus_user_email_change_rejected' ) as $hook ) {
 
 			if ( ! isset( $wp_filter[ $hook ] ) ) {
 				continue;

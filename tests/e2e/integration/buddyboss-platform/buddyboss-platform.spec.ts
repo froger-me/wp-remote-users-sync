@@ -49,7 +49,7 @@ for (const outcome of ['available', 'username', 'email', 'unavailable']) {
         const account = await lookup(username);
         expect(account.ID).toBeGreaterThan(0);
         expect(account.activation).toContain('key=');
-        expect((await control.peer()).requests.filter(r => r.path === '/wprus/create/' && r.data.username === username)).toHaveLength(1);
+        expect((await control.peer()).requests.filter(r => r.path === '/wprus/create/' && r.data.username === username)).toHaveLength(0);
       } else {
         await expect(visitor.locator('body')).toContainText(outcome === 'unavailable' ? 'try again later' : outcome === 'username' ? 'username is already in use' : 'email address is already in use');
       }

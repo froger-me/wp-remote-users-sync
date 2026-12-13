@@ -8,6 +8,8 @@
 // Load the shared action helpers.
 require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
 
+use AnyapeWPTestTools\HttpMock;
+
 /**
  * Check plugin features.
  *
@@ -83,6 +85,206 @@ class PasswordActionTest extends Wprus_Feature_Test_Case {
 	 */
 	public static function password_disabled_cases() {
 		return array( array( 'create' ), array( 'update' ), array( 'password' ), array( 'update-new' ) );
+	}
+
+	/**
+	 * Supported WordPress password writes must keep account passwords separate.
+	 *
+	 * @return array Account save methods.
+	 */
+	public static function password_write_methods() {
+		return array( array( 'wp_insert_user' ), array( 'wp_update_user' ), array( 'wp_set_password' ) );
+	}
+
+	/**
+	 * Changing A's password cannot attach it to B's profile-only update.
+	 *
+	 * @dataProvider password_write_methods
+	 * @param string $method WordPress save method.
+	 * @return void
+	 */
+	public function test_passwords_are_not_shared_between_accounts( $method ) {
+		$first  = self::factory()->user->create( array( 'user_pass' => 'Original first password!' ) );
+		$second = self::factory()->user->create( array( 'user_pass' => 'Original second password!' ) );
+		$api    = $this->action( 'password' );
+		$site   = array( 'outgoing_actions' => array( 'password' => true ) );
+
+		wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		add_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10, 2 );
+
+		try {
+			$hash = wp_hash_password( 'Changed first password!' );
+
+			// A plugin may hash another password before saving the first account.
+			wp_hash_password( 'Unrelated password!' );
+
+			if ( 'wp_insert_user' === $method ) {
+				$this->assertSame(
+					$first,
+					wp_insert_user(
+						array(
+							'ID'         => $first,
+							'user_login' => get_userdata( $first )->user_login,
+							'user_email' => get_userdata( $first )->user_email,
+							'user_pass'  => $hash,
+						)
+					)
+				);
+			} elseif ( 'wp_update_user' === $method ) {
+				$this->assertSame(
+					$first,
+					wp_update_user(
+						array(
+							'ID'        => $first,
+							'user_pass' => 'Changed first password!',
+						)
+					)
+				);
+			} else {
+				wp_set_password( 'Changed first password!', $first );
+			}
+
+			$this->assertSame(
+				$second,
+				wp_update_user(
+					array(
+						'ID'         => $second,
+						'first_name' => 'Accepted profile edit',
+					)
+				)
+			);
+
+			$user = get_userdata( $first );
+			$data = $api->handle_notify_remote_data( array( 'username' => $user->user_login ), $site, $user );
+
+			$this->assertSame( 'Changed first password!', $data['user_pass'] );
+
+			$user = get_userdata( $second );
+			$data = $api->handle_notify_remote_data(
+				array(
+					'username'   => $user->user_login,
+					'first_name' => $user->first_name,
+				),
+				$site,
+				$user
+			);
+
+			$this->assertArrayNotHasKey( 'user_pass', $data );
+			$this->assertTrue( $this->action( 'update' )->receive( $data + array( 'base_url' => 'https://wprus-peer.test' ) ) );
+			$this->assertTrue( wp_check_password( 'Original second password!', get_userdata( $second )->user_pass ) );
+		} finally {
+			remove_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10 );
+		}
+	}
+
+	/**
+	 * Create sends the saved account's password even if another password was hashed last.
+	 *
+	 * @return void
+	 */
+	public function test_creation_uses_its_own_password() {
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['create']   = true;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+
+		$password = $this->action( 'password' );
+		$create   = $this->action( 'create' );
+		$sent     = array();
+		$hash     = static function ( $data ) {
+			wp_hash_password( 'Unrelated password!' );
+
+			return $data;
+		};
+		$capture  = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[] = $data;
+		};
+
+		add_action( 'wprus_password', array( $password, 'handle_password_creation' ), 10, 2 );
+		add_action( 'user_register', array( $create, 'notify_remote' ), PHP_INT_MAX - 100 );
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+
+		add_filter( 'wp_pre_insert_user_data', $hash, 20 );
+
+		HttpMock::queue(
+			'https://wprus-peer.test/wprus/token/',
+			HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'password-token',
+						'expiry' => time() + 600,
+					)
+				)
+			)
+		);
+		HttpMock::queue( 'https://wprus-peer.test/wprus/create/', HttpMock::response( '{"success":true}' ) );
+
+		try {
+			$id = wp_create_user( 'password_owner', 'Chosen creation password!', 'password-owner@example.test' );
+
+			$this->assertIsInt( $id );
+			$this->assertCount( 1, $sent );
+			$this->assertSame( 'Chosen creation password!', $sent[0]['user_pass'] );
+			$this->assertTrue( wp_check_password( $sent[0]['user_pass'], get_userdata( $id )->user_pass ) );
+		} finally {
+			remove_action( 'wprus_password', array( $password, 'handle_password_creation' ), 10 );
+			remove_action( 'user_register', array( $create, 'notify_remote' ), PHP_INT_MAX - 100 );
+			remove_action( 'wprus_after_firing_action', $capture );
+			remove_filter( 'wp_pre_insert_user_data', $hash, 20 );
+		}
+	}
+
+	/**
+	 * A scheduled reset cannot pick up a second account's later password change.
+	 *
+	 * @return void
+	 */
+	public function test_scheduled_reset_uses_its_own_password() {
+		$first  = self::factory()->user->create( array( 'user_pass' => 'Original first password!' ) );
+		$second = self::factory()->user->create( array( 'user_pass' => 'Original second password!' ) );
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+
+		$api     = $this->action( 'password' );
+		$sent    = array();
+		$capture = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[] = $data;
+		};
+
+		add_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10, 2 );
+		add_action( 'password_reset', array( $api, 'schedule_shutdown' ), PHP_INT_MAX - 100, 2 );
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+
+		HttpMock::queue(
+			'https://wprus-peer.test/wprus/token/',
+			HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'password-token',
+						'expiry' => time() + 600,
+					)
+				)
+			)
+		);
+		HttpMock::queue( 'https://wprus-peer.test/wprus/password/', HttpMock::response( '{"success":true}' ) );
+
+		try {
+			reset_password( get_userdata( $first ), 'Changed first password!' );
+			wp_set_password( 'Changed second password!', $second );
+			$api->notify_remote();
+
+			$this->assertCount( 1, $sent );
+			$this->assertSame( get_userdata( $first )->user_login, $sent[0]['username'] );
+			$this->assertSame( 'Changed first password!', $sent[0]['user_pass'] );
+		} finally {
+			remove_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10 );
+			remove_action( 'password_reset', array( $api, 'schedule_shutdown' ), PHP_INT_MAX - 100 );
+			remove_action( 'shutdown', array( $api, 'notify_remote' ), PHP_INT_MAX - 100 );
+			remove_action( 'wprus_after_firing_action', $capture );
+			wp_cache_delete( 'wprus_api_password_user', 'wprus' );
+		}
 	}
 
 	/** A permitted password change creates a usable password. */

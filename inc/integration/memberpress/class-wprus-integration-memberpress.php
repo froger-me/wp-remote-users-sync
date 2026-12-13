@@ -42,6 +42,7 @@ class Wprus_Integration_MemberPress extends Wprus_Integration_Base {
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
 			add_action( 'wprus_user_creation_rejected', array( $this, 'handle_cart_creation_result' ), 10, 4 );
 			add_action( 'init', array( $this, 'check_email_before_username_change' ), 9 );
+			add_action( 'wprus_user_email_change_rejected', array( $this, 'restore_rejected_account' ) );
 
 			add_filter( 'wprus_validate_user_creation', array( $this, 'validate_cart_creation' ), 10 );
 			add_filter( 'wprus_action_data', array( $this, 'attach_previous_username' ), PHP_INT_MAX - 1, 2 );
@@ -204,6 +205,45 @@ class Wprus_Integration_MemberPress extends Wprus_Integration_Base {
 	}
 
 	/**
+	 * Undo MemberPress's early rename after the final email check rejects the save.
+	 *
+	 * @param int $user_id Account being updated.
+	 * @return void
+	 */
+	public function restore_rejected_account( $user_id ) {
+
+		if ( ! isset( $this->original_accounts[ $user_id ] ) ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$old  = $this->original_accounts[ $user_id ];
+		$user = get_userdata( $user_id );
+
+		if ( $user && $user->user_login !== $old['username'] ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WordPress cannot restore user_login through wp_update_user().
+			$wpdb->update(
+				$wpdb->users,
+				array(
+					'user_login'   => $old['username'],
+					'display_name' => $old['display_name'],
+				),
+				array( 'ID' => $user_id ),
+				array( '%s', '%s' ),
+				array( '%d' )
+			);
+			clean_user_cache( $user );
+
+			if ( get_current_user_id() === (int) $user_id ) {
+				wp_set_current_user( 0 );
+				wp_set_current_user( $user_id );
+				wp_set_auth_cookie( $user_id, true );
+			}
+		}
+	}
+
+	/**
 	 * Identify the existing remote account when MemberPress renamed the local one.
 	 *
 	 * @param array  $data Outgoing account fields.
@@ -241,8 +281,9 @@ class Wprus_Integration_MemberPress extends Wprus_Integration_Base {
 
 		if ( ! isset( $this->original_accounts[ $user->ID ] ) ) {
 			$this->original_accounts[ $user->ID ] = array(
-				'username' => $user->user_login,
-				'email'    => $user->user_email,
+				'username'     => $user->user_login,
+				'email'        => $user->user_email,
+				'display_name' => $user->display_name,
 			);
 		}
 	}

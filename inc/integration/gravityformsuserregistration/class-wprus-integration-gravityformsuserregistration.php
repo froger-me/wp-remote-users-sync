@@ -23,6 +23,24 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_B
 	 * @var array
 	 */
 	private $feed_meta = array();
+	/**
+	 * Account fields and metadata before Gravity Forms starts an update.
+	 *
+	 * @var array
+	 */
+	private $before_updates = array();
+	/**
+	 * Accounts whose successful update did not include a password change.
+	 *
+	 * @var array
+	 */
+	private $profile_only_users = array();
+	/**
+	 * Metadata keys restored after a rejected save, indexed by username.
+	 *
+	 * @var array
+	 */
+	private $restored_meta = array();
 
 	/*******************************************************************
 	 * Public methods
@@ -38,14 +56,166 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_B
 		$this->init_user_completion( $integration );
 
 		add_action( 'gform_user_registered', array( $this, 'track_completed_user' ), PHP_INT_MAX );
-		add_action( 'gform_user_updated', array( $this, 'track_completed_user' ), PHP_INT_MAX );
+		add_action( 'gform_user_updated', array( $this, 'track_updated_user' ), PHP_INT_MAX, 4 );
+
+		add_filter( 'wprus_action_data', array( $this, 'remove_rejected_fields' ), PHP_INT_MAX, 2 );
+		add_filter( 'wprus_allow_outgoing_action', array( $this, 'skip_restored_metadata' ), PHP_INT_MAX, 4 );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
+			add_action( 'wprus_user_email_change_rejected', array( $this, 'restore_rejected_update' ) );
+
+			add_filter( 'gform_user_registration_update_user_id', array( $this, 'remember_update' ), PHP_INT_MAX, 4 );
 			add_filter( 'gform_user_registration_meta_value', array( $this, 'remember_feed_settings' ), PHP_INT_MAX, 5 );
 			add_filter( 'gform_disable_registration', array( $this, 'check_before_processing' ), PHP_INT_MAX, 3 );
 			add_filter( 'gform_user_registration_validation', array( $this, 'validate_form' ), PHP_INT_MAX, 3 );
 			add_filter( 'gform_gravityformsuserregistration_pre_process_feeds', array( $this, 'validate_feeds' ), PHP_INT_MAX, 3 );
 		}
+	}
+
+	/**
+	 * Collect a password only when this update supplied one, including delayed feeds.
+	 *
+	 * @param int          $user_id Saved account ID.
+	 * @param array        $feed Processed feed.
+	 * @param array        $entry Saved submission.
+	 * @param string|false $password Submitted password, when supplied.
+	 * @return void
+	 */
+	public function track_updated_user( $user_id, $feed, $entry, $password ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Gravity Forms passes the feed before the entry.
+		$user = get_userdata( $user_id );
+
+		unset( $this->before_updates[ $user_id ] );
+
+		if ( $password || gform_get_meta( $entry['id'], 'userregistration_password' ) ) {
+			unset( $this->profile_only_users[ $user->user_login ] );
+
+			$this->track_completed_user( $user_id );
+		} else {
+			$this->profile_only_users[ $user->user_login ] = true;
+
+			$this->track_account( $user_id );
+		}
+	}
+
+	/**
+	 * Remember the account before Gravity Forms writes its mapped metadata.
+	 *
+	 * @param int   $user_id Selected account ID.
+	 * @param array $entry Submission being processed.
+	 * @param array $form Form definition.
+	 * @param array $feed Selected feed.
+	 * @return int Unchanged account ID.
+	 */
+	public function remember_update( $user_id, $entry, $form, $feed ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Gravity Forms supplies entry and form before the feed.
+
+		if ( $user_id && gf_user_registration()->is_update_feed( $feed ) && ! isset( $this->before_updates[ $user_id ] ) ) {
+			$this->before_updates[ $user_id ] = array(
+				'user' => get_userdata( $user_id ),
+				'meta' => get_user_meta( $user_id ),
+			);
+		}
+
+		return $user_id;
+	}
+
+	/**
+	 * Restore earlier metadata writes when the final email check rejects the save.
+	 *
+	 * @param int $user_id Account being updated.
+	 * @return void
+	 */
+	public function restore_rejected_update( $user_id ) {
+
+		if ( ! isset( $this->before_updates[ $user_id ] ) ) {
+			return;
+		}
+
+		$before   = $this->before_updates[ $user_id ];
+		$current  = get_user_meta( $user_id );
+		$username = $before['user']->user_login;
+
+		foreach ( array_unique( array_merge( array_keys( $before['meta'] ), array_keys( $current ) ) ) as $key ) {
+			$values = $before['meta'][ $key ] ?? array();
+
+			if ( ( $current[ $key ] ?? array() ) === $values ) {
+				continue;
+			}
+
+			$this->restored_meta[ $username ][ $key ] = true;
+
+			delete_user_meta( $user_id, $key );
+
+			foreach ( $values as $value ) {
+				add_user_meta( $user_id, $key, wp_slash( maybe_unserialize( $value ) ) );
+			}
+		}
+
+		global $wpdb;
+
+		// Gravity Forms can save these two properties while processing custom mappings.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Restore the earlier writes without reapplying the email filter that rejected this save.
+		$wpdb->update(
+			$wpdb->users,
+			array(
+				'user_url'      => $before['user']->user_url,
+				'user_nicename' => $before['user']->user_nicename,
+			),
+			array( 'ID' => $user_id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		clean_user_cache( $user_id );
+
+		$this->profile_only_users[ $username ] = true;
+
+		$this->track_account( $user_id );
+	}
+
+	/**
+	 * Exclude unchanged passwords and metadata already restored after rejection.
+	 *
+	 * @param array  $data Outgoing fields.
+	 * @param string $endpoint Operation being sent.
+	 * @return array Fields that belong to accepted changes.
+	 */
+	public function remove_rejected_fields( $data, $endpoint ) {
+		$username = $data['username'] ?? '';
+
+		if ( 'update' === $endpoint && isset( $this->profile_only_users[ $username ] ) && ! isset( $this->completed_users[ $username ] ) ) {
+			unset( $data['user_pass'], $data['user_pass_is_hash'], $data['user_pass_hash_type'] );
+		}
+
+		if ( 'meta' === $endpoint && isset( $this->restored_meta[ $username ] ) ) {
+
+			foreach ( array( 'add', 'update', 'delete' ) as $operation ) {
+
+				foreach ( $this->restored_meta[ $username ] as $key => $unused ) {
+					unset( $data[ $operation ][ $key ] );
+				}
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Skip Metadata when removing rejected changes leaves nothing to send.
+	 *
+	 * @param bool   $allowed Earlier sending decision.
+	 * @param string $endpoint Operation being sent.
+	 * @param string $url Receiving address.
+	 * @param array  $data Collected changes.
+	 * @return bool Whether an operation remains to be sent.
+	 */
+	public function skip_restored_metadata( $allowed, $endpoint, $url, $data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- The common filter supplies the receiving address before account fields.
+
+		if ( ! $allowed || 'meta' !== $endpoint || ! isset( $this->restored_meta[ $data['username'] ?? '' ] ) ) {
+			return $allowed;
+		}
+
+		$data = $this->remove_rejected_fields( $data, $endpoint );
+
+		return ! empty( $data['add'] ) || ! empty( $data['update'] ) || ! empty( $data['delete'] );
 	}
 
 	/**

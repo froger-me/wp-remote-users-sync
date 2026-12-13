@@ -26,6 +26,26 @@ Filter the data sent to a remote site.
 
 ___
 
+## wprus_allow_outgoing_action
+
+```php
+apply_filters( 'wprus_allow_outgoing_action', bool $allowed, string $endpoint, string $url, array $data );
+```
+
+Return `false` to skip sending this action, before requesting a security token or preparing the outgoing fields. No HTTP request is made. The sender returns a response code of `0` and empty response fields. The default is `true`.
+
+`$endpoint` is the operation, such as `create` or `update`; `$url` is the receiving site; `$data` contains the account fields before `wprus_action_data` runs. Preserve an earlier `false` decision.
+
+```php
+add_filter( 'wprus_allow_outgoing_action', function ( $allowed, $endpoint, $url, $data ) {
+    $user = get_user_by( 'login', $data['username'] ?? '' );
+
+    return $allowed && ( ! $user || ! get_user_meta( $user->ID, 'my_plugin_pending_approval', true ) );
+}, 10, 4 );
+```
+
+___
+
 ## wprus_actions
 
 ```php

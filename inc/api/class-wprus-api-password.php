@@ -29,8 +29,8 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 */
 	public function init_notification_hooks() {
 		add_action( 'password_reset', array( $this, 'schedule_shutdown' ), PHP_INT_MAX - 100, 2 );
-		add_action( 'wprus_password', array( $this, 'handle_password_creation' ), 10, 1 );
-		add_action( 'wp_set_password', array( $this, 'handle_password_creation' ), PHP_INT_MAX - 100, 1 );
+		add_action( 'wprus_password', array( $this, 'handle_password_creation' ), 10, 2 );
+		add_action( 'wp_set_password', array( $this, 'handle_password_set' ), PHP_INT_MAX - 100, 2 );
 		add_action( 'wp_update_user', array( $this, 'handle_password_update' ), PHP_INT_MAX - 100, 3 );
 	}
 
@@ -38,10 +38,12 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * Remember a new password for permitted outgoing synchronization.
 	 *
 	 * @param string $password New password.
+	 * @param string $hash Resulting password hash.
 	 * @return void No value is returned.
 	 */
-	public function handle_password_creation( $password ) {
-		$plain_text_pwd = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+	public function handle_password_creation( $password, $hash ) {
+		$passwords      = (array) wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		$plain_text_pwd = $passwords[ $hash ] ?? false;
 		$handled        =
 			(
 				'*' === $password ||
@@ -58,7 +60,24 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 			return;
 		}
 
-		wp_cache_set( 'wprus_api_password_plain_text_pwd', $password, 'wprus' );
+		$passwords[ $hash ] = $password;
+
+		wp_cache_set( 'wprus_api_password_plain_text_pwd', $passwords, 'wprus' );
+	}
+
+	/**
+	 * Capture saved passwords when another plugin provides wp_hash_password().
+	 *
+	 * @param string $password Original password.
+	 * @param int    $user_id Account whose password was set.
+	 * @return void
+	 */
+	public function handle_password_set( $password, $user_id ) {
+		$user = get_userdata( $user_id );
+
+		if ( $user && wp_check_password( $password, $user->user_pass, $user_id ) ) {
+			$this->handle_password_creation( $password, $user->user_pass );
+		}
 	}
 
 	/**
@@ -71,8 +90,8 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 */
 	public function handle_password_update( $user_id, $user_data, $userdata_raw ) {
 
-		if ( isset( $userdata_raw['user_pass'] ) ) {
-			wp_cache_set( 'wprus_api_password_plain_text_pwd', $userdata_raw['user_pass'], 'wprus' );
+		if ( isset( $userdata_raw['user_pass'] ) && wp_check_password( $userdata_raw['user_pass'], $user_data['user_pass'], $user_id ) ) {
+			$this->handle_password_creation( $userdata_raw['user_pass'], $user_data['user_pass'] );
 		}
 	}
 
@@ -196,14 +215,16 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	/**
 	 * Add the password to outgoing user fields when permitted.
 	 *
-	 * @param array $data User fields to send.
-	 * @param array $site Receiving site settings.
+	 * @param array   $data User fields to send.
+	 * @param array   $site Receiving site settings.
+	 * @param WP_User $user Account whose fields are being sent.
 	 * @return array Updated user fields.
 	 */
-	public function handle_notify_remote_data( $data, $site ) {
+	public function handle_notify_remote_data( $data, $site, $user ) {
 
 		if ( $site['outgoing_actions']['password'] ) {
-			$pass = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			$passwords = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			$pass      = $passwords[ $user->user_pass ] ?? false;
 
 			if ( $pass ) {
 				$data['user_pass'] = $pass;
@@ -326,7 +347,8 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return void No value is returned.
 	 */
 	public function schedule_shutdown( $user, $new_pass ) {
-		wp_cache_set( 'wprus_api_password_plain_text_pwd', $new_pass, 'wprus' );
+		$this->handle_password_set( $new_pass, $user->ID );
+
 		wp_cache_set( 'wprus_api_password_user', $user, 'wprus' );
 		add_action( 'shutdown', array( $this, 'notify_remote' ), PHP_INT_MAX - 100 );
 	}
@@ -337,11 +359,13 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return void No value is returned.
 	 */
 	public function notify_remote() {
-		$sites = $this->settings->get_sites( $this->endpoint, 'outgoing' );
-		$pass  = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
-		$user  = wp_cache_get( 'wprus_api_password_user', 'wprus' );
+		$sites     = $this->settings->get_sites( $this->endpoint, 'outgoing' );
+		$user      = wp_cache_get( 'wprus_api_password_user', 'wprus' );
+		$user      = $user ? get_userdata( $user->ID ) : false;
+		$passwords = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		$pass      = $user ? ( $passwords[ $user->user_pass ] ?? false ) : false;
 
-		if ( ! empty( $sites ) ) {
+		if ( $user && $pass && ! empty( $sites ) ) {
 			$data = array(
 				'username'  => $user->user_login,
 				'user_pass' => $pass,

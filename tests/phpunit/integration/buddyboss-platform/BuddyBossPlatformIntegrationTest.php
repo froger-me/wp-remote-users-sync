@@ -210,7 +210,7 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		$this->assertTrue( wp_check_password( 'password' === $outcome ? $fields['pass1'] : $password, $user->user_pass, $id ) );
 
 		if ( 'password' === $outcome ) {
-			$this->assertSame( $fields['pass1'], wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' ) );
+			$this->assertSame( $fields['pass1'], wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $id )->user_pass ] );
 		}
 	}
 
@@ -273,7 +273,7 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 		$this->assertSame( 'bb-member@example.test', $user->user_email );
 		$this->assertTrue( wp_check_password( 'Accepted-Member-Password!42', $user->user_pass, $id ) );
-		$this->assertSame( 'Accepted-Member-Password!42', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' ) );
+		$this->assertSame( 'Accepted-Member-Password!42', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $id )->user_pass ] );
 	}
 
 	/**
@@ -326,6 +326,70 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		}
 	}
 
+	/**
+	 * No account data may leave before activation; Create then includes the chosen password.
+	 *
+	 * @return void
+	 */
+	public function test_pending_signup_is_not_sent() {
+		$this->require_buddyboss();
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['create'] = true;
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['meta'] = true;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_meta']            = array( 'bb_custom' );
+
+		$this->reload_settings();
+
+		$create      = $this->action( 'create' );
+		$meta        = $this->action( 'meta' );
+		$integration = $this->start_buddyboss( $create, $meta );
+		$sent        = array();
+		$capture     = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[] = array( $endpoint, $data );
+		};
+
+		$create->init_notification_hooks();
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+		$this->queue_registration( 'available' );
+		wp_set_current_user( 0 );
+
+		try {
+			$result = bp_core_validate_user_signup( 'wprustestbbpending', 'bb-pending@example.test' );
+			$id     = bp_core_signup_user( $result['user_name'], 'Chosen password!', $result['user_email'], array( 'password' => wp_hash_password( 'Chosen password!' ) ) );
+
+			$this->assertIsInt( $id );
+			update_user_meta( $id, 'bb_custom', 'Saved before activation' );
+			$integration->send_activated_accounts();
+			$this->assertSame( array(), $sent );
+
+			foreach ( array( 'create', 'update', 'password', 'meta' ) as $endpoint ) {
+				$this->assertFalse( apply_filters( 'wprus_allow_outgoing_action', true, $endpoint, 'https://wprus-peer.test', array( 'username' => $result['user_name'] ) ) );
+			}
+
+			$pending = BP_Signup::get( array( 'user_login' => $result['user_name'] ) );
+
+			$this->assertSame( $id, bp_core_activate_signup( $pending['signups'][0]->activation_key ) );
+			$this->queue_send( 'create' );
+			$integration->send_activated_accounts();
+			$integration->send_activated_accounts();
+			$this->assertCount( 1, $sent );
+			$this->assertSame( 'create', $sent[0][0] );
+			$this->assertTrue( $sent[0][1]['user_pass_is_hash'] );
+			$this->assertTrue( wp_check_password( 'Chosen password!', $sent[0][1]['user_pass'] ) );
+			$this->queue_send( 'meta' );
+			$meta->notify_remote();
+			$this->assertCount( 2, $sent );
+			$this->assertSame( 'meta', $sent[1][0] );
+			$this->assertSame( 'Saved before activation', $sent[1][1]['update']['bb_custom'][0]['meta_value'] );
+		} finally {
+			remove_action( 'user_register', array( $create, 'notify_remote' ), PHP_INT_MAX - 100 );
+			remove_action( 'wprus_after_firing_action', $capture );
+		}
+	}
+
 	/*******************************************************************
 	 * Protected methods
 	 *******************************************************************/
@@ -352,12 +416,20 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		}
 	}
 
-	/** Start the integration with WordPress's creation guard enabled. */
-	private function start_buddyboss() {
-		$this->start_integration( Wprus_Integration_BuddyBoss_Platform::class );
+	/**
+	 * Start the integration with WordPress's creation guard enabled.
+	 *
+	 * @param Wprus_Api_Create|null $create Optional Create sender.
+	 * @param Wprus_Api_Meta|null   $meta Optional Metadata sender.
+	 * @return Wprus_Integration_BuddyBoss_Platform Started integration.
+	 */
+	private function start_buddyboss( $create = null, $meta = null ) {
+		$integration = $this->start_integration( Wprus_Integration_BuddyBoss_Platform::class, null, $create, $meta );
 
 		$this->guard = new Wprus_Api_Identity( 'identity', $this->settings );
 
 		add_filter( 'wp_pre_insert_user_data', array( $this->guard, 'require_validated_creation' ), PHP_INT_MAX, 4 );
+
+		return $integration;
 	}
 }

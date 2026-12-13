@@ -294,6 +294,8 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 		gform_update_meta( $entry['id'], 'userregistration_password', $hash, $form['id'] );
 		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
 
+		$this->queue_registration( 'available' );
+
 		try {
 			$result = $updating ? gf_user_registration()->update_user( $entry, $form, $feed ) : gf_user_registration()->create_user( $entry, $form, $feed, '', $hash );
 
@@ -320,6 +322,136 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 			}
 		} finally {
 			remove_action( 'wprus_after_firing_action', $capture );
+		}
+	}
+
+	/**
+	 * Profile edits must not send a password, regardless of the Update switch.
+	 *
+	 * @return void
+	 */
+	public function test_profile_only_update_does_not_send_password() {
+		$this->require_plugin( 'gf_user_registration' );
+
+		list( $form, $feed, $entry ) = $this->gravity_form( true );
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+
+		$update      = $this->action( 'update' );
+		$integration = $this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class, $update );
+		$password    = get_userdata( $entry['created_by'] )->user_pass;
+		$sent        = array();
+		$capture     = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[] = array( $endpoint, $data );
+		};
+
+		$this->queue_registration( 'available' );
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+
+		try {
+			$this->assertIsArray( gf_user_registration()->update_user( $entry, $form, $feed ) );
+			$this->assertSame( $password, get_userdata( $entry['created_by'] )->user_pass );
+			$this->queue_send( 'update' );
+			$update->notify_remote();
+			$integration->send_saved_passwords();
+			$this->assertCount( 1, $sent );
+			$this->assertSame( 'update', $sent[0][0] );
+			$this->assertArrayNotHasKey( 'user_pass', $sent[0][1] );
+
+			$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update'] = false;
+
+			$this->reload_settings();
+
+			$integration = $this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class );
+
+			$this->assertIsArray( gf_user_registration()->update_user( $entry, $form, $feed ) );
+			$integration->send_saved_passwords();
+			$this->assertCount( 1, $sent );
+		} finally {
+			remove_action( 'wprus_after_firing_action', $capture );
+		}
+	}
+
+	/**
+	 * A rejected final email restores mapped metadata, including deleted and multiple values.
+	 *
+	 * @return void
+	 */
+	public function test_final_email_rejection_restores_metadata() {
+		$this->require_plugin( 'gf_user_registration' );
+
+		list( $form, $feed, $entry ) = $this->gravity_form( true );
+		$id                          = $entry['created_by'];
+		$feed['meta']['userMeta']    = array(
+			array(
+				'key'   => 'department',
+				'value' => '3',
+			),
+			array(
+				'key'   => 'new_field',
+				'value' => '3',
+			),
+			array(
+				'key'   => 'removed_field',
+				'value' => '4',
+			),
+		);
+
+		add_user_meta( $id, 'department', 'One' );
+		add_user_meta( $id, 'department', "Two's" );
+		add_user_meta( $id, 'removed_field', 'Keep' );
+
+		$before      = get_user_meta( $id );
+		$update      = $this->action( 'update' );
+		$integration = $this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class, $update );
+		$filter      = static fn( $email ) => 'gf-changed@example.test' === $email ? 'gf-rejected@example.test' : $email;
+		$before_user = get_userdata( $id );
+
+		$guard = new Wprus_Api_Identity( 'identity', $this->settings );
+
+		add_filter( 'wp_pre_insert_user_data', array( $guard, 'require_safe_email_change' ), PHP_INT_MAX, 3 );
+		$this->queue_registration( 'email' );
+		add_filter( 'pre_user_email', $filter, 100 );
+
+		try {
+			$this->assertWPError( gf_user_registration()->update_user( $entry, $form, $feed ) );
+			$this->assertSame( 'gf-original@example.test', get_userdata( $id )->user_email );
+			$this->assertEquals( $before, get_user_meta( $id ) );
+			$this->assertSame( $before_user->user_url, get_userdata( $id )->user_url );
+			$this->assertSame( $before_user->user_nicename, get_userdata( $id )->user_nicename );
+
+			$data = apply_filters(
+				'wprus_action_data',
+				array(
+					'username' => get_userdata( $id )->user_login,
+					'update'   => array(
+						'first_name' => array(
+							array(
+								'meta_value' => 'Completed', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Simulated outgoing data.
+								'prev_value' => '',
+							),
+						),
+					),
+				),
+				'meta',
+				'https://wprus-peer.test'
+			);
+
+			$this->assertArrayNotHasKey( 'first_name', $data['update'] );
+			$this->assertFalse( apply_filters( 'wprus_allow_outgoing_action', true, 'meta', 'https://wprus-peer.test', $data ) );
+
+			$data['update']['unrelated'] = array(
+				array(
+					'meta_value' => 'Accepted', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Simulated outgoing data.
+					'prev_value' => '',
+				),
+			);
+
+			$this->assertTrue( apply_filters( 'wprus_allow_outgoing_action', true, 'meta', 'https://wprus-peer.test', $data ) );
+		} finally {
+			remove_filter( 'pre_user_email', $filter, 100 );
+			remove_filter( 'wp_pre_insert_user_data', array( $guard, 'require_safe_email_change' ), PHP_INT_MAX );
 		}
 	}
 }

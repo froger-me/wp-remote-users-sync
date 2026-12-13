@@ -45,29 +45,24 @@ if ( ! function_exists( 'wp_hash_password' ) && Wprus_Settings::is_configured() 
 		global $wp_hasher;
 
 		if ( ! empty( $wp_hasher ) ) {
-			do_action( 'wprus_password', $password );
+			$hash = $wp_hasher->HashPassword( trim( $password ) );
+		} elseif ( strlen( $password ) > 4096 ) {
+			$hash = '*';
+		} else {
+			$algorithm = apply_filters( 'wp_hash_password_algorithm', PASSWORD_BCRYPT );
+			$options   = apply_filters( 'wp_hash_password_options', array(), $algorithm );
 
-			return $wp_hasher->HashPassword( trim( $password ) );
+			if ( PASSWORD_BCRYPT !== $algorithm ) {
+				$hash = password_hash( $password, $algorithm, $options );
+			} else {
+				$password_to_hash = base64_encode( hash_hmac( 'sha384', trim( $password ), 'wp-sha384', true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+				$hash             = '$wp' . password_hash( $password_to_hash, $algorithm, $options );
+			}
 		}
 
-		if ( strlen( $password ) > 4096 ) {
-			do_action( 'wprus_password', '*' );
+		do_action( 'wprus_password', '*' === $hash ? '*' : $password, $hash );
 
-			return '*';
-		}
-
-		$algorithm = apply_filters( 'wp_hash_password_algorithm', PASSWORD_BCRYPT );
-		$options   = apply_filters( 'wp_hash_password_options', array(), $algorithm );
-
-		do_action( 'wprus_password', $password );
-
-		if ( PASSWORD_BCRYPT !== $algorithm ) {
-			return password_hash( $password, $algorithm, $options );
-		}
-
-		$password_to_hash = base64_encode( hash_hmac( 'sha384', trim( $password ), 'wp-sha384', true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-
-		return '$wp' . password_hash( $password_to_hash, $algorithm, $options );
+		return $hash;
 	}
 }
 

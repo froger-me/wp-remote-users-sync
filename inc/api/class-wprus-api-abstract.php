@@ -784,8 +784,18 @@ abstract class Wprus_Api_Abstract {
 	 * @return array Response data
 	 */
 	public function fire_action( $url, $data, $blocking = false, $timeout = 1, $endpoint = null ) {
+		$endpoint = $endpoint ? $endpoint : $this->endpoint;
+
+		if ( ! apply_filters( 'wprus_allow_outgoing_action', true, $endpoint, $url, $data ) ) {
+			return array(
+				'headers'          => array(),
+				'response_code'    => 0,
+				'response_message' => '',
+				'body'             => '',
+			);
+		}
+
 		$data['base_url'] = get_option( 'home' );
-		$endpoint         = $endpoint ? $endpoint : $this->endpoint;
 		$timeout          = apply_filters( 'wprus_fire_action_timeout', $timeout, $endpoint, $url, $blocking );
 
 		do_action( 'wprus_before_firing_action', $endpoint, $url, $data );

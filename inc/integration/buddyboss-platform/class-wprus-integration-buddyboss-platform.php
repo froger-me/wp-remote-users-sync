@@ -37,6 +37,30 @@ class Wprus_Integration_BuddyBoss_Platform extends Wprus_Integration_Base {
 	 * @var Wprus_Api_Delete|null
 	 */
 	private $delete;
+	/**
+	 * Create sender, used once BuddyBoss has activated an account.
+	 *
+	 * @var Wprus_Api_Create|null
+	 */
+	private $create;
+	/**
+	 * Metadata sender for fields saved while the account was pending.
+	 *
+	 * @var Wprus_Api_Meta|null
+	 */
+	private $meta;
+	/**
+	 * Newly created accounts awaiting the end of signup processing.
+	 *
+	 * @var array
+	 */
+	private $deferred_creations = array();
+	/**
+	 * Account whose delayed Create is currently being sent.
+	 *
+	 * @var int
+	 */
+	private $creating_user_id = 0;
 
 	/*******************************************************************
 	 * Public methods
@@ -51,11 +75,18 @@ class Wprus_Integration_BuddyBoss_Platform extends Wprus_Integration_Base {
 	public function wprus_integration_run( $integration ) {
 		$this->init_user_completion( $integration );
 
+		$this->create = $integration->api['create'] ?? null;
+		$this->meta   = $integration->api['meta'] ?? null;
 		$this->delete = $integration->api['delete'] ?? null;
+
+		add_action( 'shutdown', array( $this, 'send_activated_accounts' ), PHP_INT_MAX - 101 );
 
 		add_action( 'bp_core_activated_user', array( $this, 'track_activation' ), PHP_INT_MAX, 2 );
 		add_action( 'xprofile_updated_profile', array( $this, 'track_account' ), PHP_INT_MAX );
 		add_action( 'wp_update_user', array( $this, 'track_settings_password' ), PHP_INT_MAX, 3 );
+
+		add_filter( 'wprus_allow_outgoing_action', array( $this, 'hold_pending_account' ), PHP_INT_MAX, 4 );
+		add_filter( 'wprus_action_data', array( $this, 'attach_creation_password' ), PHP_INT_MAX, 3 );
 
 		if ( is_multisite() && $this->delete instanceof Wprus_Api_Delete ) {
 			add_action( 'bp_core_pre_delete_account', array( $this, 'send_network_deletion' ), PHP_INT_MAX );
@@ -120,8 +151,105 @@ class Wprus_Integration_BuddyBoss_Platform extends Wprus_Integration_Base {
 	public function track_activation( $user_id, $key ) {
 
 		if ( is_string( $key ) && '' !== $key ) {
+			$user = get_userdata( $user_id );
+
+			unset( $this->signups[ $user->user_login ] );
+
+			$this->deferred_creations[ $user_id ] = true;
+
 			$this->track_completed_user( $user_id );
+
+			if ( $this->meta instanceof Wprus_Api_Meta ) {
+				$keys = array();
+
+				foreach ( $this->settings->get_sites( 'meta', 'outgoing' ) as $site ) {
+					$keys = array_merge( $keys, $site['outgoing_meta'] );
+				}
+
+				foreach ( array_unique( $keys ) as $meta_key ) {
+
+					foreach ( get_user_meta( $user_id, $meta_key, false ) as $index => $value ) {
+
+						if ( 0 === $index ) {
+							$this->meta->track_user_meta_update( null, $user_id, $meta_key, $value );
+						} else {
+							$this->meta->track_user_meta_add( null, $user_id, $meta_key, $value );
+						}
+					}
+				}
+			}
 		}
+	}
+
+	/**
+	 * Delay Create until BuddyBoss has set user_status; keep pending accounts local.
+	 *
+	 * @param bool   $allowed Earlier sending decision.
+	 * @param string $endpoint Operation being sent.
+	 * @param string $url Receiving address.
+	 * @param array  $data Account fields.
+	 * @return bool Whether sending is allowed.
+	 */
+	public function hold_pending_account( $allowed, $endpoint, $url, $data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- The common filter supplies the receiving address before account fields.
+		$user = get_user_by( 'login', $data['username'] ?? '' );
+
+		if ( ! $allowed || ! $user ) {
+			return $allowed;
+		}
+
+		if ( 'create' === $endpoint && $this->creating_user_id !== (int) $user->ID ) {
+			$this->deferred_creations[ $user->ID ] = true;
+
+			return false;
+		}
+
+		$pending = 2 === BP_Signup::check_user_status( $user->ID );
+
+		return ! $pending;
+	}
+
+	/**
+	 * Send Create only after signup processing leaves an active account.
+	 *
+	 * @return void
+	 */
+	public function send_activated_accounts() {
+
+		if ( ! $this->create instanceof Wprus_Api_Create ) {
+			return;
+		}
+
+		foreach ( $this->deferred_creations as $user_id => $unused ) {
+			$user = get_userdata( $user_id );
+
+			if ( ! $user || 2 === BP_Signup::check_user_status( $user_id ) ) {
+				continue;
+			}
+
+			unset( $this->signups[ $user->user_login ], $this->deferred_creations[ $user_id ] );
+
+			$this->completed_users[ $user->user_login ] = $user_id;
+
+			$this->creating_user_id = (int) $user_id;
+
+			try {
+				$this->create->notify_remote( $user_id );
+			} finally {
+				$this->creating_user_id = 0;
+			}
+		}
+	}
+
+	/**
+	 * Include the activated account's saved password in its delayed Create.
+	 *
+	 * @param array  $data Account fields.
+	 * @param string $endpoint Operation being sent.
+	 * @param string $url Receiving address.
+	 * @return array Account fields with the final password when permitted.
+	 */
+	public function attach_creation_password( $data, $endpoint, $url ) {
+		return 'create' === $endpoint ? $this->attach_saved_password( $data, 'update', $url ) : $data;
 	}
 
 	/**

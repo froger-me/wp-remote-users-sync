@@ -176,7 +176,7 @@ class Wprus_Api_Create extends Wprus_Api_Abstract {
 			);
 
 			foreach ( $sites as $index => $site ) {
-				$data = $this->password_handler->handle_notify_remote_data( $data, $site );
+				$data = $this->password_handler->handle_notify_remote_data( $data, $site, $user );
 				$data = $this->role_handler->handle_notify_remote_data( $data, $site, $user );
 
 				$this->fire_action( $site['url'], $data );

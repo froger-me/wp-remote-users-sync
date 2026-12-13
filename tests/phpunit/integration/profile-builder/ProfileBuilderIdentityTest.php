@@ -190,7 +190,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			$sent[] = $data;
 		};
 
-		wp_cache_set( 'wprus_api_password_plain_text_pwd', 'Temporary password!', 'wprus' );
+		wp_hash_password( 'Temporary password!' );
 		HttpMock::queue(
 			'https://wprus-peer.test/wprus/token/',
 			HttpMock::response(

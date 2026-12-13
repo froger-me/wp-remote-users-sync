@@ -395,6 +395,8 @@ class Wprus_Api_Identity extends Wprus_Api_Abstract {
 				'db_log'
 			);
 
+			do_action( 'wprus_user_email_change_rejected', $user_id, $result, $data );
+
 			return array();
 		}
 

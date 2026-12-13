@@ -339,7 +339,7 @@ class WooCommerceIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		}
 
 		if ( ! $change_password ) {
-			wp_cache_set( 'wprus_api_password_plain_text_pwd', 'An unrelated or rejected password!', 'wprus' );
+			wp_hash_password( 'An unrelated or rejected password!' );
 		}
 
 		$customer->save();
