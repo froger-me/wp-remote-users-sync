@@ -16,6 +16,12 @@ require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-user-avatar/class-wprus-int
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-members/class-wprus-integration-wp-members.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/ninja-forms-user-management/class-wprus-integration-ninja-forms-user-management.php';
 
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/paid-memberships-pro/class-wprus-integration-paid-memberships-pro.php';
+
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/indeed-membership-pro/class-wprus-integration-indeed-membership-pro.php';
+
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/buddyboss-platform/class-wprus-integration-buddyboss-platform.php';
+
 use AnyapeWPTestTools\HttpMock;
 
 /** Keep account plugin checks independent within the shared PHP test process. */
@@ -126,9 +132,12 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	 */
 	protected function is_integration( $owner ) {
 		return (
+			$owner instanceof Wprus_Integration_Indeed_Membership_Pro ||
+			$owner instanceof Wprus_Integration_Paid_Memberships_Pro ||
 			$owner instanceof Wprus_Integration_Wp_User_Avatar ||
 			$owner instanceof Wprus_Integration_Wp_Members ||
 			$owner instanceof Wprus_Integration_BuddyPress ||
+			$owner instanceof Wprus_Integration_BuddyBoss_Platform ||
 			$owner instanceof Wprus_Integration_Theme_My_Login ||
 			$owner instanceof Wprus_Integration_Ultimate_Member ||
 			$owner instanceof Wprus_Integration_GravityFormsUserRegistration ||

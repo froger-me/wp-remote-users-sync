@@ -99,16 +99,19 @@ The following integrations are included and run when the corresponding plugin is
 
 | Plugin | What the integration does |
 | --- | --- |
+| [BuddyBoss Platform](inc/integration/buddyboss-platform/class-wprus-integration-buddyboss-platform.php) | Checks signup and account email changes in forms and the API, and sends completed WordPress account fields and password changes. |
 | [BuddyPress](inc/integration/buddypress/class-wprus-integration-buddypress.php) | Checks signup, activation, and profile email changes, and sends completed accounts and password changes. |
 | [Gravity Forms User Registration Add-On](inc/integration/gravityformsuserregistration/class-wprus-integration-gravityformsuserregistration.php) | Checks account fields before registration, updates, and activation, including background processing, and sends completed account data and passwords. |
 | [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before saving, including email-based usernames; updates the same remote account after a rename and displays errors in cart checkout. |
 | [Ninja Forms User Management](inc/integration/ninja-forms-user-management/class-wprus-integration-ninja-forms-user-management.php) | Checks registration and profile email changes before submission actions run, displays form errors, and sends completed fields and password changes. |
+| [Paid Memberships Pro](inc/integration/paid-memberships-pro/class-wprus-integration-paid-memberships-pro.php) | Checks checkout and API account creation, checks profile email changes before saving fields, and sends completed accounts and password changes. |
 | [Profile Builder](inc/integration/profile-builder/class-wprus-integration-profile-builder.php) | Checks registration and email changes, including confirmation links and administrator approval, and sends completed accounts and passwords after activation. |
 | [ProfilePress](inc/integration/wp-user-avatar/class-wprus-integration-wp-user-avatar.php) | Checks registration and email changes in registration, checkout, and profile forms, and sends completed profile and password changes. |
 | [Restrict Content Pro](inc/integration/restrict-content-pro/class-wprus-integration-restrict-content-pro.php) | Checks registration and profile email changes before saving accounts, and sends profile and password-reset changes. |
 | [Simple Membership](inc/integration/simple-membership/class-wprus-integration-simple-membership.php) | Checks registration and profile email changes before saving either the member record or the WordPress account. |
 | [Theme My Login](inc/integration/theme-my-login/class-wprus-integration-theme-my-login.php) | Checks registration and network activation, including email-based usernames, and sends completed accounts and saved passwords. |
 | [Ultimate Member](inc/integration/ultimate-member/class-wprus-integration-ultimate-member.php) | Checks registration and profile or account email changes, and sends completed profile and password changes. |
+| [Ultimate Membership Pro (Indeed)](inc/integration/indeed-membership-pro/class-wprus-integration-indeed-membership-pro.php) | Checks normal and short registration and profile email changes, and sends completed accounts, password changes and password resets. |
 | [WooCommerce](inc/integration/woocommerce/class-wprus-integration-woocommerce.php) | Checks registration and email changes through account forms, checkout, and customer saves, and sends completed customer data and password changes. |
 | [WP-Members](inc/integration/wp-members/class-wprus-integration-wp-members.php) | Checks registration and profile email changes, and sends completed profiles, activation passwords, and password changes. |
 

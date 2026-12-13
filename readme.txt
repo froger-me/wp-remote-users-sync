@@ -52,16 +52,19 @@ Although WP Remote Users Sync works out of the box with most combinations of Wor
 Integrations added to core are limited to popular plugins and themes: any extra code specific to a handful of installations require a separate custom plugin not shared with the community (created and maintained by a third-party developer).
 
 Integrations explicitly included:
+- [BuddyBoss Platform](https://www.buddyboss.com/platform/)
 - [BuddyPress](https://wordpress.org/plugins/buddypress/)
 - [Gravity Forms User Registration Add-On](https://www.gravityforms.com/feature/user-registration/)
 - [MemberPress](https://memberpress.com/)
 - [Ninja Forms User Management](https://ninjaforms.com/extensions/user-management/)
+- [Paid Memberships Pro](https://www.paidmembershipspro.com/)
 - [Profile Builder](https://wordpress.org/plugins/profile-builder/)
 - [ProfilePress](https://wordpress.org/plugins/wp-user-avatar/)
 - [Restrict Content Pro](https://restrictcontentpro.com/)
 - [Simple Membership](https://wordpress.org/plugins/simple-membership/)
 - [Theme My Login](https://wordpress.org/plugins/theme-my-login/)
 - [Ultimate Member](https://ultimatemember.com/)
+- [Ultimate Membership Pro (Indeed)](https://ultimatemembershippro.com/)
 - [WooCommerce](https://wordpress.org/plugins/woocommerce/)
 - [WP-Members](https://wordpress.org/plugins/wp-members/)
 
@@ -209,9 +212,12 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 = 2.4.2 =
 * Add `wprus_identity_error_message` to customize registration and email-change error messages shown to users.
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
+* Add an explicit BuddyBoss Platform integration.
 * Add an explicit BuddyPress integration.
 * Add an explicit Gravity Forms User Registration Add-On integration.
+* Add an explicit Ultimate Membership Pro (Indeed) integration.
 * Add an explicit MemberPress integration.
+* Add an explicit Paid Memberships Pro integration.
 * Add an explicit Ninja Forms User Management integration.
 * Add an explicit Profile Builder integration.
 * Add an explicit ProfilePress integration.

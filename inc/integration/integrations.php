@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'buddyboss-platform'           => array(
+		'plugin'     => 'buddyboss-platform/bp-loader.php',
+		'class_name' => 'Wprus_Integration_BuddyBoss_Platform',
+	),
 	'buddypress'                   => array(
 		'plugin'     => 'buddypress/bp-loader.php',
 		'class_name' => 'Wprus_Integration_BuddyPress',
@@ -17,6 +21,10 @@ return array(
 	'gravityformsuserregistration' => array(
 		'plugin'     => 'gravityformsuserregistration/userregistration.php',
 		'class_name' => 'Wprus_Integration_GravityFormsUserRegistration',
+	),
+	'indeed-membership-pro'        => array(
+		'plugin'     => 'indeed-membership-pro/indeed-membership-pro.php',
+		'class_name' => 'Wprus_Integration_Indeed_Membership_Pro',
 	),
 	'theme-my-login'               => array(
 		'plugin'     => 'theme-my-login/theme-my-login.php',
@@ -33,6 +41,10 @@ return array(
 	'ninja-forms-user-management'  => array(
 		'plugin'     => 'ninja-forms-user-management/ninja-forms-user-management.php',
 		'class_name' => 'Wprus_Integration_Ninja_Forms_User_Management',
+	),
+	'paid-memberships-pro'         => array(
+		'plugin'     => 'paid-memberships-pro/paid-memberships-pro.php',
+		'class_name' => 'Wprus_Integration_Paid_Memberships_Pro',
 	),
 	'profile-builder'              => array(
 		'plugin'     => 'profile-builder/index.php',

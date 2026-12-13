@@ -436,6 +436,11 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	 * @return void
 	 */
 	protected function require_buddypress() {
+
+		if ( defined( 'BP_PLATFORM_VERSION' ) ) {
+			$this->markTestSkipped( 'These tests require BuddyPress; BuddyBoss has separate account tests.' );
+		}
+
 		$this->require_plugin( 'bp_core_validate_user_signup' );
 
 		set_current_screen( 'front' );

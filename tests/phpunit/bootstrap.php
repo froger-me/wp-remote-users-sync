@@ -19,7 +19,7 @@ tests_add_filter(
 
 		if ( '_load_textdomain_just_in_time' === $function_name && ! did_action( 'init' ) ) {
 
-			foreach ( array( 'ultimate-member', 'woocommerce', 'gravityforms', 'ninja-forms' ) as $domain ) {
+			foreach ( array( 'ultimate-member', 'woocommerce', 'gravityforms', 'ninja-forms', 'buddyboss' ) as $domain ) {
 
 				if ( str_contains( $message, '<code>' . $domain . '</code>' ) ) {
 					return false;
@@ -151,3 +151,6 @@ require_once __DIR__ . '/integration/wp-user-avatar/bootstrap.php';
 
 // Other plugin forms do not submit WP-Members's optional custom fields.
 require_once __DIR__ . '/integration/wp-members/bootstrap.php';
+
+// Prepare the optional Indeed Membership Pro dependency before its update checks.
+require_once __DIR__ . '/integration/indeed-membership-pro/bootstrap.php';
