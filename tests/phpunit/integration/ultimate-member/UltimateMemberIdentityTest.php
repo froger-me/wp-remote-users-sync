@@ -22,6 +22,20 @@ class UltimateMemberIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	 */
 	public static function ultimate_member_registration_cases() {
 		return array(
+			'administrator conflict' => array(
+				array(
+					'user_login'     => 'um_candidate',
+					'_administrator' => true,
+				),
+				'username',
+			),
+			'administrator offline'  => array(
+				array(
+					'user_login'     => 'um_candidate',
+					'_administrator' => true,
+				),
+				'unavailable',
+			),
 			'username conflict'      => array( array( 'user_login' => 'um_candidate' ), 'username' ),
 			'email conflict'         => array( array( 'user_login' => 'um_candidate' ), 'email' ),
 			'email as username'      => array( array( 'username' => 'candidate@example.test' ), 'username' ),
@@ -78,9 +92,11 @@ class UltimateMemberIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 			),
 			$fields
 		);
-		$before   = count_users()['total_users'];
 
-		wp_set_current_user( 0 );
+		wp_set_current_user( ! empty( $fields['_administrator'] ) ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
+
+		$before = count_users()['total_users'];
+
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 
 		try {
@@ -94,6 +110,13 @@ class UltimateMemberIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 			);
 
 			$this->assertNotEmpty( UM()->form()->errors['user_email'] );
+
+			if ( 'username' === $outcome ) {
+				$code = empty( $fields['user_login'] ) && empty( $fields['first_name'] ) ? 'wprus_email_exists' : 'wprus_username_exists';
+
+				$this->assertSame( $identity->get_public_error_message( new WP_Error( $code ) ), UM()->form()->errors['user_email'] );
+			}
+
 			$this->assertSame( $before, count_users()['total_users'] );
 			$this->assertFalse( email_exists( 'candidate@example.test' ) );
 		} finally {
@@ -171,6 +194,70 @@ class UltimateMemberIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		} catch ( WPDieException $error ) {
 			$this->assertSame( 'Original', get_user_meta( $user_id, 'first_name', true ) );
 			$this->assertNotSame( 'taken@example.test', get_userdata( $user_id )->user_email );
+		}
+	}
+
+	/**
+	 * WordPress email filters cannot turn a rejected update into apparent success.
+	 *
+	 * @return void
+	 */
+	public function test_ultimate_member_checks_filtered_profile_email() {
+		$this->require_plugin( 'UM' );
+
+		$user_id = self::factory()->user->create();
+		$email   = get_userdata( $user_id )->user_email;
+		$filter  = static function () {
+			return 'taken@example.test';
+		};
+
+		$this->start_integration( Wprus_Integration_Ultimate_Member::class );
+		$this->queue_email_change_check( 'wprus_email_exists' );
+		UM()->user()->set( $user_id );
+		add_filter( 'pre_user_email', $filter );
+
+		try {
+			UM()->user()->update_profile( array( 'user_email' => $email ), 'account' );
+			$this->fail( 'A filtered conflicting email must stop the save.' );
+		} catch ( WPDieException $error ) {
+			$this->assertSame( $email, get_userdata( $user_id )->user_email );
+		} finally {
+			remove_filter( 'pre_user_email', $filter );
+		}
+	}
+
+	/**
+	 * Successful profile password saves synchronize when account updates are disabled.
+	 *
+	 * @return void
+	 */
+	public function test_ultimate_member_profile_password_is_synchronized() {
+		$this->require_plugin( 'UM' );
+
+		$user_id = self::factory()->user->create();
+		$sent    = array();
+		$capture = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[] = $data;
+		};
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update']   = false;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+
+		$this->reload_settings();
+		$this->start_integration( Wprus_Integration_Ultimate_Member::class );
+		$this->queue_send( 'password' );
+		UM()->user()->set( $user_id );
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+
+		try {
+			UM()->user()->update_profile( array( 'user_pass' => 'Changed-Profile-Password-1843!' ), 'account' );
+			$this->action( 'password' )->notify_remote();
+
+			$this->assertTrue( wp_check_password( 'Changed-Profile-Password-1843!', get_userdata( $user_id )->user_pass, $user_id ) );
+			$this->assertCount( 1, $sent );
+			$this->assertSame( get_userdata( $user_id )->user_login, $sent[0]['username'] );
+			$this->assertSame( 'Changed-Profile-Password-1843!', $sent[0]['user_pass'] );
+		} finally {
+			remove_action( 'wprus_after_firing_action', $capture );
 		}
 	}
 

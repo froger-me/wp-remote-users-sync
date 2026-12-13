@@ -9,16 +9,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once dirname( __DIR__ ) . '/class-wprus-integration-completed-user.php';
+require_once dirname( __DIR__ ) . '/inc/trait-wprus-integration-completed-user.php';
+require_once dirname( __DIR__ ) . '/inc/trait-wprus-integration-registration.php';
 
 /** Connect User Registration forms and delayed account processing to WPRUS. */
-class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_Completed_User {
+class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_Base {
+	use Wprus_Integration_Completed_User;
+	use Wprus_Integration_Registration;
+
 	/**
-	 * Shared account checker.
+	 * Mappings last read by get_user_data(), including a background job's saved settings.
 	 *
-	 * @var Wprus_Api_Identity|null
+	 * @var array
 	 */
-	private $identity;
+	private $feed_meta = array();
 
 	/*******************************************************************
 	 * Public methods
@@ -33,12 +37,12 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_C
 	public function wprus_integration_run( $integration ) {
 		$this->init_user_completion( $integration );
 
-		$this->identity = $integration->api['identity'] ?? null;
-
 		add_action( 'gform_user_registered', array( $this, 'track_completed_user' ), PHP_INT_MAX );
 		add_action( 'gform_user_updated', array( $this, 'track_completed_user' ), PHP_INT_MAX );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
+			add_filter( 'gform_user_registration_meta_value', array( $this, 'remember_feed_settings' ), PHP_INT_MAX, 5 );
+			add_filter( 'gform_disable_registration', array( $this, 'check_before_processing' ), PHP_INT_MAX, 3 );
 			add_filter( 'gform_user_registration_validation', array( $this, 'validate_form' ), PHP_INT_MAX, 3 );
 			add_filter( 'gform_gravityformsuserregistration_pre_process_feeds', array( $this, 'validate_feeds' ), PHP_INT_MAX, 3 );
 		}
@@ -82,12 +86,13 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_C
 	}
 
 	/**
-	 * Check delayed and resubmitted feeds before they can write user metadata.
+	 * Check selected feeds, including feeds loaded for pending account activation.
 	 *
 	 * @param array|false $feeds User Registration feeds selected for processing.
 	 * @param array       $entry Saved submission.
 	 * @param array       $form Form definition.
-	 * @return array|false Feeds whose accounts can be saved safely.
+	 * @return array|false Unchanged feeds after successful account checks.
+	 * @throws Wprus_Identity_Creation_Exception When a selected account is rejected.
 	 */
 	public function validate_feeds( $feeds, $entry, $form ) {
 
@@ -96,17 +101,80 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_C
 			return $feeds;
 		}
 
-		foreach ( $feeds as $key => $feed ) {
+		foreach ( $feeds as $feed ) {
 			$result = $this->check_feed( $feed, $entry, $form );
 
 			if ( is_wp_error( $result ) ) {
 				gf_user_registration()->add_feed_error( $this->identity->get_public_error_message( $result ), $feed, $entry, $form );
 
-				unset( $feeds[ $key ] );
+				// Removing the feed leaves GF activation without the mappings it needs.
+				throw new Wprus_Identity_Creation_Exception( $this->identity->get_public_error_message( $result ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 		}
 
 		return $feeds;
+	}
+
+	/**
+	 * Keep the actual mappings read immediately before process_feed() checks its stop flag.
+	 *
+	 * A queued job can carry older settings than the feed currently saved in the database.
+	 *
+	 * @param mixed  $value Mapped field value.
+	 * @param string $key Mapped user property.
+	 * @param array  $meta Feed mappings.
+	 * @param array  $form Form definition.
+	 * @param array  $entry Saved submission.
+	 * @return mixed Unchanged field value.
+	 */
+	public function remember_feed_settings( $value, $key, $meta, $form, $entry ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Gravity Forms passes the form before the entry.
+
+		if ( 'email' === $key && ! empty( $entry['id'] ) ) {
+			$this->feed_meta[ $entry['id'] ] = $meta;
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Recheck background jobs before Gravity Forms writes any user metadata.
+	 *
+	 * Feed selection can happen in an earlier request, before the job is queued.
+	 *
+	 * @param bool  $disabled Whether another callback has stopped processing.
+	 * @param array $form Form definition.
+	 * @param array $entry Saved submission.
+	 * @return bool Whether processing must stop.
+	 */
+	public function check_before_processing( $disabled, $form, $entry ) {
+
+		if ( $disabled ) {
+			return $disabled;
+		}
+
+		$addon = gf_user_registration();
+		$feed  = $addon->get_single_submission_feed( $entry, $form );
+
+		if ( isset( $this->feed_meta[ $entry['id'] ] ) ) {
+			$feed         = $feed ? $feed : array();
+			$feed['meta'] = $this->feed_meta[ $entry['id'] ];
+		}
+
+		if ( ! $feed ) {
+			return $disabled;
+		}
+
+		$result = $this->check_feed( $feed, $entry, $form );
+
+		unset( $this->feed_meta[ $entry['id'] ] );
+
+		if ( is_wp_error( $result ) ) {
+			$addon->add_feed_error( $this->identity->get_public_error_message( $result ), $feed, $entry, $form );
+
+			return true;
+		}
+
+		return $disabled;
 	}
 
 	/*******************************************************************
@@ -134,9 +202,13 @@ class Wprus_Integration_GravityFormsUserRegistration extends Wprus_Integration_C
 			return $this->identity->check_email_change( $user_id, $data['user_email'] );
 		}
 
-		$errors = $this->identity->validate_registration( new WP_Error(), $data['user_login'], $data['user_email'] );
+		$errors = $this->check_registration_result( new WP_Error(), $data['user_login'], $data['user_email'] );
 
-		if ( $errors->has_errors() ) {
+		if ( ! empty( $feed['meta']['username'] ) && (string) ( $feed['meta']['email'] ?? '' ) === (string) $feed['meta']['username'] ) {
+			$errors = $this->use_email_registration_message( $errors );
+		}
+
+		if ( is_wp_error( $errors ) && $errors->has_errors() ) {
 			return $errors;
 		}
 

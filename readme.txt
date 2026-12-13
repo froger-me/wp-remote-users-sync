@@ -55,8 +55,10 @@ Integrations explicitly included:
 - [BuddyPress](https://wordpress.org/plugins/buddypress/)
 - [Gravity Forms User Registration Add-On](https://www.gravityforms.com/feature/user-registration/)
 - [MemberPress](https://memberpress.com/)
+- [Ninja Forms User Management](https://ninjaforms.com/extensions/user-management/)
 - [Profile Builder](https://wordpress.org/plugins/profile-builder/)
 - [ProfilePress](https://wordpress.org/plugins/wp-user-avatar/)
+- [Restrict Content Pro](https://restrictcontentpro.com/)
 - [Simple Membership](https://wordpress.org/plugins/simple-membership/)
 - [Theme My Login](https://wordpress.org/plugins/theme-my-login/)
 - [Ultimate Member](https://ultimatemember.com/)
@@ -207,11 +209,13 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 = 2.4.2 =
 * Add `wprus_identity_error_message` to customize registration and email-change error messages shown to users.
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
-* Add an explicit BuddyPres integration.
+* Add an explicit BuddyPress integration.
 * Add an explicit Gravity Forms User Registration Add-On integration.
 * Add an explicit MemberPress integration.
+* Add an explicit Ninja Forms User Management integration.
 * Add an explicit Profile Builder integration.
 * Add an explicit ProfilePress integration.
+* Add an explicit Restrict Content Pro integration.
 * Add an explicit WP-Members integration.
 * Add an explicit Simple Membership integration.
 * Add an explicit Theme My Login integration.

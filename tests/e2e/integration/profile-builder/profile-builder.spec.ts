@@ -15,9 +15,9 @@ async function controls(page: Page) {
   const headers = { 'X-WPRUS-Test-Token': token, 'X-WP-Nonce': nonce };
   return {
     headers,
-    configure: async (confirmation: boolean, update: boolean) => {
+    configure: async (confirmation: boolean, update: boolean, delayed = false, approval = false) => {
       const response = await page.request.post('/wp-json/wprus-tests/v1/profile-builder', {
-        headers, data: { confirmation, update },
+        headers, data: { confirmation, update, delayed, approval },
       });
       expect(response.status(), await response.text()).toBe(200);
     },
@@ -230,6 +230,191 @@ for (const outcome of ['available', 'conflict', 'unavailable'] as const) {
       await expect(form.locator('#first_name')).toHaveValue(outcome === 'available' ? 'Changed' : 'Profile');
       expect((await control.peer()).users[username]?.user_email).toBe(expectedEmail);
     } finally {
+      await control.mode('normal');
+      await control.configure(false, false);
+      await context.close();
+    }
+  });
+}
+
+for (const route of ['confirmation', 'approval', 'approval with email confirmation enabled']) {
+  for (const outcome of ['available', 'conflict', 'unavailable']) {
+    test(`delayed email ${route}: ${outcome}`, async ({ page, browser, baseURL }) => {
+      const control = await controls(page);
+      const stamp = Date.now();
+      const username = `wprus_test_pb_${stamp}`;
+      const originalEmail = `${username}@example.test`;
+      const changedName = `wprus_test_pb_changed_${stamp}`;
+      const changedEmail = `${changedName}@example.test`;
+      const approval = route.includes('approval');
+      const delayed = route === 'confirmation';
+      const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+      const visitor = await context.newPage();
+      const pendingURL = `/wp-json/wprus-tests/v1/profile-builder-pending/${username}`;
+      const pending = async () => {
+        const response = await page.request.get(pendingURL, { headers: control.headers });
+        expect(response.ok()).toBeTruthy();
+        return await response.json() as { confirmation: { new_email?: string } | string; approval: string };
+      };
+      const occupy = async (occupied: boolean) => {
+        const response = await page.request.post(pendingURL, { headers: control.headers, data: { occupied } });
+        expect(response.ok()).toBeTruthy();
+      };
+      const local = async () => {
+        const response = await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers });
+        expect(response.ok()).toBeTruthy();
+        return await response.json() as { ID: number; user_email: string };
+      };
+      try {
+        await control.configure(false, true, route !== 'approval', approval);
+        await register(visitor, username, originalEmail);
+        await expect(visitor.locator('.wppb-success')).toBeVisible();
+        expect(await login(visitor, username, password)).toBe(true);
+        const account = await local();
+        await visitor.goto('/wprus-test-pb-profile/');
+        await visitor.locator('#email').fill(changedEmail);
+        await visitor.locator('#wppb-edit-user [type="submit"]').click();
+        await expect(visitor.locator('.wppb-success')).toBeVisible();
+        expect((await local()).user_email).toBe(originalEmail);
+        expect(approval ? (await pending()).approval : (await pending()).confirmation).toEqual(approval ? changedEmail : expect.objectContaining({ new_email: changedEmail }));
+
+        const review = async (script = 'compact') => {
+          await page.goto(`/wprus-test-pb-profile/?edit_user=${account.ID}&wppb_epaa_review_users=true&wprus_test_script=${script}`);
+          await expect(page.locator('#wppb-epaa-approve-all')).toBeVisible();
+          const asset = page.locator('script[src*="/inc/integration/profile-builder/js/approval"]');
+          await expect(asset).toHaveAttribute('src', script === 'readable' ? /\/approval\.js\?ver=\d+/ : /\/approval\.min\.js\?ver=\d+/);
+          await page.locator('#wppb-epaa-approve-all').click();
+          await expect(page.locator('.wppb-epaa-actions input[type="checkbox"]')).toBeChecked();
+          const response = page.waitForResponse(result => result.url().includes('admin-ajax.php') && (result.request().postData() ?? '').includes('wppb_epaa_approve_values'));
+          await page.locator('#wppb-epaa-finish-review').click();
+          return await response;
+        };
+        if (outcome === 'conflict') await occupy(true);
+        if (outcome === 'unavailable') await control.mode('timeout');
+        const message = outcome === 'conflict' ? 'This email address is already in use.' : 'We could not verify your new email address. Please try again later.';
+        let confirmationURL: string | undefined;
+        if (delayed) {
+          const mail = await page.request.get(`/wp-json/wprus-tests/v1/profile-builder-mail/${changedName}`, { headers: control.headers });
+          expect(mail.ok()).toBeTruthy();
+          const links = (await mail.json() as string[]).join('\n').match(/https?:[^\s<>"']+/g) ?? [];
+          const link = links.find(url => url.includes('wppb_new_user_email='));
+          expect(link).toBeTruthy();
+          const url = new URL(link!.replace(/&amp;/g, '&'));
+          confirmationURL = url.pathname + url.search;
+          const response = await visitor.goto(confirmationURL);
+          if (outcome !== 'available') {
+            expect(response?.status()).toBe(409);
+            await expect(visitor.locator('.wp-die-message')).toContainText(message);
+            expect((await pending()).confirmation).toEqual(expect.objectContaining({ new_email: changedEmail }));
+          }
+        } else {
+          const response = await review();
+          if (outcome !== 'available') {
+            expect(response.status()).toBe(409);
+            await expect(page.locator('.wprus-email-change-error')).toHaveText(message);
+            expect((await pending()).approval).toBe(changedEmail);
+            // Exercise the readable asset too, using the same still-pending approval.
+            const readable = await review('readable');
+            expect(readable.status()).toBe(409);
+            await expect(page.locator('.wprus-email-change-error')).toHaveText(message);
+          } else {
+            expect(await response.text()).toBe('success');
+          }
+        }
+        if (outcome !== 'available') {
+          expect((await local()).user_email).toBe(originalEmail);
+          expect((await control.peer()).users[username]?.user_email).toBe(originalEmail);
+          await occupy(false);
+          await control.mode('normal');
+          if (delayed) await visitor.goto(confirmationURL!);
+          else expect(await (await review()).text()).toBe('success');
+        }
+        const saved = await local();
+        expect(saved.ID).toBe(account.ID);
+        expect(saved.user_email).toBe(changedEmail);
+        expect((await control.peer()).users[username]?.user_email).toBe(changedEmail);
+        expect(await pending()).toMatchObject({ confirmation: '', approval: '' });
+        if (delayed) await expect(visitor.locator('.wppb-success')).toContainText('email address has been successfully updated');
+      } finally {
+        await control.mode('normal');
+        await occupy(false);
+        await control.configure(false, false);
+        await context.close();
+      }
+    });
+  }
+}
+for (const route of ['confirmation', 'approval']) {
+  test(`close a permanently rejected email ${route}`, async ({ page, browser, baseURL }) => {
+    const control = await controls(page);
+    const stamp = Date.now();
+    const username = `wprus_test_pb_${stamp}`;
+    const originalEmail = `${username}@example.test`;
+    const changedName = `wprus_test_pb_changed_${stamp}`;
+    const changedEmail = `${changedName}@example.test`;
+    const correctedEmail = `wprus_test_pb_corrected_${stamp}@example.test`;
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+    const visitor = await context.newPage();
+    const pendingURL = `/wp-json/wprus-tests/v1/profile-builder-pending/${username}`;
+    const pending = async () => {
+      const response = await page.request.get(pendingURL, { headers: control.headers });
+      expect(response.ok()).toBeTruthy();
+      return await response.json() as { confirmation: { new_email?: string } | string; approval: string; awaiting_review: boolean };
+    };
+    try {
+      await control.configure(false, true, route === 'confirmation', route === 'approval');
+      await register(visitor, username, originalEmail);
+      await expect(visitor.locator('.wppb-success')).toBeVisible();
+      expect(await login(visitor, username, password)).toBe(true);
+      const response = await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers });
+      const account = await response.json() as { ID: number };
+      await visitor.goto('/wprus-test-pb-profile/');
+      await visitor.locator('#email').fill(changedEmail);
+      await visitor.locator('#wppb-edit-user [type="submit"]').click();
+      await expect(visitor.locator('.wppb-success')).toBeVisible();
+      expect((await page.request.post(pendingURL, { headers: control.headers, data: { occupied: true } })).ok()).toBeTruthy();
+      if (route === 'confirmation') {
+        const mail = await page.request.get(`/wp-json/wprus-tests/v1/profile-builder-mail/${changedName}`, { headers: control.headers });
+        const links = (await mail.json() as string[]).join('\n').match(/https?:[^\s<>"']+/g) ?? [];
+        const link = links.find(url => url.includes('wppb_new_user_email='));
+        expect(link).toBeTruthy();
+        const url = new URL(link!.replace(/&amp;/g, '&'));
+        expect((await visitor.goto(url.pathname + url.search))?.status()).toBe(409);
+        await visitor.goto('/wprus-test-pb-profile/');
+        await visitor.locator('.wppb-cancel-request').click();
+        await expect(visitor.locator('#email')).toBeEnabled();
+      } else {
+        await page.goto(`/wprus-test-pb-profile/?edit_user=${account.ID}&wppb_epaa_review_users=true`);
+        await page.locator('#wppb-epaa-approve-all').click();
+          await expect(page.locator('.wppb-epaa-actions input[type="checkbox"]')).toBeChecked();
+        const rejected = page.waitForResponse(result => result.url().includes('admin-ajax.php') && (result.request().postData() ?? '').includes('wppb_epaa_approve_values'));
+        await page.locator('#wppb-epaa-finish-review').click();
+        expect((await rejected).status()).toBe(409);
+        await expect(page.locator('.wprus-email-change-error')).toBeVisible();
+        // Leaving the email switch off explicitly declines this proposed address.
+        await page.locator('.wppb-epaa-actions label').click();
+        await expect(page.locator('.wppb-epaa-actions input[type="checkbox"]')).not.toBeChecked();
+        const reload = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
+        await page.locator('#wppb-epaa-finish-review').click();
+        await reload;
+        await expect(page.locator('#wppb-epaa-finish-review')).toHaveCount(0);
+        await page.goto(`/wprus-test-pb-profile/?edit_user=${account.ID}`);
+        await expect(page.locator('#email')).toHaveValue(originalEmail);
+      }
+      expect(await pending()).toMatchObject({ confirmation: '', approval: '', awaiting_review: false });
+      const saved = await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers });
+      expect(await saved.json()).toMatchObject({ ID: account.ID, user_email: originalEmail });
+      expect((await control.peer()).users[username]?.user_email).toBe(originalEmail);
+      // A new proposal is possible even while the old address remains occupied.
+      await visitor.goto('/wprus-test-pb-profile/');
+      await expect(visitor.locator('#email')).toHaveValue(originalEmail);
+      await visitor.locator('#email').fill(correctedEmail);
+      await visitor.locator('#wppb-edit-user [type="submit"]').click();
+      await expect(visitor.locator('.wppb-success')).toBeVisible();
+      const next = await pending();
+      expect(route === 'approval' ? next.approval : next.confirmation).toEqual(route === 'approval' ? correctedEmail : expect.objectContaining({ new_email: correctedEmail }));
+    } finally {
+      await page.request.post(pendingURL, { headers: control.headers, data: { occupied: false } });
       await control.mode('normal');
       await control.configure(false, false);
       await context.close();

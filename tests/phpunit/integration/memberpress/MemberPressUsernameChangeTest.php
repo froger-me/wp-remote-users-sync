@@ -8,41 +8,23 @@
 // Load the MemberPress test helpers.
 require_once dirname( __DIR__, 2 ) . '/support/class-wprus-test-create.php';
 
-if ( is_file( WPRUS_PLUGIN_PATH . 'dev/wprus-memberpress-temp-integration.php' ) ) {
-	require_once WPRUS_PLUGIN_PATH . 'dev/wprus-memberpress-temp-integration.php';
-
-	wprus_mp_temp_load_update_handler();
-}
-
-// phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound -- Keep the temporary receiver test helper with its tests.
-
-if ( class_exists( 'Wprus_MP_Temp_Update' ) ) {
-	/** Expose the temporary receiver's request entry point to the tests. */
-	class Wprus_Test_MemberPress_Temporary_Update extends Wprus_MP_Temp_Update {
-		use Wprus_Test_Incoming_Input;
-	}
-}
-
-/** Exercise the included receiver and the temporary plugin's receiving behavior. */
+/** Exercise account renames through the included receiver. */
 class MemberPressUsernameChangeTest extends Wprus_Feature_Test_Case {
 	/*******************************************************************
 	 * Public methods
 	 *******************************************************************/
 
 	/**
-	 * Both receivers must identify the original account with either creation setting.
+	 * Renames identify the original account with either creation setting.
 	 *
-	 * @return iterable Receiver and permission cases.
+	 * @return iterable Creation permission and availability cases.
 	 */
 	public static function receivers() {
 
-		foreach ( array( false, true ) as $temporary ) {
+		foreach ( array( false, true ) as $create ) {
 
-			foreach ( array( false, true ) as $create ) {
-
-				foreach ( array( 'available', 'username conflict', 'email conflict', 'wrong identity', 'missing account', 'update disabled', 'invalid username' ) as $outcome ) {
-					yield ( $temporary ? 'temporary: ' : 'included: ' ) . ( $create ? 'create enabled: ' : 'create disabled: ' ) . $outcome => array( $temporary, $create, $outcome );
-				}
+			foreach ( array( 'available', 'username conflict', 'email conflict', 'wrong identity', 'missing account', 'update disabled', 'invalid username' ) as $outcome ) {
+				yield ( $create ? 'create enabled: ' : 'create disabled: ' ) . $outcome => array( $create, $outcome );
 			}
 		}
 	}
@@ -51,15 +33,10 @@ class MemberPressUsernameChangeTest extends Wprus_Feature_Test_Case {
 	 * A rename keeps the account ID and never creates another account as a substitute.
 	 *
 	 * @dataProvider receivers
-	 * @param bool   $temporary Whether to use the temporary plugin's receiver.
 	 * @param bool   $create Whether incoming account creation is enabled.
 	 * @param string $outcome Whether the requested username and email are available.
 	 */
-	public function test_username_change_preserves_account( $temporary, $create, $outcome ) {
-
-		if ( $temporary && ! class_exists( 'Wprus_Test_MemberPress_Temporary_Update' ) ) {
-			$this->markTestSkipped( 'The local temporary MemberPress plugin is not present.' );
-		}
+	public function test_username_change_preserves_account( $create, $outcome ) {
 
 		$id = self::factory()->user->create(
 			array(
@@ -74,7 +51,7 @@ class MemberPressUsernameChangeTest extends Wprus_Feature_Test_Case {
 
 		$this->reload_settings();
 
-		$update = $temporary ? new Wprus_Test_MemberPress_Temporary_Update( 'update', $this->settings ) : $this->action( 'update' );
+		$update = $this->action( 'update' );
 
 		$update->init_role_handler( new Wprus_Api_Role( 'role', $this->settings ) );
 		$update->init_password_handler( new Wprus_Api_Password( 'password', $this->settings ) );

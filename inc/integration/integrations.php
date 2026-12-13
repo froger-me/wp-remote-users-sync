@@ -30,9 +30,17 @@ return array(
 		'plugin'     => 'memberpress/memberpress.php',
 		'class_name' => 'Wprus_Integration_MemberPress',
 	),
+	'ninja-forms-user-management'  => array(
+		'plugin'     => 'ninja-forms-user-management/ninja-forms-user-management.php',
+		'class_name' => 'Wprus_Integration_Ninja_Forms_User_Management',
+	),
 	'profile-builder'              => array(
 		'plugin'     => 'profile-builder/index.php',
 		'class_name' => 'Wprus_Integration_Profile_Builder',
+	),
+	'restrict-content-pro'         => array(
+		'plugin'     => 'restrict-content-pro/restrict-content-pro.php',
+		'class_name' => 'Wprus_Integration_Restrict_Content_Pro',
 	),
 	'simple-membership'            => array(
 		'plugin'     => 'simple-membership/simple-wp-membership.php',

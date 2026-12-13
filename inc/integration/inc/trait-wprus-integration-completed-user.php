@@ -9,26 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-wprus-integration-base.php';
+
 /** Share completed-account delivery across registration and activation integrations. */
-abstract class Wprus_Integration_Completed_User {
-	/**
-	 * Shared user update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	protected $update;
-	/**
-	 * Shared password sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	protected $password;
-	/**
-	 * Configured connected sites and their permissions.
-	 *
-	 * @var Wprus_Settings
-	 */
-	protected $settings;
+trait Wprus_Integration_Completed_User {
 	/**
 	 * Completed accounts indexed by username.
 	 *
@@ -36,29 +20,9 @@ abstract class Wprus_Integration_Completed_User {
 	 */
 	private $completed_users = array();
 
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
-
 	/*******************************************************************
 	 * Public methods
 	 *******************************************************************/
-
-	/**
-	 * Register the third-party plugin's account callbacks.
-	 *
-	 * @param Wprus_Integration $integration Shared plugin objects.
-	 * @return void
-	 */
-	abstract public function wprus_integration_run( $integration );
 
 	/**
 	 * Collect final metadata and passwords after registration, activation or updates.
@@ -75,9 +39,7 @@ abstract class Wprus_Integration_Completed_User {
 
 		$this->completed_users[ $user->user_login ] = $user->ID;
 
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user->ID );
-		}
+		$this->track_account( $user->ID );
 
 		add_action( 'shutdown', array( $this, 'send_saved_passwords' ), PHP_INT_MAX - 100 );
 	}
@@ -154,9 +116,7 @@ abstract class Wprus_Integration_Completed_User {
 	 * @return void
 	 */
 	protected function init_user_completion( $integration ) {
-		$this->settings = $integration->settings;
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
+		$this->init_api( $integration );
 
 		add_filter( 'wprus_action_data', array( $this, 'attach_saved_password' ), PHP_INT_MAX, 3 );
 	}

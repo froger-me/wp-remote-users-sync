@@ -33,6 +33,18 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 	}
 
 	/**
+	 * Form validation includes feeds using the email field as the username.
+	 *
+	 * @return array Form cases.
+	 */
+	public static function gravity_form_registration_cases() {
+		$cases   = self::gravity_forms_cases();
+		$cases[] = array( false, 'username', true );
+
+		return $cases;
+	}
+
+	/**
 	 * Saved hashes cover activation, delayed registration and delayed updates.
 	 *
 	 * @return array Password cases.
@@ -45,6 +57,24 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 			'update without updates'    => array( true, false, true ),
 			'password sending disabled' => array( false, true, false ),
 		);
+	}
+
+	/**
+	 * Activation checks apply to both public links and administrator approval.
+	 *
+	 * @return array Activation cases.
+	 */
+	public static function activation_cases() {
+		$cases = array();
+
+		foreach ( array( false, true ) as $admin ) {
+
+			foreach ( array( 'available', 'username', 'email', 'unavailable' ) as $outcome ) {
+				$cases[ ( $admin ? 'administrator ' : 'visitor ' ) . $outcome ] = array( $admin, $outcome );
+			}
+		}
+
+		return $cases;
 	}
 
 	/**
@@ -63,9 +93,16 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 		$this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class );
 		$this->queue_registration( $outcome );
 
-		$feeds = apply_filters( 'gform_gravityformsuserregistration_pre_process_feeds', array( $feed ), $entry, $form );
+		try {
+			$feeds = apply_filters( 'gform_gravityformsuserregistration_pre_process_feeds', array( $feed ), $entry, $form );
 
-		$this->assertCount( 'available' === $outcome ? 1 : 0, $feeds );
+			$this->assertSame( 'available', $outcome );
+			$this->assertSame( array( $feed ), $feeds );
+		} catch ( Wprus_Identity_Creation_Exception $error ) {
+			$this->assertNotSame( 'available', $outcome );
+			$this->assertNotEmpty( $error->getMessage() );
+		}
+
 		$this->assertFalse( email_exists( 'gf-changed@example.test' ) );
 
 		if ( $update ) {
@@ -74,23 +111,131 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 	}
 
 	/**
-	 * Native GF validation shows connected-site errors on the mapped email field.
+	 * The background worker must check availability without running feed selection.
 	 *
 	 * @dataProvider gravity_forms_cases
-	 * @param bool   $update Whether this form updates a user.
-	 * @param string $outcome Remote availability result.
+	 * @param bool   $updating Whether the feed updates an existing user.
+	 * @param string $outcome Connected-site availability.
 	 * @return void
 	 */
-	public function test_gravity_forms_validates_account_forms( $update, $outcome ) {
+	public function test_background_worker_checks_before_writing( $updating, $outcome ) {
 		$this->require_plugin( 'gf_user_registration' );
 
-		list( $form, $feed, $entry ) = $this->gravity_form( $update );
+		list( $form, $feed, $entry ) = $this->gravity_form( $updating );
 
 		$this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class );
 		$this->queue_registration( $outcome );
 
+		// The queued job retains its original mappings when an administrator edits the feed.
+		$current_meta          = $feed['meta'];
+		$current_meta['email'] = '';
+
+		gf_user_registration()->update_feed_meta( $feed['id'], $current_meta );
+
+		$worker = gf_feed_processor( gf_user_registration() );
+		$task   = new ReflectionMethod( $worker, 'task' );
+
+		$task->setAccessible( true );
+		$task->invoke(
+			$worker,
+			array(
+				'addon'    => get_class( gf_user_registration() ),
+				'feed'     => $feed,
+				'entry_id' => $entry['id'],
+				'form_id'  => $form['id'],
+				'attempts' => 1,
+			)
+		);
+
+		$user = $updating ? get_userdata( $entry['created_by'] ) : get_user_by( 'login', $entry['1'] );
+
+		if ( 'available' === $outcome ) {
+			$this->assertInstanceOf( WP_User::class, $user );
+			$this->assertSame( $entry['2'], $user->user_email );
+			$this->assertSame( 'Completed', get_user_meta( $user->ID, 'first_name', true ) );
+		} elseif ( $updating ) {
+			$this->assertSame( 'gf-original@example.test', $user->user_email );
+			$this->assertSame( 'Original', get_user_meta( $user->ID, 'first_name', true ) );
+		} else {
+			$this->assertFalse( $user );
+		}
+	}
+
+	/**
+	 * Rejected activation keeps the signup and never reaches account creation.
+	 *
+	 * @dataProvider activation_cases
+	 * @param bool   $admin Whether an administrator activates the account.
+	 * @param string $outcome Connected-site availability.
+	 * @return void
+	 */
+	public function test_activation_preserves_rejected_signup( $admin, $outcome ) {
+		$this->require_plugin( 'gf_user_registration' );
+
+		global $wpdb;
+
+		list( $form, $feed, $entry ) = $this->gravity_form( false );
+		$hash                        = wp_hash_password( 'Saved activation password!' );
+
+		gform_update_meta( $entry['id'], 'userregistration_password', $hash, $form['id'] );
+		gf_user_registration()->handle_user_activation( $entry, $form, $feed );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Inspect the signup created in the isolated test database.
+		$key = $wpdb->get_var( $wpdb->prepare( "SELECT activation_key FROM {$wpdb->signups} WHERE user_login = %s AND active = 0", $entry['1'] ) );
+
+		$this->assertNotEmpty( $key );
+
+		if ( $admin ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		}
+
+		$this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class );
+		$this->queue_registration( $outcome );
+
+		try {
+			$result = GFUserSignups::activate_signup( $key );
+
+			$this->assertSame( 'available', $outcome );
+			$this->assertIsArray( $result );
+			$this->assertSame( $hash, get_userdata( $result['user_id'] )->user_pass );
+		} catch ( Wprus_Identity_Creation_Exception $error ) {
+			$this->assertNotSame( 'available', $outcome );
+			$this->assertNotEmpty( $error->getMessage() );
+			$this->assertFalse( username_exists( $entry['1'] ) );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify the pending record was preserved after rejection.
+		$active = $wpdb->get_var( $wpdb->prepare( "SELECT active FROM {$wpdb->signups} WHERE activation_key = %s", $key ) );
+
+		$this->assertSame( 'available' === $outcome ? '1' : '0', $active );
+	}
+
+	/**
+	 * Native GF validation shows connected-site errors on the mapped email field.
+	 *
+	 * @dataProvider gravity_form_registration_cases
+	 * @param bool   $update Whether this form updates a user.
+	 * @param string $outcome Remote availability result.
+	 * @param bool   $email_only Whether the username is mapped to the email field.
+	 * @return void
+	 */
+	public function test_gravity_forms_validates_account_forms( $update, $outcome, $email_only = false ) {
+		$this->require_plugin( 'gf_user_registration' );
+
+		list( $form, $feed, $entry ) = $this->gravity_form( $update );
+
+		if ( $email_only ) {
+			$feed['meta']['username'] = $feed['meta']['email'];
+		}
+
+		$this->start_integration( Wprus_Integration_GravityFormsUserRegistration::class );
+		$this->queue_registration( $outcome );
+
+		// phpcs:disable AnyapeCodingStandard.Security.RequestInput.DirectAccess -- Simulate the globals Gravity Forms itself reads in its native validation.
 		$_POST['gform_submit']                              = $form['id'];
 		$_POST[ 'gform_source_page_number_' . $form['id'] ] = 1;
+
+		// phpcs:enable AnyapeCodingStandard.Security.RequestInput.DirectAccess
 
 		GFFormsModel::set_current_lead( $entry );
 
@@ -111,6 +256,12 @@ class GravityFormsUserRegistrationIdentityTest extends Wprus_Registration_Plugin
 
 			$this->assertTrue( $email->failed_validation );
 			$this->assertNotEmpty( $email->validation_message );
+
+			if ( $email_only ) {
+				$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+
+				$this->assertSame( $identity->get_public_error_message( new WP_Error( 'wprus_email_exists' ) ), $email->validation_message );
+			}
 		}
 	}
 

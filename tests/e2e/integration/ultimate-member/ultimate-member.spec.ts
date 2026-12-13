@@ -18,7 +18,7 @@ for (const outcome of ['available', 'username', 'email', 'unavailable'] as const
         const peer = await control.peer();
         expect(peer.users[username]?.user_email).toBe(email);
         const requests = peer.requests.filter(request => request.data.username === username);
-        expect(requests.some(request => request.path === '/wprus/create/')).toBe(true);
+        expect(requests.find(request => request.path === '/wprus/create/')?.data.user_pass).toBe(password);
         await login(visitor, username);
       } else {
         const errors = visitor.locator('.um-field-error');

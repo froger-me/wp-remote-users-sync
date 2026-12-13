@@ -30,9 +30,13 @@ add_action(
 						return new WP_Error( 'invalid_test_account', 'Unexpected test account.', array( 'status' => 400 ) );
 					}
 
-					if ( $request->get_param( 'signup' ) ) {
+					if ( $request->get_param( 'signup' ) || $request->get_param( 'approve' ) ) {
 						$signups = BP_Signup::get( array( 'user_login' => $username ) );
 						$signup  = $signups['signups'][0] ?? null;
+
+						if ( $signup && $request->get_param( 'approve' ) ) {
+							return BP_Signup::activate( array( $signup->signup_id ) );
+						}
 
 						return $signup ? array( 'activation' => add_query_arg( 'key', $signup->activation_key, bp_get_activation_page() ) ) : new WP_Error( 'missing_test_signup', 'Test signup not found.', array( 'status' => 404 ) );
 					}
@@ -54,7 +58,7 @@ add_action(
 							'first_name'   => $user->first_name,
 							'settings'     => $url,
 							'profile'      => bp_members_get_user_url( $user->ID, bp_members_get_path_chunks( array( bp_get_profile_slug(), 'edit', array( 'group', 1 ) ) ) ),
-							'verification' => ! empty( $pending['hash'] ) ? add_query_arg( 'verify_email_change', $pending['hash'], $url ) : false,
+							'verification' => ! empty( $pending['hash'] ) ? add_query_arg( 'verify_email_change', $pending['hash'], bp_members_get_user_url( $user->ID, bp_members_get_path_chunks( array( bp_get_settings_slug() ) ) ) ) : false,
 						);
 					}
 

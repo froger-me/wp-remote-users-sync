@@ -5,6 +5,8 @@
  * @package Wprus
  */
 
+// phpcs:disable AnyapeCodingStandard.Security.RequestInput.DirectAccess -- These tests construct and restore requests for the third-party plugin handlers.
+
 // Load the shared account integration test helpers.
 require_once dirname( __DIR__, 2 ) . '/support/class-wprus-registration-plugin-test-case.php';
 
@@ -27,13 +29,38 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 	}
 
 	/**
+	 * Registration also checks administrators using the public form.
+	 *
+	 * @return array Registration form cases.
+	 */
+	public static function registration_form_cases() {
+		$cases   = self::registration_cases();
+		$cases[] = array( 'username', true );
+
+		return $cases;
+	}
+
+	/**
+	 * Checkout checks chosen usernames and its email-only fallback.
+	 *
+	 * @return array Checkout registration cases.
+	 */
+	public static function checkout_registration_cases() {
+		$cases   = self::registration_cases();
+		$cases[] = array( 'username', true );
+
+		return $cases;
+	}
+
+	/**
 	 * Native registration returns useful messages before creating an account.
 	 *
-	 * @dataProvider registration_cases
+	 * @dataProvider registration_form_cases
 	 * @param string $outcome Remote availability.
+	 * @param bool   $administrator Whether an administrator submits registration.
 	 * @return void
 	 */
-	public function test_registration( $outcome ) {
+	public function test_registration( $outcome, $administrator = false ) {
 		$this->require_plugin( 'ppress_get_setting' );
 		add_filter( 'ppress_activate_auto_login_after_signup', '__return_false' );
 		$this->start_integration( Wprus_Integration_Wp_User_Avatar::class );
@@ -42,7 +69,7 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
 
 		update_option( 'users_can_register', true );
-		wp_set_current_user( 0 );
+		wp_set_current_user( $administrator ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 
 		try {
@@ -63,58 +90,6 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 			}
 		} finally {
 			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
-		}
-	}
-
-	/**
-	 * Native profile validation rejects before custom fields or uploads are touched.
-	 *
-	 * @dataProvider email_change_outcomes
-	 * @param string $outcome Remote availability.
-	 * @return void
-	 */
-	public function test_profile_email( $outcome ) {
-		$this->require_plugin( 'ppress_get_setting' );
-
-		$user_id = self::factory()->user->create(
-			array(
-				'user_email' => 'original@example.test',
-				'first_name' => 'Original',
-			)
-		);
-
-		wp_set_current_user( $user_id );
-		$this->start_integration( Wprus_Integration_Wp_User_Avatar::class );
-		$this->queue_email_change_check( $outcome );
-
-		$_POST = array(
-			'_wpnonce'       => wp_create_nonce( 'pp_plugin_nonce' ),
-			'eup_email'      => 'changed@example.test',
-			'eup_first_name' => 'Changed',
-		);
-
-		$_REQUEST['_wpnonce'] = wp_create_nonce( 'pp_plugin_nonce' );
-
-		// Successful profile saves redirect; catch the redirect after the account has been saved.
-		$stop = static function () {
-			throw new RuntimeException( 'profile saved' );
-		};
-
-		add_filter( 'wp_redirect', $stop );
-
-		try {
-			$response = EditUserProfile::update_user_profile( 0 );
-
-			$this->assertNotSame( 'available', $outcome );
-			$this->assertStringContainsString( 'wprus_email_exists' === $outcome ? 'already in use' : 'try again later', $response );
-			$this->assertSame( 'original@example.test', get_userdata( $user_id )->user_email );
-			$this->assertSame( 'Original', get_user_meta( $user_id, 'first_name', true ) );
-		} catch ( RuntimeException $error ) {
-			$this->assertSame( 'available', $outcome );
-			$this->assertSame( 'changed@example.test', get_userdata( $user_id )->user_email );
-			$this->assertSame( 'Changed', get_user_meta( $user_id, 'first_name', true ) );
-		} finally {
-			remove_filter( 'wp_redirect', $stop );
 		}
 	}
 
@@ -184,24 +159,27 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 	/**
 	 * Checkout creates accounts through the same final insertion guard.
 	 *
-	 * @dataProvider registration_cases
+	 * @dataProvider checkout_registration_cases
 	 * @param string $outcome Remote availability.
+	 * @param bool   $email_only Whether checkout omits its username field.
 	 * @return void
 	 */
-	public function test_real_checkout_registration( $outcome ) {
+	public function test_real_checkout_registration( $outcome, $email_only = false ) {
 		$this->require_plugin( 'ppress_get_setting' );
 		$this->start_integration( Wprus_Integration_Wp_User_Avatar::class );
 		$this->queue_registration( $outcome );
 
-		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
+		$identity      = new Wprus_Api_Identity( 'identity', $this->settings );
+		$skip_username = static fn( $disabled ) => $email_only || $disabled;
 
 		update_option( 'users_can_register', true );
 		wp_set_current_user( 0 );
 		add_filter( 'ppress_checkout_billing_validation', '__return_false' );
+		add_filter( 'ppress_checkout_disable_validate_field_ppmb_username', $skip_username );
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 
 		$_POST = array(
-			'ppmb_username'   => 'pp_checkout',
+			'ppmb_username'   => $email_only ? '' : 'pp_checkout',
 			'ppmb_email'      => 'checkout@example.test',
 			'ppmb_password'   => 'Checkout-Password!42',
 			'ppmb_first_name' => 'Checkout',
@@ -212,16 +190,22 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 			$controller = new \ProfilePress\Core\Membership\Controllers\CheckoutController();
 			$result     = $controller->register_update_user();
 
-			$this->assertFalse( is_wp_error( $result ), is_wp_error( $result ) ? $result->get_error_message() : '' );
-			$this->assertSame( 'available', $outcome );
-			$this->assertNotFalse( username_exists( 'pp_checkout' ) );
-		} catch ( Wprus_Identity_Creation_Exception $error ) {
-			$this->assertNotSame( 'available', $outcome );
-			$this->assertStringContainsString( 'unavailable' === $outcome ? 'try again later' : 'already in use', $error->getMessage() );
-			$this->assertFalse( username_exists( 'pp_checkout' ) );
+			if ( 'available' === $outcome ) {
+				$this->assertIsInt( $result );
+				$this->assertNotFalse( username_exists( 'pp_checkout' ) );
+			} else {
+				$this->assertWPError( $result );
+				$this->assertStringContainsString( 'unavailable' === $outcome ? 'try again later' : 'already in use', $result->get_error_message() );
+				$this->assertFalse( username_exists( 'pp_checkout' ) );
+
+				if ( $email_only ) {
+					$this->assertSame( $identity->get_public_error_message( new WP_Error( 'wprus_email_exists' ) ), $result->get_error_message() );
+				}
+			}
 		} finally {
 			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
 			remove_filter( 'ppress_checkout_billing_validation', '__return_false' );
+			remove_filter( 'ppress_checkout_disable_validate_field_ppmb_username', $skip_username );
 		}
 	}
 

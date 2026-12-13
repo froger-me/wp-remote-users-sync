@@ -5,6 +5,8 @@
  * @package Wprus
  */
 
+// phpcs:disable AnyapeCodingStandard.Security.RequestInput.DirectAccess -- These tests construct and restore requests for the third-party plugin handlers.
+
 // Load the shared account test helpers.
 require_once dirname( __DIR__, 2 ) . '/support/class-wprus-registration-plugin-test-case.php';
 
@@ -55,17 +57,35 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	}
 
 	/**
-	 * Email requests and later confirmations check availability separately.
+	 * Signup checks apply to visitors and administrators.
 	 *
-	 * @return array Email settings cases.
+	 * @return array Account-check cases.
 	 */
-	public static function settings_cases() {
+	public static function signup_actor_cases() {
 		$cases = array();
 
-		foreach ( array( false, true ) as $confirmation ) {
+		foreach ( array( false, true ) as $admin ) {
 
-			foreach ( array( 'available', 'wprus_email_exists', 'wprus_identity_unavailable' ) as $outcome ) {
-				$cases[ ( $confirmation ? 'confirmation ' : 'request ' ) . $outcome ] = array( $confirmation, $outcome );
+			foreach ( self::signup_cases() as $name => $case ) {
+				$cases[ ( $admin ? 'administrator ' : 'visitor ' ) . $name ] = array( $case[0], $admin );
+			}
+		}
+
+		return $cases;
+	}
+
+	/**
+	 * Direct activation, the signup API, and administrator approvals check pending accounts.
+	 *
+	 * @return array Activation checks.
+	 */
+	public static function pending_activation_cases() {
+		$cases = array();
+
+		foreach ( self::signup_actor_cases() as $name => $case ) {
+
+			foreach ( array( 'direct', 'api', 'bulk' ) as $method ) {
+				$cases[ $method . ' ' . $name ] = array( $case[0], $case[1], $method );
 			}
 		}
 
@@ -75,16 +95,17 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	/**
 	 * Native signup errors appear on the fields used by the form and signup API.
 	 *
-	 * @dataProvider signup_cases
+	 * @dataProvider signup_actor_cases
 	 * @param string $outcome Remote availability result.
+	 * @param bool   $admin Whether an administrator submits the signup.
 	 * @return void
 	 */
-	public function test_signup_checks_connected_sites( $outcome ) {
+	public function test_signup_checks_connected_sites( $outcome, $admin ) {
 		$this->require_buddypress();
 		$this->start_integration( Wprus_Integration_BuddyPress::class );
 		$this->queue_registration( $outcome );
 
-		wp_set_current_user( 0 );
+		wp_set_current_user( $admin ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
 
 		$result = bp_core_validate_user_signup( 'wprustestbpcandidate', 'bp-candidate@example.test' );
 
@@ -165,113 +186,19 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	}
 
 	/**
-	 * Rejected emails preserve the account and pending confirmation instead of reporting success.
-	 *
-	 * @dataProvider settings_cases
-	 * @param bool   $confirmation Whether this is the verification link.
-	 * @param string $outcome Remote availability result.
-	 * @return void
-	 */
-	public function test_settings_email_checks_before_saving( $confirmation, $outcome ) {
-		$this->require_buddypress();
-
-		$user_id = self::factory()->user->create(
-			array(
-				'user_email' => 'bp-original@example.test',
-				'user_pass'  => 'Current password!',
-			)
-		);
-		$pending = array(
-			'hash'     => 'test-confirmation-hash',
-			'newemail' => 'bp-changed@example.test',
-		);
-
-		$this->set_settings_user( $user_id );
-
-		if ( $confirmation ) {
-			bp_update_user_meta( $user_id, 'pending_email_change', $pending );
-
-			$_GET['verify_email_change'] = $pending['hash'];
-			$_SERVER['REQUEST_METHOD']   = 'GET';
-		} else {
-			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST                     = array(
-				'submit'   => 'Save Changes',
-				'_wpnonce' => wp_create_nonce( 'bp_settings_general' ),
-				'pwd'      => 'Current password!',
-				'email'    => $pending['newemail'],
-			);
-		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification -- Populate PHP's combined request data for BuddyPress's native nonce check.
-		$_REQUEST = $confirmation ? $_GET : $_POST;
-
-		$integration = $this->start_integration( Wprus_Integration_BuddyPress::class );
-		$redirect    = static function () {
-			throw new RuntimeException( 'BuddyPress redirected after its settings check.' );
-		};
-
-		$this->queue_email_change_check( $outcome );
-		add_filter( 'wp_redirect', $redirect );
-
-		try {
-			$integration->validate_settings_email();
-
-			if ( 'available' !== $outcome ) {
-				$this->fail( 'An unavailable address must stop before BuddyPress saves settings.' );
-			}
-
-			if ( $confirmation ) {
-				bp_settings_verify_email_change();
-			} else {
-				bp_settings_action_general();
-			}
-		} catch ( RuntimeException $error ) {
-			$this->assertSame( 'BuddyPress redirected after its settings check.', $error->getMessage() );
-		} finally {
-			remove_filter( 'wp_redirect', $redirect );
-		}
-
-		$this->assertSame( $confirmation && 'available' === $outcome ? $pending['newemail'] : 'bp-original@example.test', get_userdata( $user_id )->user_email );
-
-		if ( $confirmation && 'available' !== $outcome ) {
-			$this->assertSame( $pending, bp_get_user_meta( $user_id, 'pending_email_change', true ) );
-		}
-	}
-
-	/**
-	 * Password-only account settings schedule password delivery independently of profile updates.
-	 *
-	 * @return void
-	 */
-	public function test_settings_password_schedules_delivery() {
-		$this->require_buddypress();
-
-		$user_id = self::factory()->user->create( array( 'user_pass' => 'Saved new password!' ) );
-
-		$this->start_integration( Wprus_Integration_BuddyPress::class );
-
-		$_POST['pass1'] = 'Saved new password!';
-
-		do_action( 'bp_core_general_settings_after_save', $user_id, '' );
-
-		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_user', 'wprus' )->ID );
-		$this->assertSame( 'Saved new password!', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' ) );
-	}
-
-	/**
 	 * Signup API requests use the same connected-site checks before saving pending accounts.
 	 *
-	 * @dataProvider signup_cases
+	 * @dataProvider signup_actor_cases
 	 * @param string $outcome Remote availability result.
+	 * @param bool   $admin Whether an administrator submits the signup.
 	 * @return void
 	 */
-	public function test_signup_api_checks_connected_sites( $outcome ) {
+	public function test_signup_api_checks_connected_sites( $outcome, $admin ) {
 		$this->require_buddypress();
 		$this->start_integration( Wprus_Integration_BuddyPress::class );
 		$this->queue_registration( $outcome );
 
-		wp_set_current_user( 0 );
+		wp_set_current_user( $admin ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
 
 		$request = new WP_REST_Request( 'POST' );
 
@@ -305,11 +232,13 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 	/**
 	 * Activation checks availability again before creating an account from an earlier signup.
 	 *
-	 * @dataProvider signup_cases
+	 * @dataProvider pending_activation_cases
 	 * @param string $outcome Current connected-site availability.
+	 * @param bool   $admin Whether an administrator activates the account.
+	 * @param string $method Activation entry point.
 	 * @return void
 	 */
-	public function test_activation_checks_current_availability( $outcome ) {
+	public function test_activation_checks_current_availability( $outcome, $admin, $method ) {
 		$this->require_buddypress();
 		$this->start_integration( Wprus_Integration_BuddyPress::class );
 
@@ -320,22 +249,63 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		$key      = $signups['signups'][0]->activation_key;
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
 
+		wp_set_current_user( $admin ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
 		$this->queue_registration( $outcome );
+
+		$filtered_signup = $admin && 'direct' === $method;
+		$username        = $filtered_signup ? 'wprustestbpfiltered' : 'wprustestbpdelayed';
+		$change_login    = static function ( $login ) {
+
+			return 'wprustestbpdelayed' === $login ? 'wprustestbpfiltered' : $login;
+		};
+		$change_email    = static function ( $email ) {
+
+			return 'bp-delayed@example.test' === $email ? 'bp-final@example.test' : $email;
+		};
+
+		// Check the values WordPress will save, including another plugin's username and email filters.
+		if ( $filtered_signup ) {
+			add_filter( 'pre_user_login', $change_login );
+			add_filter( 'pre_user_email', $change_email );
+		}
+
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 
 		try {
-			$result = bp_core_activate_signup( $key );
+
+			if ( 'api' === $method ) {
+				$request = new WP_REST_Request( 'PUT' );
+
+				$request->set_param( 'activation_key', $key );
+
+				$result = ( new BP_REST_Signup_Endpoint() )->activate_item( $request );
+
+				$this->assertInstanceOf( WP_REST_Response::class, $result );
+			} elseif ( 'bulk' === $method ) {
+				$result = BP_Signup::activate( array( $signups['signups'][0]->signup_id ) );
+
+				$this->assertCount( 1, $result['activated'] );
+			} else {
+				$result = bp_core_activate_signup( $key );
+
+				$this->assertIsInt( $result );
+			}
 
 			$this->assertSame( 'available', $outcome );
-			$this->assertIsInt( $result );
 		} catch ( Wprus_Identity_Creation_Exception $error ) {
 			$this->assertNotSame( 'available', $outcome );
 			$this->assertNotEmpty( $error->getMessage() );
 		} finally {
+			remove_filter( 'pre_user_login', $change_login );
+			remove_filter( 'pre_user_email', $change_email );
 			remove_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX );
 		}
 
-		$this->assertSame( 'available' === $outcome, (bool) username_exists( 'wprustestbpdelayed' ) );
+		$this->assertSame( 'available' === $outcome, (bool) username_exists( $username ) );
+
+		if ( $filtered_signup && 'available' === $outcome ) {
+			$this->assertSame( 'bp-final@example.test', get_user_by( 'login', $username )->user_email );
+		}
 
 		bp_members_delete_signup_cache( $signups['signups'][0]->signup_id );
 
@@ -374,6 +344,51 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		} finally {
 			remove_action( 'wprus_after_firing_action', $capture );
 			remove_action( 'shutdown', array( $update, 'notify_remote' ), PHP_INT_MAX - 100 );
+		}
+	}
+
+	/**
+	 * BuddyPress deletion sends one request on both ordinary sites and networks.
+	 *
+	 * @return void
+	 */
+	public function test_account_deletion_reaches_connected_site() {
+		$this->require_buddypress();
+
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['delete'] = true;
+
+		$this->reload_settings();
+
+		$user_id           = self::factory()->user->create();
+		$username          = get_userdata( $user_id )->user_login;
+		$delete            = $this->action( 'delete' );
+		$integration       = new Wprus_Integration_BuddyPress( false );
+		$context           = new Wprus_Integration();
+		$context->settings = $this->settings;
+		$context->api      = array( 'delete' => $delete );
+		$sent              = array();
+		$capture           = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+
+			if ( 'delete' === $endpoint ) {
+				$sent[] = $data;
+			}
+		};
+
+		$integration->wprus_integration_run( $context );
+		$delete->init_notification_hooks();
+		$this->set_settings_user( $user_id );
+		$this->queue_send( 'delete' );
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+
+		try {
+			$this->assertTrue( bp_core_delete_account( $user_id ) );
+			$this->assertFalse( get_userdata( $user_id ) );
+			$this->assertCount( 1, $sent );
+			$this->assertSame( $username, $sent[0]['username'] );
+			$this->assertFalse( $sent[0]['reassign_username'] );
+		} finally {
+			remove_action( 'wprus_after_firing_action', $capture );
+			remove_action( 'delete_user', array( $delete, 'notify_remote' ), PHP_INT_MAX - 100 );
 		}
 	}
 

@@ -66,6 +66,11 @@ add_filter(
 	'mepr_fetch_options',
 	static function ( $options ) {
 
+		if ( get_option( 'wprus_tests_mp_require_names' ) ) {
+			$options                      = clone $options;
+			$options->require_fname_lname = true;
+		}
+
 		if ( str_contains( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), '/wprus-test-mp-account-ajax/' ) ) {
 			$options                                 = clone $options;
 			$options->account_page_id                = (int) get_option( 'wprus_tests_mp_ajax_account_page' );
@@ -76,31 +81,7 @@ add_filter(
 	}
 );
 
-// Run the same MemberPress forms against either implementation in separate requests.
-add_filter(
-	'wprus_registered_integrations',
-	static function ( $integrations ) {
-
-		if ( get_option( 'wprus_tests_mp_temporary' ) ) {
-			require_once WP_PLUGIN_DIR . '/wp-remote-users-sync/dev/wprus-memberpress-temp-integration.php';
-
-			unset( $integrations['memberpress'] );
-
-						$integrations = Wprus_MP_Temp_Integration::register( $integrations );
-
-			if ( get_option( 'wprus_tests_mp_v241' ) ) {
-				$integrations['memberpress']['plugin'] = 'wprus-memberpress-v241-tests/wprus.php';
-			}
-
-			return $integrations;
-		}
-
-		return $integrations;
-	},
-	PHP_INT_MAX
-);
-
-$wprus_mp_mode = static function () {
+$wprus_mp_configure = static function () {
 	$token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ?? '' ) );
 	$hash  = get_option( 'anyape_wp_test_tools_e2e_auth_token_hash', '' );
 
@@ -116,19 +97,12 @@ $wprus_mp_mode = static function () {
 		update_option( 'active_plugins', $plugins );
 	}
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Authorized by the test run's secret above.
-	$temporary = 'temporary' === sanitize_key( wp_unslash( $_POST['implementation'] ?? '' ) );
-
-	if ( $temporary && ! is_file( WP_PLUGIN_DIR . '/wp-remote-users-sync/dev/wprus-memberpress-temp-integration.php' ) ) {
-		wp_send_json_success( array( 'available' => false ) );
-	}
-
-	update_option( 'wprus_tests_mp_temporary', $temporary );
-	wp_send_json_success( array( 'available' => true ) );
+	update_option( 'wprus_tests_mp_require_names', (bool) filter_input( INPUT_POST, 'require_names', FILTER_VALIDATE_BOOLEAN ) );
+	wp_send_json_success();
 };
 
-add_action( 'wp_ajax_wprus_tests_mp_mode', $wprus_mp_mode );
-add_action( 'wp_ajax_nopriv_wprus_tests_mp_mode', $wprus_mp_mode );
+add_action( 'wp_ajax_wprus_tests_mp_configure', $wprus_mp_configure );
+add_action( 'wp_ajax_nopriv_wprus_tests_mp_configure', $wprus_mp_configure );
 
 $wprus_test_identity = static function () {
 	$token = isset( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WPRUS_TEST_TOKEN'] ) ) : '';
@@ -520,6 +494,26 @@ add_action(
 
 					update_option( 'users_can_register', true );
 					update_option( 'wppb_general_settings', $options );
+
+					$forms                                 = get_option( 'wppb_toolbox_forms_settings', array() );
+					$forms['confirm-user-email-change']     = (bool) $request->get_param( 'delayed' );
+					$addons                                = get_option( 'wppb_advanced_add_ons_settings', array() );
+					$addons['edit-profile-approved-by-admin'] = (bool) $request->get_param( 'approval' );
+					$fields                                = get_option( 'wppb_manage_fields', array() );
+
+					foreach ( $fields as &$field ) {
+
+						if ( 'Default - E-mail' === $field['field'] ) {
+							$field['edit-profile-approved-by-admin'] = $request->get_param( 'approval' ) ? 'yes' : 'no';
+						}
+					}
+
+					unset( $field );
+
+					update_option( 'wppb_toolbox_forms_settings', $forms );
+					update_option( 'wppb_advanced_add_ons_settings', $addons );
+					update_option( 'wppb_manage_fields', $fields );
+
 					update_option( 'wprus', $settings );
 
 					return array( 'success' => true );
@@ -675,3 +669,5 @@ require_once dirname( __DIR__ ) . '/integration/buddypress/support.php';
 
 require_once dirname( __DIR__ ) . '/integration/wp-user-avatar/support.php';
 require_once dirname( __DIR__ ) . '/integration/wp-members/support.php';
+
+require_once dirname( __DIR__ ) . '/integration/profile-builder/support.php';

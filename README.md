@@ -29,7 +29,7 @@ This plugin adds the following major features to WordPress:
 * **Protected incoming actions:** a connected site can change, delete, log in, or log out an existing local account only when its username and identifying email address match that account. A mismatch rejects the entire received action, including any profile, password, role, or metadata changes. Email changes are checked against the sender's previous email address.
 * **Existing Users:** administrators can use a third-party user import and export tool to transfer existing users between sites before automatic synchronisation begins.
 * **Activity Logs:** when enabled, all communications between connected sites is logged for admin review and troubleshooting.
-* **Synchronise all user data:** compatible out of the box with WooCommerce, Ultimate Membership, Theme My Login, Gravity Forms, and all user-related plugins as long as they rely on WordPress user metadata and manipulate users with the WordPress user functions.
+* **Synchronise WordPress accounts:** share account details, passwords, roles, and selected WordPress user metadata across connected sites, with included support for the [account integrations listed below](#third-party-plugins-integration).
 * **Customizable:** developers can add their own User Actions using action and filter hooks, and more.
 * **Unlimited websites, unlimited features:** there are no restrictions in the number of websites to connect together, and no premium version feature restrictions shenanigans - WP Remote Users Sync is fully-featured right out of the box.
 
@@ -99,11 +99,18 @@ The following integrations are included and run when the corresponding plugin is
 
 | Plugin | What the integration does |
 | --- | --- |
-| [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before MemberPress saves them, including changes to email-based usernames; updates the same remote account after a rename and displays errors in cart checkout. |
-| [Simple WP Membership](inc/integration/simple-membership/class-wprus-integration-simple-membership.php) | Checks registration and profile email changes before saving either the member record or the WordPress account. |
-| [WooCommerce](inc/integration/woocommerce/class-wprus-integration-woocommerce.php) | Checks customer registration and email changes through the account form and customer saves. |
-
-The [temporary MemberPress plugin for WPRUS 2.4.1](dev/wprus-memberpress-temp-integration.php) checks registrations and profile email changes and supports account renames. Activate it on every connected 2.4.1 site, including receiving sites without MemberPress. It leaves the included MemberPress integration in control after updating WPRUS.
+| [BuddyPress](inc/integration/buddypress/class-wprus-integration-buddypress.php) | Checks signup, activation, and profile email changes, and sends completed accounts and password changes. |
+| [Gravity Forms User Registration Add-On](inc/integration/gravityformsuserregistration/class-wprus-integration-gravityformsuserregistration.php) | Checks account fields before registration, updates, and activation, including background processing, and sends completed account data and passwords. |
+| [MemberPress](inc/integration/memberpress/class-wprus-integration-memberpress.php) | Checks registration and email changes before saving, including email-based usernames; updates the same remote account after a rename and displays errors in cart checkout. |
+| [Ninja Forms User Management](inc/integration/ninja-forms-user-management/class-wprus-integration-ninja-forms-user-management.php) | Checks registration and profile email changes before submission actions run, displays form errors, and sends completed fields and password changes. |
+| [Profile Builder](inc/integration/profile-builder/class-wprus-integration-profile-builder.php) | Checks registration and email changes, including confirmation links and administrator approval, and sends completed accounts and passwords after activation. |
+| [ProfilePress](inc/integration/wp-user-avatar/class-wprus-integration-wp-user-avatar.php) | Checks registration and email changes in registration, checkout, and profile forms, and sends completed profile and password changes. |
+| [Restrict Content Pro](inc/integration/restrict-content-pro/class-wprus-integration-restrict-content-pro.php) | Checks registration and profile email changes before saving accounts, and sends profile and password-reset changes. |
+| [Simple Membership](inc/integration/simple-membership/class-wprus-integration-simple-membership.php) | Checks registration and profile email changes before saving either the member record or the WordPress account. |
+| [Theme My Login](inc/integration/theme-my-login/class-wprus-integration-theme-my-login.php) | Checks registration and network activation, including email-based usernames, and sends completed accounts and saved passwords. |
+| [Ultimate Member](inc/integration/ultimate-member/class-wprus-integration-ultimate-member.php) | Checks registration and profile or account email changes, and sends completed profile and password changes. |
+| [WooCommerce](inc/integration/woocommerce/class-wprus-integration-woocommerce.php) | Checks registration and email changes through account forms, checkout, and customer saves, and sends completed customer data and password changes. |
+| [WP-Members](inc/integration/wp-members/class-wprus-integration-wp-members.php) | Checks registration and profile email changes, and sends completed profiles, activation passwords, and password changes. |
 
 See [Creating an integration plugin](docs/integration/integration.md) for how to build one, with examples of registration checks and error handling.
 

@@ -89,6 +89,3 @@ $wprus_mp_settings = get_option( 'wprus' );
 $wprus_mp_settings['sites'][0]['outgoing_actions']['update'] = true;
 
 update_option( 'wprus', $wprus_mp_settings );
-delete_option( 'wprus_tests_mp_temporary' );
-
-delete_option( 'wprus_tests_mp_v241' );

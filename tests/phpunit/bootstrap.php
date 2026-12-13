@@ -19,7 +19,7 @@ tests_add_filter(
 
 		if ( '_load_textdomain_just_in_time' === $function_name && ! did_action( 'init' ) ) {
 
-			foreach ( array( 'ultimate-member', 'woocommerce', 'gravityforms' ) as $domain ) {
+			foreach ( array( 'ultimate-member', 'woocommerce', 'gravityforms', 'ninja-forms' ) as $domain ) {
 
 				if ( str_contains( $message, '<code>' . $domain . '</code>' ) ) {
 					return false;

@@ -101,3 +101,41 @@ test(`Gravity Forms User Registration activation with account updates ${update ?
   }
 });
 }
+
+for (const administrator of [false, true]) {
+  test(`Gravity Forms User Registration rejected activation can be retried by ${administrator ? 'administrator' : 'visitor'}`, async ({ page, browser, baseURL }) => {
+    const control = await controls(page);
+    const forms = await control.configure(true, true);
+    const username = `wprus_test_gf_${Date.now()}`;
+    const email = `${username}@example.test`;
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+    const visitor = await context.newPage();
+    try {
+      await register(visitor, forms, 'gf', username, email);
+      await expect(visitor.locator('.gform_confirmation_message')).toBeVisible();
+      const signup = await page.request.post('/wp-json/wprus-tests/v1/account-plugins', { headers: control.headers, data: { signup: username } });
+      expect(signup.status(), await signup.text()).toBe(200);
+      const { activation } = await signup.json() as { activation: string };
+      await control.mode('timeout');
+      const activatingPage = administrator ? page : visitor;
+      const response = await activatingPage.goto(activation);
+      expect(response?.status()).toBe(409);
+      await expect(activatingPage.locator('body')).toContainText('try again later');
+      expect((await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers })).status()).toBe(404);
+      expect((await control.peer()).users[username]).toBeUndefined();
+      const pending = await page.request.post('/wp-json/wprus-tests/v1/account-plugins', { headers: control.headers, data: { signup: username } });
+      expect(pending.status(), await pending.text()).toBe(200);
+      expect((await pending.json()).activation).toBe(activation);
+      await control.mode('normal');
+      await activatingPage.goto(activation);
+      expect((await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers })).status()).toBe(200);
+      const peer = await control.peer();
+      expect(peer.users[username]?.user_email).toBe(email);
+      expect(peer.requests.filter(request => request.data.username === username && request.path === '/wprus/create/')).toHaveLength(1);
+      await login(visitor, username);
+    } finally {
+      await control.mode('normal');
+      await context.close();
+    }
+  });
+}

@@ -9,26 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/inc/class-wprus-integration-base.php';
+
 /** Check account details before WordPress and membership records are saved. */
-class Wprus_Integration_Simple_Membership {
-	/**
-	 * Shared account checker.
-	 *
-	 * @var Wprus_Api_Identity
-	 */
-	private $identity;
-
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
+class Wprus_Integration_Simple_Membership extends Wprus_Integration_Base {
 
 	/*******************************************************************
 	 * Public methods
@@ -40,10 +24,9 @@ class Wprus_Integration_Simple_Membership {
 	 * @param Wprus_Integration $integration Shared plugin objects.
 	 */
 	public function wprus_integration_run( $integration ) {
+		$this->init_api( $integration );
 
-		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
-			$this->identity = $integration->api['identity'];
-
+		if ( $this->identity instanceof Wprus_Api_Identity ) {
 			add_action( 'swpm_front_end_edit_profile_form_submitted', array( $this, 'validate_profile_email' ), PHP_INT_MAX );
 
 			add_filter( 'swpm_registration_data_before_save', array( $this, 'validate_registration_before_member_save' ), PHP_INT_MAX );
@@ -92,18 +75,14 @@ class Wprus_Integration_Simple_Membership {
 	 */
 	public function validate_profile_email() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- SWPM checks the member login and profile form nonce before this action.
-		$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+		$email = sanitize_email( (string) filter_input( INPUT_POST, 'email', FILTER_UNSAFE_RAW ) );
 		$user  = get_user_by( 'login', SwpmAuth::get_instance()->get( 'user_name' ) );
 
 		if ( ! $user || ! is_email( $email ) ) {
 			return;
 		}
 
-		$result = $this->identity->check_email_change( $user->ID, $email );
-
-		if ( is_wp_error( $result ) ) {
-			wp_die( esc_html( $this->identity->get_public_error_message( $result, 'email_change' ) ), '', array( 'response' => 409 ) );
-		}
+		$this->require_safe_email_change( $user->ID, $email );
 	}
 
 	/*******************************************************************

@@ -9,6 +9,9 @@ if ( ! defined( 'ANYAPE_WP_TEST_TOOLS_E2E' ) || ! ANYAPE_WP_TEST_TOOLS_E2E ) {
 	return;
 }
 
+require_once dirname( __DIR__ ) . '/integration/theme-my-login/support.php';
+require_once dirname( __DIR__ ) . '/integration/woocommerce/support.php';
+
 add_action(
 	'rest_api_init',
 	static function () {
@@ -212,7 +215,8 @@ add_action(
 						$options = MeprOptions::fetch();
 						$options->disable_wp_registration_form = false;
 
-						$options->store();
+						// This authenticated test endpoint supplies settings directly, without a settings form.
+						$options->store( false );
 					}
 
 					return $forms;

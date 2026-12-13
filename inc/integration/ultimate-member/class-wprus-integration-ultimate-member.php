@@ -9,38 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/inc/class-wprus-integration-base.php';
+
 /** Connect Ultimate Member registration, profile and account forms to WPRUS. */
-class Wprus_Integration_Ultimate_Member {
+class Wprus_Integration_Ultimate_Member extends Wprus_Integration_Base {
 	/**
-	 * Shared account checker.
+	 * Account currently being saved through Ultimate Member.
 	 *
-	 * @var Wprus_Api_Identity|null
+	 * @var int
 	 */
-	private $identity;
-	/**
-	 * Shared update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	private $update;
-	/**
-	 * Shared password sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	private $password;
-
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
+	private $profile_user_id = 0;
 
 	/*******************************************************************
 	 * Public methods
@@ -53,14 +31,13 @@ class Wprus_Integration_Ultimate_Member {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
-		$this->identity = $integration->api['identity'] ?? null;
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
+		$this->init_api( $integration );
 
 		add_action( 'um_user_after_updating_profile', array( $this, 'track_profile' ), PHP_INT_MAX, 2 );
 		add_action( 'um_after_user_account_updated', array( $this, 'track_account' ), PHP_INT_MAX );
 		add_action( 'um_registration_set_extra_data', array( $this, 'track_account' ), PHP_INT_MAX );
 		add_action( 'wp_set_password', array( $this, 'track_password' ), PHP_INT_MAX, 2 );
+		add_action( 'wp_update_user', array( $this, 'track_profile_password' ), PHP_INT_MAX, 3 );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
 			// Use UM's final generated username and let its form display a rejected insertion.
@@ -82,11 +59,42 @@ class Wprus_Integration_Ultimate_Member {
 	 */
 	public function register_user( $args, $form_data ) {
 
+		add_filter( 'wp_pre_insert_user_data', array( $this, 'check_registration_insert' ), PHP_INT_MAX - 1, 2 );
+
 		try {
 			um_submit_form_register( $args, $form_data );
 		} catch ( Wprus_Identity_Creation_Exception $error ) {
 			UM()->form()->add_error( 'user_email', $error->getMessage() );
+		} finally {
+			remove_filter( 'wp_pre_insert_user_data', array( $this, 'check_registration_insert' ), PHP_INT_MAX - 1 );
 		}
+	}
+
+	/**
+	 * Check final registration fields and report email-based usernames as email conflicts.
+	 *
+	 * @param array $data WordPress database fields.
+	 * @param bool  $update Whether this is an existing account.
+	 * @return array Unchanged account fields.
+	 * @throws Wprus_Identity_Creation_Exception When registration is rejected.
+	 */
+	public function check_registration_insert( $data, $update ) {
+
+		if ( ! $update ) {
+			$result = Wprus_Api_Identity::can_manage_users()
+				? $this->identity->check_remote_identity( $data['user_login'], $data['user_email'] )
+				: $this->identity->validate_registration( new WP_Error(), $data['user_login'], $data['user_email'] );
+
+			if ( $data['user_login'] === $data['user_email'] ) {
+				$result = $this->use_email_registration_message( $result );
+			}
+
+			if ( is_wp_error( $result ) && $result->has_errors() ) {
+				throw new Wprus_Identity_Creation_Exception( $this->identity->get_public_error_message( $result ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The form escapes its errors.
+			}
+		}
+
+		return $data;
 	}
 
 	/**
@@ -119,14 +127,56 @@ class Wprus_Integration_Ultimate_Member {
 	public function require_safe_profile( $changes, $user_id ) {
 
 		if ( ! empty( $changes['user_email'] ) && is_email( $changes['user_email'] ) ) {
-			$result = $this->identity->check_email_change( $user_id, $changes['user_email'] );
+			$this->require_safe_email_change( $user_id, $changes['user_email'] );
+		}
 
-			if ( is_wp_error( $result ) ) {
-				wp_die( esc_html( $this->identity->get_public_error_message( $result, 'email_change' ) ), '', array( 'response' => 409 ) );
-			}
+		if ( isset( $changes['user_email'] ) || ! empty( $changes['user_pass'] ) ) {
+			$this->profile_user_id = (int) $user_id;
+
+			add_filter( 'wp_pre_insert_user_data', array( $this, 'check_profile_insert' ), PHP_INT_MAX - 1, 3 );
 		}
 
 		return $changes;
+	}
+
+	/**
+	 * Stop a rejected final email from being silently ignored by Ultimate Member.
+	 *
+	 * @param array $data WordPress database fields after its email filters.
+	 * @param bool  $update Whether this is an existing account.
+	 * @param int   $user_id Account being saved.
+	 * @return array Accepted account fields.
+	 */
+	public function check_profile_insert( $data, $update, $user_id ) {
+
+		if ( $update && $this->profile_user_id === (int) $user_id ) {
+			remove_filter( 'wp_pre_insert_user_data', array( $this, 'check_profile_insert' ), PHP_INT_MAX - 1 );
+
+			$this->require_safe_email_change( $user_id, $data['user_email'] );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Send passwords only after a profile update has succeeded.
+	 *
+	 * @param int   $user_id Updated account ID.
+	 * @param array $data Saved WordPress fields.
+	 * @param array $raw Fields supplied to WordPress before hashing.
+	 * @return void
+	 */
+	public function track_profile_password( $user_id, $data, $raw ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WordPress supplies saved fields before original fields.
+
+		if ( $this->profile_user_id !== (int) $user_id ) {
+			return;
+		}
+
+		$this->profile_user_id = 0;
+
+		if ( ! empty( $raw['user_pass'] ) && $this->password instanceof Wprus_Api_Password ) {
+			$this->password->schedule_shutdown( get_userdata( $user_id ), $raw['user_pass'] );
+		}
 	}
 
 	/**
@@ -138,19 +188,6 @@ class Wprus_Integration_Ultimate_Member {
 	 */
 	public function track_profile( $changes, $user_id ) {
 		$this->track_account( $user_id );
-	}
-
-	/**
-	 * Collect the completed account.
-	 *
-	 * @param int $user_id Updated account ID.
-	 * @return void
-	 */
-	public function track_account( $user_id ) {
-
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user_id );
-		}
 	}
 
 	/**

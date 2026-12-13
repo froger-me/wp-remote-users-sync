@@ -19,6 +19,7 @@ async function bpControls(page: Page) {
       expect(response.status(), await response.text()).toBe(200);
       return (await response.json() as { activation: string }).activation;
     },
+    approve: (username: string) => query({ username, approve: true }),
     lookup: (username: string) => query({ username, lookup: true }),
   };
 }
@@ -27,12 +28,18 @@ async function signup(page: Page, url: string, username: string, email: string) 
   await page.goto(url);
   const form = page.locator('#signup-form, #signup_form');
   await expect(form).toBeVisible();
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const jquery = (window as unknown as { jQuery: (ready: () => void) => void }).jQuery;
+    jquery(resolve);
+  }));
   await form.locator('[name="signup_email"]').fill(email);
   await form.locator('[name="signup_password"]').fill(password);
   const confirmation = form.locator('[name="signup_password_confirm"]');
   if (await confirmation.isVisible()) await confirmation.fill(password);
   await form.locator('#field_1').fill('BuddyPress Member');
   await form.locator('[name="signup_username"]').fill(username);
+  await expect(form.locator('[name="signup_email"]')).toHaveValue(email);
+  await expect(form.locator('[name="signup_username"]')).toHaveValue(username);
   await Promise.all([
     page.waitForResponse(response => response.request().isNavigationRequest() && response.request().method() === 'POST'),
     form.locator('[type="submit"]').click(),
@@ -145,11 +152,19 @@ test('BuddyPress rechecks email availability when a pending change is confirmed'
     const pending = await (await control.lookup(username)).json() as Account;
     expect(pending.verification).toBeTruthy();
     await control.mode('timeout');
-    await visitor.goto(pending.verification as string);
+    const verification = new URL(pending.verification as string);
+    verification.pathname += 'notifications/';
+    await visitor.goto(verification.toString());
     await expect(visitor.locator('#buddypress .bp-feedback.error, #buddypress #message.error').first()).toContainText('try again later');
     const saved = await (await control.lookup(username)).json() as Account;
     expect(saved.user_email).toBe(originalEmail);
     expect(saved.verification).toBe(pending.verification);
+    await control.mode('normal');
+    await visitor.goto(pending.verification as string);
+    const confirmed = await (await control.lookup(username)).json() as Account;
+    expect(confirmed.user_email).toBe(`changed-${username}@example.test`);
+    expect(confirmed.verification).toBe(false);
+    expect((await control.peer()).users[username]?.user_email).toBe(confirmed.user_email);
   } finally {
     await context.close();
   }
@@ -204,3 +219,47 @@ test('BuddyPress profile edits reach the connected site', async ({ page, browser
     await context.close();
   }
 });
+
+
+for (const administrator of [false, true]) {
+  test(`BuddyPress rejected activation can be retried by ${administrator ? 'administrator' : 'visitor'}`, async ({ page, browser, baseURL }) => {
+    const control = await bpControls(page);
+    const forms = await control.configure();
+    const username = `wprustestbp${Date.now()}`;
+    const email = `${username}@example.test`;
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+    const visitor = await context.newPage();
+    try {
+      await signup(visitor, forms.registration, username, email);
+      const activation = await control.activation(username);
+      await control.mode('timeout');
+      if (administrator) {
+        const rejected = await control.approve(username);
+        expect(rejected.status()).toBe(409);
+        expect(await rejected.text()).toContain('try again later');
+      } else {
+        expect((await visitor.goto(activation))?.status()).toBe(409);
+        await expect(visitor.locator('body')).toContainText('try again later');
+      }
+      expect((await control.lookup(username)).status()).toBe(404);
+      expect((await control.peer()).users[username]).toBeUndefined();
+      expect(await control.activation(username)).toBe(activation);
+      await control.mode('normal');
+      if (administrator) {
+        const approved = await control.approve(username);
+        expect(approved.status(), await approved.text()).toBe(200);
+      } else {
+        await visitor.goto(activation);
+      }
+      const local = await control.lookup(username);
+      expect(local.status(), await local.text()).toBe(200);
+      const peer = await control.peer();
+      expect(peer.users[username]?.user_email).toBe(email);
+      expect(peer.requests.filter(request => request.data.username === username && request.path === '/wprus/create/')).toHaveLength(1);
+      await login(visitor, username);
+    } finally {
+      await control.mode('normal');
+      await context.close();
+    }
+  });
+}

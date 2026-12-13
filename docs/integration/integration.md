@@ -1,273 +1,469 @@
-# Creating an integration plugin
+# Build an account integration
 
 [Back to the developer guide](../../README.md#third-party-plugins-integration)
 
-## When to add registration handling
+WPRUS checks account identity and sends WordPress account changes between connected sites. An integration makes those checks happen before another plugin saves data, puts errors in its forms, and collects changes after its final save.
 
-WPRUS checks the username and email before WordPress saves a new account. This also covers plugins that call `wp_insert_user()` or `wp_create_user()` directly. Registration succeeds only if every connected site confirms that both values are available.
+## 1. Find every place the plugin saves accounts
 
-Add registration handling when the check needs to happen before the other plugin saves its own data, or when errors need to appear inside that plugin's form. First check whether WPRUS already [includes an integration for that plugin](../../README.md#third-party-plugins-integration).
+Read the plugin's code before choosing hooks. For each operation, record the validation hook, first database write, final save, and error response.
 
-The example below uses an imaginary plugin called **Example Accounts**, which has its own registration form and error filter. Our integration runs the availability check through that filter so the form can display any errors before saving.
+| Operation | Look for |
+| --- | --- |
+| Registration | Ordinary forms, background form submissions, checkout, generated usernames, custom form fields |
+| Existing-account checkout | Reuse of the signed-in account; no new registration check |
+| Profile changes | Email changes, username changes, writes made before `wp_update_user()` |
+| Approval or activation | Pending accounts, email confirmation, administrator approval, later background jobs |
+| Password changes | Reset forms, account forms, temporary passwords replaced after activation |
+| Multisite | Existing network accounts joining another site, site-specific roles, network deletion |
 
-Replace the example file path and `example_accounts_*` hooks with those used by your plugin; these hooks are not part of WPRUS.
+Use the final values supplied by the plugin's hooks. Add-ons may change submitted field names or generate a username after submission.
 
-## Register your integration
-
-Keep the integration in a separate plugin so WPRUS updates do not overwrite your code. Register it with `wprus_registered_integrations`; WPRUS will load it when the plugin you want to support is active.
-
-Save this file as `wp-content/plugins/example-accounts-wprus/example-accounts-wprus.php`. Activate it alongside WPRUS and the plugin you want to support. On Multisite, activate it on the sites that need it.
-
-In this example, Example Accounts calls `example_accounts_registration_errors` before saving a new account. It passes a `WP_Error` containing any form errors, then the username and email it will save. Our integration adds any WPRUS errors to that same object so the form can display them.
+Prefer the hook's prepared values. When you must read request fields, use `filter_input()`:
 
 ```php
-<?php
-/**
- * Plugin Name: Example Accounts integration for WPRUS
- * Description: Checks account registration against sites connected through WPRUS.
- * Version: 1.0.0
- *
- * @package ExampleAccountsWprus
- */
+$email    = sanitize_email( (string) filter_input( INPUT_POST, 'account_email', FILTER_UNSAFE_RAW ) );
+$password = (string) filter_input( INPUT_POST, 'account_password', FILTER_UNSAFE_RAW );
+```
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+Replace these field names with the plugin's actual names. Preserve passwords exactly; keep the plugin's action switches checks, request verification, and form errors.
 
+## 2. Register and load the integration
+
+Keep your integration in a separate plugin so WPRUS updates cannot overwrite it.
+
+Register these hooks when your plugin's main file loads, before `plugins_loaded`. Replace the example names and paths:
+
+```php
 /**
- * Add support without replacing an integration that is already registered.
+ * Register Example Accounts without replacing existing support.
  *
  * @param array $integrations Registered integrations.
- * @return array Registered integrations including Example Accounts.
+ * @return array
  */
-function example_accounts_wprus_register( $integrations ) {
+function example_wprus_register( $integrations ) {
 
 	if ( ! isset( $integrations['example-accounts'] ) ) {
 		$integrations['example-accounts'] = array(
 			'plugin'     => 'example-accounts/example-accounts.php',
-			'class_name' => 'Example_Accounts_Wprus_Integration',
+			'class_name' => 'Example_Wprus_Integration',
 		);
 	}
 
 	return $integrations;
 }
-add_filter( 'wprus_registered_integrations', 'example_accounts_wprus_register' );
+add_filter( 'wprus_registered_integrations', 'example_wprus_register' );
 
-/** Connect the registration form to WPRUS's account checks. */
-class Example_Accounts_Wprus_Integration {
-	/**
-	 * Shared account checker provided by WPRUS.
-	 *
-	 * @var Wprus_Api_Identity
-	 */
-	private $identity;
+/**
+ * Load the class after WPRUS has loaded its own files.
+ *
+ * @param string $slug Registered integration name.
+ * @param string $class_name Expected class name.
+ * @return void
+ */
+function example_wprus_load( $slug, $class_name ) {
 
-	/**
-	 * Wait for WPRUS to finish loading.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'connect' ) );
-		}
+	if ( 'example-accounts' === $slug && 'Example_Wprus_Integration' === $class_name ) {
+		require_once __DIR__ . '/class-example-wprus-integration.php';
 	}
+}
+add_action( 'wprus_require_integration_file', 'example_wprus_load', 10, 2 );
+```
+
+`plugin` identifies the supported plugin's main file relative to `wp-content/plugins/`. WPRUS creates your class only while that plugin is active.
+
+Put the following in `class-example-wprus-integration.php`, with the usual `<?php` opening and direct-access guard. The example uses an **imaginary** filter that receives `WP_Error`, final username, and final email **before any save**. Replace it with the real plugin's hook and arguments.
+
+```php
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/inc/class-wprus-integration-base.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/inc/trait-wprus-integration-registration.php';
+
+/** Connect Example Accounts registration to WPRUS. */
+class Example_Wprus_Integration extends Wprus_Integration_Base {
+	use Wprus_Integration_Registration;
 
 	/*******************************************************************
 	 * Public methods
 	 *******************************************************************/
 
 	/**
-	 * Register the form check once WPRUS is configured.
+	 * Receive WPRUS services and register the form check.
 	 *
 	 * @param Wprus_Integration $integration Shared WPRUS objects.
 	 * @return void
 	 */
-	public function connect( $integration ) {
+	public function wprus_integration_run( $integration ) {
+		$this->init_api( $integration );
 
-		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
-			$this->identity = $integration->api['identity'];
-
-			add_filter( 'example_accounts_registration_errors', array( $this, 'validate_registration' ), PHP_INT_MAX, 3 );
+		if ( $this->identity instanceof Wprus_Api_Identity ) {
+			add_filter( 'example_accounts_registration_errors', array( $this, 'registration_errors' ), PHP_INT_MAX, 3 );
 		}
 	}
 
 	/**
-	 * Return any registration errors to the form.
+	 * Preserve existing errors and add connected-site errors.
 	 *
-	 * @param WP_Error $errors Existing registration errors.
-	 * @param string   $username Final username being registered.
-	 * @param string   $email Final email address being registered.
-	 * @return WP_Error Registration errors.
+	 * @param WP_Error $errors Existing form errors.
+	 * @param string $username Final username.
+	 * @param string $email Final email address.
+	 * @return WP_Error
 	 */
-	public function validate_registration( $errors, $username, $email ) {
-		return $this->identity->validate_registration( $errors, $username, $email );
+	public function registration_errors( $errors, $username, $email ) {
+		return $this->check_registration( $errors, $username, $email );
 	}
 }
 ```
 
-Each entry in `wprus_registered_integrations` has two fields:
+The base class supplies startup and shared account services. The registration trait adds reusable methods to your class without another parent class. The form must display the returned errors and stop saving when `$errors->has_errors()` is true.
 
-- `plugin` is the other plugin's main file, relative to `wp-content/plugins/`.
-- `class_name` is the class WPRUS should create when that plugin is active.
+## 3. Reject registration before the first write
 
-Register the filter as your plugin file loads. WPRUS reads the list during `plugins_loaded`, before WordPress calls `init`.
+Run the check after the plugin has prepared the final username and email and validated the form, but **before it saves any account, signup, membership, or payment record**. A rejected registration must not leave those records behind; WPRUS cannot undo the plugin’s earlier saves.
 
-WPRUS creates your class with `true` as the constructor argument. Once WPRUS has valid settings, `wprus_integration_run` calls the example's `connect()` method. That method receives WPRUS's account checker as `$integration->api['identity']` and connects it to the registration form. Your class does not need to extend a WPRUS class.
+| Method | Use when | Result |
+| --- | --- | --- |
+| `$this->check_registration($errors, $username, $email)` | The integration uses the registration trait, including forms that must check administrators | The same `WP_Error`, with any added errors |
+| `$this->identity->validate_registration($errors, $username, $email)` | The normal WPRUS administrator exemption is appropriate | `WP_Error`; existing errors and users allowed to manage accounts skip the remote check |
+| `$this->identity->check_remote_identity($username, $email)` | An explicit check is needed without the administrator exemption | `true` or `WP_Error` |
 
-You can read WPRUS's settings through `$integration->settings` and write to its activity log through `$integration->wprus_logger`. See the [action reference](../hooks/actions.md) and [filter reference](../hooks/filters.md) for other ways to change or extend WPRUS's behavior.
-
-## Check registration before saving
-
-Use the other plugin's last validation step before it saves anything. Pass the username and email that WordPress will actually save. If the plugin generates usernames or uses email addresses as usernames, account for that when choosing where to run the check.
-
-Check every way the plugin creates accounts, including checkout and forms that submit in the background. They may use different functions and filters.
-
-If you maintain the registration form yourself, call its error filter like this. Here, `$errors` contains the form's existing errors, and the form has already checked the submitted username, email, password, and permission to register:
+Inside the registration callback, return the collected errors to the plugin:
 
 ```php
-$errors = apply_filters( 'example_accounts_registration_errors', $errors, $username, $email );
+$errors = $this->check_registration( $errors, $username, $email );
 
 if ( $errors->has_errors() ) {
-	return $errors;
+	return $errors; // The plugin must display these and stop saving.
 }
 
-return wp_insert_user(
-	array(
-		'user_login' => $username,
-		'user_email' => $email,
-		'user_pass'  => $password,
-	)
+return $errors;
+```
+
+An empty `WP_Error` means success. For a direct check without the administrator exemption:
+
+```php
+$result = $this->identity->check_remote_identity( $username, $email );
+
+if ( is_wp_error( $result ) ) {
+	$errors->add( $result->get_error_code(), $this->identity->get_public_error_message( $result ) );
+}
+```
+
+The trait's `check_registration_result()` returns `true` or `WP_Error`, possibly empty. Check both `is_wp_error($result)` and `$result->has_errors()` before treating that result as a failure.
+
+WPRUS reuses an earlier registration result for the same username and email during that request. A later approval request needs another check.
+
+### If the plugin has no suitable validation hook
+
+WPRUS checks creation on `wp_pre_insert_user_data` at `PHP_INT_MAX`. A callback at `PHP_INT_MAX - 1` can run before it, but only after anything the plugin already saved.
+
+For a background form submission, the following example sends a JSON error from the [creation hooks](../hooks/filters.md#wprus_validate_user_creation). Replace `example_accounts_register` with the plugin's actual WordPress AJAX action; match its expected response format.
+
+```php
+add_filter(
+	'wprus_validate_user_creation',
+	static function ( $result ) {
+
+		if ( doing_action( 'wp_ajax_nopriv_example_accounts_register' ) && is_wp_error( $result ) ) {
+			return false; // Select the rejection handler below.
+		}
+
+		return $result;
+	}
+);
+
+add_action(
+	'wprus_user_creation_rejected',
+	function ( $username, $email, $data, $result ) {
+
+		if ( doing_action( 'wp_ajax_nopriv_example_accounts_register' ) ) {
+			wp_send_json_error(
+				array( 'message' => $this->identity->get_public_error_message( $result ) ),
+				409
+			);
+		}
+	},
+	10,
+	4
 );
 ```
 
-The form must display the returned errors and stop saving. If the plugin collects errors in an array, copy WPRUS's error messages into that array instead. Run the check before saving the plugin's own records as well as the WordPress account.
+Register these inside your integration's startup method. Other operations retain their original result. For a non-JSON form, use its own error handling; if the rejection action returns, WordPress returns an `empty_data` error that the plugin must handle.
 
-WPRUS's `validate_registration()` method checks every connected site and keeps the result for that username and email during the current request. Repeating the check with the same values reuses the result, including any error. It skips these checks if the form already has errors or the current user has permission to manage other users.
+Never return `true` to bypass a conflict, retry insertion to create another account, or rely on WPRUS's post-creation check to undo saved records. That check does not roll back account creation.
 
-When WordPress tries to save the account, WPRUS uses the earlier result and discards it. A different username or email needs its own check. If there was no earlier check, WPRUS checks availability at that point. The separate check after account creation always contacts the connected sites again.
+## 4. Check email changes, including later approvals
 
-## Load the class from a separate file
-
-You can keep the whole integration in one file, as above. To split it, move the class into `class-example-accounts-wprus-integration.php` beside your main plugin file. Keep `example_accounts_wprus_register()` in the main file and add this function there:
+After the plugin's own validation, but before any write, call:
 
 ```php
-/**
- * Load the class only when WPRUS requests this integration.
- *
- * @param string $slug Registered integration name.
- * @param string $class_name Expected class name.
- * @return void
- */
-function example_accounts_wprus_load( $slug, $class_name ) {
+$result = $this->identity->check_email_change( $user_id, $new_email );
 
-	if ( 'example-accounts' === $slug && 'Example_Accounts_Wprus_Integration' === $class_name ) {
-		require_once __DIR__ . '/class-example-accounts-wprus-integration.php';
-	}
-}
-add_action( 'wprus_require_integration_file', 'example_accounts_wprus_load', 10, 2 );
-```
-
-WPRUS calls `wprus_require_integration_file` when it needs a registered class that has not been loaded. Use it to load the class from your plugin's folder. WPRUS's automatic file search only looks inside its own `inc/integration/` directory.
-
-## Handle registration when there is no form filter
-
-For account creation that reaches WordPress before your form can check availability, use the `wprus_validate_user_creation` filter. WPRUS has already obtained or reused a result for the final username and email. Your handler does not need to contact connected sites again.
-
-The first argument is `true` or a `WP_Error` with code `wprus_username_exists`, `wprus_email_exists`, or `wprus_identity_unavailable`. Return it unchanged to keep the default decision. Return a different `WP_Error` to use WPRUS's rejection for that error, or `true` to explicitly authorize creation. A nonempty error message is used for user feedback. Its data may be a reason string or an array containing a `reason` string for the log; empty values use WPRUS's existing defaults.
-
-Return `false` to select the `wprus_user_creation_rejected` action for error handling. That action receives the final account fields and the connected-site result. Your handler can add a form error, throw an exception caught by its registration function, or send a response and end the request.
-
-Without a registered handler, a `false` decision uses the default unavailable-check error and prevents creation. If the action returns, WordPress rejects the empty user data with its `empty_data` error. Use this path only when the calling plugin handles a failed insertion. For example, replace `example_form_add_error()` below with your form's error method:
-
-```php
-/**
- * Select this form's error handling when account availability fails.
- *
- * @param true|WP_Error|false $result Current creation decision.
- * @return true|WP_Error|false Creation decision.
- */
-function example_wprus_creation_result( $result ) {
-
-	if ( doing_action( 'example_form_register' ) && is_wp_error( $result ) ) {
-		return false;
-	}
-
-	return $result;
-}
-add_filter( 'wprus_validate_user_creation', 'example_wprus_creation_result' );
-
-/** Report rejection through the form that owns this request. */
-function example_wprus_creation_rejected() {
-
-	if ( doing_action( 'example_form_register' ) ) {
-		example_form_add_error( 'Please choose another account name or try again later.' );
-	}
-}
-add_action( 'wprus_user_creation_rejected', 'example_wprus_creation_rejected' );
-```
-
-Leave requests from other forms unchanged. Do not call `wp_insert_user()` from either handler, because that starts another creation attempt.
-
-An earlier check is still needed when a plugin saves pending signups, membership records, or payment data before calling WordPress. Keep that check in the integration and use the plugin's own errors. WPRUS reuses the result for the same final account values when insertion follows in the same request.
-
-## Check email changes
-
-To show an email-change error in another plugin's account form, call `check_email_change()` before that form changes any records. WPRUS keeps the result for that account and new address until WordPress attempts the update, then discards it. This lets the form check early without repeating the request to connected sites during the same save.
-
-Add this line to the first example's `connect()` method. The example filter passes the form's existing errors, the WordPress user ID, and the new email:
-
-```php
-add_filter( 'example_accounts_profile_errors', array( $this, 'validate_email_change' ), PHP_INT_MAX, 3 );
-```
-
-Then add this method to the same class:
-
-```php
-/**
- * Check the proposed email before the account form saves any records.
- *
- * @param WP_Error $errors Existing form errors.
- * @param int      $user_id WordPress user ID.
- * @param string   $email Proposed email address.
- * @return WP_Error Account update errors.
- */
-public function validate_email_change( $errors, $user_id, $email ) {
-
-	if ( $errors->has_errors() ) {
-		return $errors;
-	}
-
-	$result = $this->identity->check_email_change( $user_id, $email );
-
-	if ( is_wp_error( $result ) ) {
-		$errors->add( $result->get_error_code(), $this->identity->get_public_error_message( $result, 'email_change' ) );
-	}
-
-	return $errors;
+if ( is_wp_error( $result ) ) {
+	$errors->add(
+		$result->get_error_code(),
+		$this->identity->get_public_error_message( $result, 'email_change' )
+	);
 }
 ```
 
-The form must display any returned errors and stop saving, just as it does for registration.
+Verify the target account and active action switches to edit it first. An unchanged address needs no remote check. Display errors through the plugin's form and stop the save.
 
-To change WPRUS's default error text, use the [`wprus_identity_error_message` filter](../hooks/filters.md#wprus_identity_error_message).
+For email confirmation or administrator approval:
 
-## Synchronize extra fields
+1. Check when the change is submitted.
+2. Check again when it is accepted, **before the plugin removes pending data or changes the account**.
+3. On failure, leave the current email unchanged. Keep a retry possible after a temporary connection failure.
+4. Allow the plugin's normal cancellation or permanent rejection to clear the request, so the user can submit another address.
 
-Save extra account fields with WordPress's `update_user_meta()` function. WPRUS can transfer these values through its Metadata action once you select the field names to send and accept in its settings.
+WPRUS's final WordPress check cannot protect earlier writes to the plugin's own records. Where a late check must end the request, the base class's `require_safe_email_change()` stops with HTTP 409; use form errors for ordinary validation feedback.
 
-If the other plugin keeps data in its own tables, your integration must read that data and decide which account fields to save with WordPress. To transfer data through a different operation, you can [add a User Action](../../README.md#adding-user-actions).
+## 5. Preserve identity when a username changes
 
-## Test your integration
+Some plugins derive the username from the email and rename it directly. Check **before that rename**, including other form errors that should prevent the save.
 
-Test every way the plugin creates an account with:
+Before the plugin saves the change, retain the original values:
 
-- A username and email that are available on every connected site.
-- A username already used on a connected site.
-- An email already used on a connected site.
-- A connected site that does not respond.
+```php
+$user         = get_userdata( $user_id );
+$old_username = $user->user_login;
+$old_email    = $user->user_email;
+```
 
-A failed registration should show a clear error and leave no new account or other plugin records. Also check generated usernames and forms that check availability first and save later.
+After a successful rename, attach those values to that account's outgoing Update. If validation and saving use separate callbacks, retain the original values on your integration object between them.
 
-Check that signing in or buying with an existing account does not try to create another one. For email changes, confirm that a rejected address leaves the old address in place. If you use Multisite, test with the plugins activated on the same sites as your users will have them.
+```php
+$saved_user   = get_userdata( $user_id );
+$new_username = $saved_user->user_login;
+
+add_filter(
+	'wprus_action_data',
+	static function ( $data, $operation ) use ( $old_username, $old_email, $new_username ) {
+
+		if ( 'update' === $operation && $new_username === ( $data['username'] ?? null ) ) {
+			$data['previous_username'] = $old_username;
+			$data['identity_email']    = $old_email;
+		}
+
+		return $data;
+	},
+	PHP_INT_MAX,
+	2
+);
+
+$this->track_account( $user_id );
+```
+
+The receiving site must update the existing account and preserve its user ID. Never create a replacement account after a failed lookup.
+
+## 6. Collect the final saved fields and password
+
+**Profile fields saved late.** Suppose the plugin calls `wp_update_user()`, then saves `first_name` with `update_user_meta()`. WPRUS's Update action has already collected the earlier name. Collect it again after the plugin finishes:
+
+```php
+// Inside wprus_integration_run(); imaginary hook supplies the saved user ID.
+add_action( 'example_accounts_profile_saved', array( $this, 'track_account' ), PHP_INT_MAX );
+```
+
+This refreshes the fields sent by Update. It does not collect or send the separate Metadata action, and is unnecessary when WPRUS already sees the final profile values.
+
+**Original password available.** WPRUS normally sends the original password captured during a password save. If the plugin saves it without triggering WPRUS's normal Password notification, register its successful-save hook:
+
+```php
+// Imaginary hook supplies the user ID and the original password that was saved.
+add_action( 'example_accounts_password_saved', array( $this, 'schedule_password' ), PHP_INT_MAX, 2 );
+```
+
+`schedule_password()` verifies that the supplied password matches the saved account before scheduling delivery.
+
+**Only a password hash available.** For example, an activation callback may expose only the account ID after replacing a temporary password. WPRUS accepts explicitly identified hashes, but its core sending code does not fetch stored hashes for synchronization. Supplying the final hash is the integration's responsibility.
+
+The shared completed-user trait implements that behavior for integrations. Load it alongside the base class:
+
+```php
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/inc/trait-wprus-integration-completed-user.php';
+```
+
+This alternative class uses the trait and the plugin's final-save hook. Keep your registration checks from section 2 when combining them:
+
+```php
+/** Collect the account after its final activation save. */
+class Example_Wprus_Integration extends Wprus_Integration_Base {
+	use Wprus_Integration_Completed_User;
+
+	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
+	/**
+	 * Register the plugin's completion hook.
+	 *
+	 * @param Wprus_Integration $integration Shared WPRUS objects.
+	 * @return void
+	 */
+	public function wprus_integration_run( $integration ) {
+		$this->init_user_completion( $integration );
+
+		// Imaginary hook: supplies the user ID after the final password is saved.
+		add_action( 'example_accounts_activation_completed', array( $this, 'track_completed_user' ), PHP_INT_MAX );
+	}
+}
+```
+
+For the completed account, the trait adds these outgoing fields:
+
+| Field | Value supplied by the trait |
+| --- | --- |
+| `user_pass` | Final hash stored on the account |
+| `user_pass_is_hash` | `true` |
+| `user_pass_hash_type` | The detected format, such as `wordpress-bcrypt` or `phpass` |
+
+The receiver saves the hash without hashing it again. The trait respects Password settings and sends a Password action when Update is disabled. Call its completion method only after registration, activation, or an accepted password change; ordinary profile edits must not resend a password. Never send rejected values or a temporary password that activation has replaced.
+
+**A field in the plugin's own table, on both sites.** This example assumes the plugin has a table named `$wpdb->prefix . 'example_profiles'`, with one existing row per account: `user_id` identifies the local account and `department` holds its department. Both sites run the integration below.
+
+On the sending site, add the department to an outgoing Update using [`wprus_action_data`](../hooks/filters.md#wprus_action_data):
+
+```php
+add_filter(
+	'wprus_action_data',
+	static function ( $data, $operation ) {
+		global $wpdb;
+
+		if ( 'update' !== $operation ) {
+			return $data;
+		}
+
+		$user = get_user_by( 'login', $data['username'] );
+
+		if ( $user ) {
+			$department = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT department FROM {$wpdb->prefix}example_profiles WHERE user_id = %d",
+					$user->ID
+				)
+			);
+
+			if ( null !== $department ) {
+				$data['example_department'] = $department;
+			}
+		}
+
+		return $data;
+	},
+	10,
+	2
+);
+```
+
+On the receiving site, use [`wprus_after_handle_action_notification`](../hooks/actions.md#wprus_after_handle_action_notification) to save that field **after WPRUS accepts the Update**:
+
+```php
+add_action(
+	'wprus_after_handle_action_notification',
+	static function ( $operation, $data, $result ) {
+		global $wpdb;
+
+		if (
+			'update' !== $operation ||
+			true !== $result ||
+			! isset( $data['example_department'] ) ||
+			! is_string( $data['example_department'] )
+		) {
+			return;
+		}
+
+		$user = get_user_by( 'login', $data['username'] );
+
+		if ( ! $user ) {
+			return;
+		}
+
+		$saved = $wpdb->update(
+			$wpdb->prefix . 'example_profiles',
+			array( 'department' => sanitize_text_field( $data['example_department'] ) ),
+			array( 'user_id' => $user->ID ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		if ( false === $saved ) {
+			Wprus_Logger::log( 'Could not save the received example department.', 'alert', 'db_log' );
+		}
+	},
+	10,
+	3
+);
+```
+
+The receiver resolves its own user ID from the accepted username; IDs can differ between sites. The department goes straight into the plugin's table, where its existing code reads it. No WordPress user metadata is created.
+
+If changing the department does not trigger a WordPress account update, collect an Update after the plugin saves its row. Inside your integration's startup method:
+
+```php
+// Imaginary hook: runs after the plugin saves its profile row; supplies the user ID.
+add_action( 'example_accounts_profile_saved', array( $this, 'track_account' ), PHP_INT_MAX );
+```
+
+Enable outgoing Update on site A and incoming Update on site B. Enable the reverse direction for B-to-A changes. These extra fields follow Update settings, not Metadata settings. The receiver writes directly to the table so applying the change does not trigger another outgoing Update. Its callback runs after the account save; a table-write failure is logged and does not undo that save.
+
+Keep scripts, styles, and templates in your own plugin. For example, enqueue a separate script from your main plugin file:
+
+```php
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+
+		if ( ! is_page( 'account' ) ) {
+			return;
+		}
+
+		$file = 'js/account.js';
+
+		wp_enqueue_script( 'example-wprus-account', plugins_url( $file, __FILE__ ), array(), filemtime( __DIR__ . '/' . $file ), true );
+	}
+);
+```
+
+## 7. Check Multisite behavior
+
+Capture the originating site before the plugin switches sites:
+
+```php
+$origin_blog_id = get_current_blog_id();
+```
+
+After a successful save, collect the account from that site so its roles are used:
+
+```php
+switch_to_blog( $origin_blog_id );
+
+try {
+	$this->track_account( $user_id );
+} finally {
+	restore_current_blog();
+}
+```
+
+- Limit any changes to WPRUS's role callbacks to the activation operation being handled.
+- Reuse existing network accounts when joining another site; do not recreate them or reset their passwords.
+- Handle `wpmu_delete_user` separately from `delete_user`; notify once before account data disappears.
+
+## 8. Verify the complete account operation
+
+Test through the plugin's real forms and approval actions, as well as PHP tests. Assert saved data, user-visible errors, and changes on connected sites.
+
+| Test | Required result |
+| --- | --- |
+| Available username and email | One account per site, final fields and password synchronized |
+| Remote username conflict, email conflict, or unreachable site | Clear error; no new account or partial plugin records |
+| Custom form fields, generated username, background submission | Checks use the values actually saved |
+| Checkout with an existing account | Existing account reused; no second account |
+| Accepted and rejected email changes | Accepted address synchronized; rejected address leaves saved data unchanged |
+| Later confirmation or approval | Availability checked again; rejection and retry remain usable |
+| Accepted rename, with Create enabled and disabled | Same remote user ID retained; subsequent updates still find it |
+| Password changed, rejected, or replaced on activation | Only the final accepted password synchronized |
+| Password enabled with Update disabled, then the reverse | Each operation follows its own settings |
+| Profile edit without a password change | No unrelated password sent |
+| Multisite activation, site membership, roles, deletion | Correct account and originating site's role; no duplicate notification |
+
+Use [public error messages](../hooks/filters.md#wprus_identity_error_message) for users rather than internal remote error details.

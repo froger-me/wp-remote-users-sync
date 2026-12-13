@@ -14,6 +14,7 @@ require_once WPRUS_PLUGIN_PATH . 'inc/integration/ultimate-member/class-wprus-in
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/gravityformsuserregistration/class-wprus-integration-gravityformsuserregistration.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-user-avatar/class-wprus-integration-wp-user-avatar.php';
 require_once WPRUS_PLUGIN_PATH . 'inc/integration/wp-members/class-wprus-integration-wp-members.php';
+require_once WPRUS_PLUGIN_PATH . 'inc/integration/ninja-forms-user-management/class-wprus-integration-ninja-forms-user-management.php';
 
 use AnyapeWPTestTools\HttpMock;
 
@@ -130,7 +131,9 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 			$owner instanceof Wprus_Integration_BuddyPress ||
 			$owner instanceof Wprus_Integration_Theme_My_Login ||
 			$owner instanceof Wprus_Integration_Ultimate_Member ||
-			$owner instanceof Wprus_Integration_GravityFormsUserRegistration
+			$owner instanceof Wprus_Integration_GravityFormsUserRegistration ||
+			$owner instanceof Wprus_Integration_WooCommerce ||
+			$owner instanceof Wprus_Integration_Ninja_Forms_User_Management
 		);
 	}
 
@@ -161,11 +164,11 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	/**
 	 * Queue connected-site registration availability.
 	 *
-	 * @param string $outcome Available, username, email or unavailable.
+	 * @param string|string[] $outcome Availability result or ordered results for repeated checks.
 	 * @return void
 	 */
 	protected function queue_registration( $outcome ) {
-		$token = HttpMock::response(
+		$token   = HttpMock::response(
 			wp_json_encode(
 				array(
 					'nonce'  => 'registration-token',
@@ -173,20 +176,25 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 				)
 			)
 		);
-		$reply = 'unavailable' === $outcome ? HttpMock::timeout() : HttpMock::response(
-			wp_json_encode(
-				array(
-					'success' => true,
-					'data'    => array(
-						'username_exists' => 'username' === $outcome,
-						'email_exists'    => 'email' === $outcome,
-					),
-				)
-			)
-		);
+		$replies = array();
 
-		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', $token );
-		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', $reply );
+		foreach ( (array) $outcome as $reply_outcome ) {
+			$replies[] = 'unavailable' === $reply_outcome ? HttpMock::timeout() : HttpMock::response(
+				wp_json_encode(
+					array(
+						'success' => true,
+						'data'    => array(
+							'username_exists' => 'username' === $reply_outcome,
+							'email_exists'    => 'email' === $reply_outcome,
+						),
+					)
+				)
+			);
+
+		}
+
+		HttpMock::queue( 'https://wprus-peer.test/wprus/token/', ...array_fill( 0, count( $replies ), $token ) );
+		HttpMock::queue( 'https://wprus-peer.test/wprus/identity/', ...$replies );
 	}
 
 	/**

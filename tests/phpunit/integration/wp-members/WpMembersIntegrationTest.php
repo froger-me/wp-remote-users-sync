@@ -5,6 +5,8 @@
  * @package Wprus
  */
 
+// phpcs:disable AnyapeCodingStandard.Security.RequestInput.DirectAccess -- These tests construct requests for WP-Members' native handlers.
+
 // Load the shared account integration test helpers.
 require_once dirname( __DIR__, 2 ) . '/support/class-wprus-registration-plugin-test-case.php';
 
@@ -31,20 +33,39 @@ class WpMembersIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 	}
 
 	/**
+	 * Registration includes an administrator using the public form.
+	 *
+	 * @return array Remote availability cases.
+	 */
+	public static function form_cases() {
+		return array_merge( self::registration_cases(), array( array( 'username', true ) ) );
+	}
+
+	/**
+	 * Activation may generate a password or keep the user-selected one.
+	 *
+	 * @return array Activation cases.
+	 */
+	public static function activation_cases() {
+		return array( array( true ), array( false ) );
+	}
+
+	/**
 	 * Front-end registration rejects through its own form message.
 	 *
-	 * @dataProvider registration_cases
+	 * @dataProvider form_cases
 	 * @param string $outcome Remote availability.
+	 * @param bool   $administrator Whether an administrator submits registration.
 	 * @return void
 	 */
-	public function test_registration( $outcome ) {
+	public function test_registration( $outcome, $administrator = false ) {
 		$this->require_plugin( 'wpmem_init' );
 		$this->start_integration( Wprus_Integration_Wp_Members::class );
 		$this->queue_registration( $outcome );
 
 		$identity = new Wprus_Api_Identity( 'identity', $this->settings );
 
-		wp_set_current_user( 0 );
+		wp_set_current_user( $administrator ? self::factory()->user->create( array( 'role' => 'administrator' ) ) : 0 );
 		$this->form( 'register' );
 		add_filter( 'wp_pre_insert_user_data', array( $identity, 'require_validated_creation' ), PHP_INT_MAX, 4 );
 
@@ -142,11 +163,13 @@ class WpMembersIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 	}
 
 	/**
-	 * Activation can send the final generated password when Update is disabled.
+	 * Activation sends a generated password without resending an unchanged password.
 	 *
+	 * @dataProvider activation_cases
+	 * @param bool $generate Whether activation generates a password.
 	 * @return void
 	 */
-	public function test_activation_uses_saved_password() {
+	public function test_activation_uses_saved_password( $generate ) {
 		$this->require_plugin( 'wpmem_init' );
 
 		$user_id = self::factory()->user->create();
@@ -159,7 +182,9 @@ class WpMembersIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 
 		$integration = $this->start_integration( Wprus_Integration_Wp_Members::class );
 
-		wpmem_activate_user( $user_id, false, true );
+		$this->form( 'register' );
+		wpmem_fields();
+		wpmem_activate_user( $user_id, false, $generate );
 
 		$sent    = array();
 		$capture = static function ( $endpoint, $url, $data ) use ( &$sent ) {
@@ -172,12 +197,50 @@ class WpMembersIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 		try {
 			$integration->send_saved_passwords();
 
-			$this->assertNotSame( $before, get_userdata( $user_id )->user_pass );
-			$this->assertCount( 1, $sent );
-			$this->assertSame( get_userdata( $user_id )->user_pass, $sent[0]['user_pass'] );
-			$this->assertTrue( $sent[0]['user_pass_is_hash'] );
+			if ( $generate ) {
+				$this->assertNotSame( $before, get_userdata( $user_id )->user_pass );
+				$this->assertCount( 1, $sent );
+				$this->assertSame( get_userdata( $user_id )->user_pass, $sent[0]['user_pass'] );
+				$this->assertTrue( $sent[0]['user_pass_is_hash'] );
+			} else {
+				$this->assertSame( $before, get_userdata( $user_id )->user_pass );
+				$this->assertSame( array(), $sent );
+			}
 		} finally {
 			remove_action( 'wprus_after_firing_action', $capture );
+		}
+	}
+
+	/**
+	 * A final email conflict cannot be reported as a successful profile save.
+	 *
+	 * @return void
+	 */
+	public function test_filtered_profile_email_is_rejected() {
+		$this->require_plugin( 'wpmem_init' );
+
+		$id    = self::factory()->user->create();
+		$email = get_userdata( $id )->user_email;
+
+		wp_set_current_user( $id );
+		$this->start_integration( Wprus_Integration_Wp_Members::class );
+		$this->queue_email_change_check( 'wprus_email_exists' );
+		$this->form( 'update' );
+
+		$_POST['user_email'] = $email;
+		$filter              = static function () {
+			return 'taken@example.test';
+		};
+
+		add_filter( 'pre_user_email', $filter );
+
+		try {
+			wpmem_user_register( 'update' );
+			$this->fail( 'A final conflicting address must stop the save.' );
+		} catch ( WPDieException $error ) {
+			$this->assertSame( $email, get_userdata( $id )->user_email );
+		} finally {
+			remove_filter( 'pre_user_email', $filter );
 		}
 	}
 

@@ -30,6 +30,8 @@ Keep these responsibilities separate. Reuse the common request and security meth
 Use the existing `Wprus_` class prefix, `wprus_` function and hook prefix, `WPRUS_` constant prefix, `wp-remote-users-sync` translation domain, and the existing WordPress PHP coding style. Prefer direct modern PHP calls. Do not introduce `call_user_func()` or use `is_callable()` as a substitute for a clear method or function check and a direct call.
 Always respect WordPress Coding Standards.
 
+Gather POST and GET data with `filter_input()` rather than `$_POST` or `$_GET`; suppress the coding-standard error only when direct access is absolutely necessary.
+
 ## Additional PHP formatting rules
 
 Follow the WordPress Coding Standards plus the rules below. General WordPress rules are not repeated here. A blank line is completely empty; use one at each required boundary.

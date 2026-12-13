@@ -9,20 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/inc/class-wprus-integration-base.php';
+
 /** Return connected-site account check failures through MemberPress form errors. */
-class Wprus_Integration_MemberPress {
-	/**
-	 * Shared account checker.
-	 *
-	 * @var Wprus_Api_Identity
-	 */
-	private $identity;
-	/**
-	 * Shared connected-site settings.
-	 *
-	 * @var Wprus_Settings
-	 */
-	private $settings;
+class Wprus_Integration_MemberPress extends Wprus_Integration_Base {
 	/**
 	 * Account details captured before MemberPress changes the username.
 	 *
@@ -36,18 +26,6 @@ class Wprus_Integration_MemberPress {
 	 */
 	private $username_checks = array();
 
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
-
 	/*******************************************************************
 	 * Public methods
 	 *******************************************************************/
@@ -59,11 +37,9 @@ class Wprus_Integration_MemberPress {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
+		$this->init_api( $integration );
 
-		if ( isset( $integration->api['identity'] ) && $integration->api['identity'] instanceof Wprus_Api_Identity ) {
-			$this->identity = $integration->api['identity'];
-			$this->settings = $integration->settings;
-
+		if ( $this->identity instanceof Wprus_Api_Identity ) {
 			add_action( 'wprus_user_creation_rejected', array( $this, 'handle_cart_creation_result' ), 10, 4 );
 			add_action( 'init', array( $this, 'check_email_before_username_change' ), 9 );
 
@@ -94,7 +70,9 @@ class Wprus_Integration_MemberPress {
 		$result   = $this->identity->validate_registration( new WP_Error(), $username, $email );
 
 		foreach ( $result->get_error_codes() as $code ) {
-			$errors[ $code ] = $result->get_error_message( $code );
+			$errors[ $code ] = $options->username_is_email && 'wprus_username_exists' === $code
+				? $this->identity->get_public_error_message( new WP_Error( 'wprus_email_exists' ) )
+				: $result->get_error_message( $code );
 		}
 
 		return $errors;
@@ -156,25 +134,26 @@ class Wprus_Integration_MemberPress {
 	 * @return void
 	 */
 	public function check_email_before_username_change() {
+		$process = sanitize_text_field( (string) filter_input( INPUT_POST, 'mepr-process-account', FILTER_UNSAFE_RAW ) );
+		$nonce   = sanitize_text_field( (string) filter_input( INPUT_POST, 'mepr_account_nonce', FILTER_UNSAFE_RAW ) );
 
 		if (
 			! is_user_logged_in() ||
-			'Y' !== sanitize_text_field( wp_unslash( $_POST['mepr-process-account'] ?? '' ) ) ||
-			! isset( $_POST['mepr_account_nonce'] ) ||
-			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mepr_account_nonce'] ) ), 'update_account' )
+			'Y' !== $process ||
+			! wp_verify_nonce( $nonce, 'update_account' )
 		) {
 			return;
 		}
 
 		$user  = wp_get_current_user();
-		$email = sanitize_email( wp_unslash( $_POST['user_email'] ?? '' ) );
+		$email = sanitize_email( (string) filter_input( INPUT_POST, 'user_email', FILTER_UNSAFE_RAW ) );
 
 		if ( ! is_email( $email ) ) {
 			return;
 		}
 
 		// MemberPress must also accept the ordinary account fields before renaming.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The account nonce was verified above.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,AnyapeCodingStandard.Security.RequestInput.DirectAccess -- MemberPress must validate the exact WordPress-prepared form it will save; the nonce was verified above.
 		$errors = MeprUser::validate_account( $_POST, MeprUsersCtrl::validate_extra_profile_fields( null, null, new MeprUser( $user->ID ) ) );
 
 		if ( $errors ) {
@@ -202,12 +181,12 @@ class Wprus_Integration_MemberPress {
 	public function validate_account_email( $errors, $user ) {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- MemberPress verifies the account form before running either validation filter.
-		if ( ! empty( $errors ) || ! $user || ! isset( $_POST['user_email'] ) ) {
+		if ( ! empty( $errors ) || ! $user ) {
 			return $errors;
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- MemberPress verifies the account form before running either validation filter.
-		$email = sanitize_email( wp_unslash( $_POST['user_email'] ) );
+		$email = sanitize_email( (string) filter_input( INPUT_POST, 'user_email', FILTER_UNSAFE_RAW ) );
 
 		if ( ! is_email( $email ) ) {
 			return $errors;

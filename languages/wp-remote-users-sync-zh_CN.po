@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WP Remote Users Sync\n"
 "POT-Creation-Date: 2020-08-29 15:19+0000\n"
-"PO-Revision-Date: 2026-12-09 19:16+0000\n"
+"PO-Revision-Date: 2026-12-13 07:42+0000\n"
 "Last-Translator: Dan Froal\n"
 "Language-Team: Chinese (China)\n"
 "Language: zh_CN\n"
@@ -57,7 +57,7 @@ msgstr ""
 " "
 
 #. %s is the error code.
-#: inc/api/admin/class-wprus-admin-test.php:191
+#: inc/api/admin/class-wprus-admin-test.php:190
 #, php-format
 msgid " - code: %s - "
 msgstr " - code: %s - "
@@ -144,7 +144,7 @@ msgid ""
 "\"shop_manager\" is part of the accepted roles, and is a valid role on Site 2"
 msgstr "“shop_manager”是已接受角色的一部分，并且是站点2上的有效角色"
 
-#: inc/class-wprus-logger.php:333
+#: inc/class-wprus-logger.php:332
 msgid "(No message)"
 msgstr "（无信息）"
 
@@ -167,7 +167,7 @@ msgid ""
 "\"custom_role1\" on Site 1, and \"author\" on Site 2"
 msgstr "用户john_doe56在站点1上的角色为“管理员”、“shop_manager”和“custom_role1”，在站点2上的角色为“作者”"
 
-#: inc/api/class-wprus-api-abstract.php:473
+#: inc/api/class-wprus-api-abstract.php:475
 msgid "Access granted"
 msgstr "登录成功"
 
@@ -179,12 +179,12 @@ msgstr "未创建账户"
 msgid "Action Encryption Key"
 msgstr "操作加密密钥"
 
-#: inc/api/class-wprus-api-abstract.php:811
+#: inc/api/class-wprus-api-abstract.php:812
 msgid "Action not sent because a security token could not be obtained."
 msgstr "由于无法获取安全令牌，操作未发送。"
 
-#: inc/class-wprus-settings.php:303
-#: inc/api/admin/class-wprus-admin-test.php:117
+#: inc/class-wprus-settings.php:320
+#: inc/api/admin/class-wprus-admin-test.php:116
 msgid "Action settings differ between the two sites."
 msgstr "两个站点的操作设置不一致。"
 
@@ -212,17 +212,17 @@ msgstr "活动日志"
 msgid "Add"
 msgstr "添加"
 
-#: inc/class-wprus-settings.php:396
+#: inc/class-wprus-settings.php:413
 msgid "Add Remote Site"
 msgstr "添加远程站点"
 
 #. %1$s is the url of the script ; %2$s is the action called.
-#: inc/api/class-wprus-api-abstract.php:1291
+#: inc/api/class-wprus-api-abstract.php:1292
 #, php-format
 msgid "Added %1$s async URL in %2$s"
 msgstr "已在%2$s中添加%1$s异步网址"
 
-#: inc/class-wprus-logger.php:82
+#: inc/class-wprus-logger.php:81
 msgid "Alert"
 msgstr "提醒"
 
@@ -230,7 +230,7 @@ msgstr "提醒"
 msgid "Alexandre Froger"
 msgstr "Alexandre Froger"
 
-#: inc/class-wprus-settings.php:302
+#: inc/class-wprus-settings.php:319
 msgid "All action settings match."
 msgstr "所有操作设置均一致。"
 
@@ -242,25 +242,25 @@ msgstr "允许匿名同步操作"
 msgid "An action request (non-blocking: a response is not needed)"
 msgstr "操作请求（不阻塞：不需要响应）"
 
-#: inc/class-wprus-settings.php:304
+#: inc/class-wprus-settings.php:321
 msgid ""
 "An action will not synchronize unless it is enabled as Outgoing on the "
 "sending site and Incoming on the receiving site."
 msgstr "只有在发送站点启用相应的传出操作，并在接收站点启用相应的传入操作后，该操作才会同步。"
 
-#: inc/class-wprus-settings.php:301
+#: inc/class-wprus-settings.php:318
 msgid ""
 "An undefined error occured - please visit the permalinks settings page and "
 "try again."
 msgstr "发生未定义的错误-请访问永久链接设置页面，然后重试。"
 
-#: inc/api/admin/class-wprus-admin-test.php:192
+#: inc/api/admin/class-wprus-admin-test.php:191
 msgid ""
 "an undefined error occured. Please make sure the address is correct and try "
 "again."
 msgstr "发生未定义的错误。请确保地址正确，然后重试。"
 
-#: inc/class-wprus-settings.php:300
+#: inc/class-wprus-settings.php:317
 msgid ""
 "Are you sure you want to remove this site? It will only take effect after "
 "saving the settings."
@@ -284,7 +284,7 @@ msgid ""
 msgstr ""
 "如果出现网络问题，例如页面加载中断或浏览器中的排队脚本调用失败，异步操作也很可能会导致失败。这是必要的权衡，因为这些操作需要身份验证Cookie的操作。"
 
-#: inc/class-wprus-settings.php:403
+#: inc/class-wprus-settings.php:420
 msgid "Authentication & Encryption"
 msgstr "身份验证和加密"
 
@@ -327,7 +327,7 @@ msgid ""
 msgstr ""
 "站点1和站点2都启用了WooCommerce，因此两个站点上都存在角色“shop_manager”，而站点2上不存在“custom_role1”角色。"
 
-#: inc/class-wprus-settings.php:410
+#: inc/class-wprus-settings.php:427
 msgid "Browser Support"
 msgstr "浏览器支持"
 
@@ -336,7 +336,7 @@ msgid "Can it be tested on localhost first?"
 msgstr "可以先在本地主机上对其进行测试吗？"
 
 #. %d is the current number of log entries.
-#: inc/class-wprus-logger.php:241 inc/templates/admin/logs-metabox.php:48
+#: inc/class-wprus-logger.php:240 inc/templates/admin/logs-metabox.php:48
 msgid "Clear All (%d entries)"
 msgstr "全部删除（%d个条目）"
 
@@ -367,47 +367,47 @@ msgid "Could not decrypt data: invalid bundle."
 msgstr "无法解密数据：无效的捆绑包。"
 
 #. %1$s is the username; %2$s is the action; %3$s is the remote site URL.
-#: inc/api/class-wprus-api-abstract.php:799
+#: inc/api/class-wprus-api-abstract.php:800
 #, php-format
 msgid ""
 "Could not obtain a token for username \"%1$s\"; action \"%2$s\" was not sent "
 "to %3$s."
 msgstr "无法获取用户名“%1$s”的令牌；操作“%2$s”未发送到 %3$s。"
 
-#: inc/class-wprus-settings.php:181 inc/api/admin/class-wprus-admin-test.php:82
+#: inc/class-wprus-settings.php:198 inc/api/admin/class-wprus-admin-test.php:81
 #: inc/templates/admin/help.php:35
 msgid "Create"
 msgstr "创建"
 
 #. %s is the username.
-#: inc/api/class-wprus-api-create.php:165
+#: inc/api/class-wprus-api-create.php:171
 #, php-format
 msgid "Create action - firing action for username \"%s\""
 msgstr "创建操作-为用户名“%s”触发操作"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-create.php:89
+#: inc/api/class-wprus-api-create.php:94
 #, php-format
 msgid "Create action - successfully created user \"%1$s\" from %2$s."
 msgstr "创建操作-已成功从%2$s创建用户“%1$s”。"
 
 #. %1$s is the error; %2$s is the username; %3$s is the caller.
-#: inc/api/class-wprus-api-create.php:74
+#: inc/api/class-wprus-api-create.php:79
 #, php-format
 msgid "Create action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr "创建操作失败-来自“%3$s”的用户“%2$s”的“%1$s”。"
 
 #. %s is the URL of the caller.
-#: inc/api/class-wprus-api-create.php:115
+#: inc/api/class-wprus-api-create.php:120
 #, php-format
 msgid "Create action failed - incoming create action not enabled for %s"
 msgstr "创建操作失败-未为%s启用传入的创建操作"
 
-#: inc/api/class-wprus-api-update.php:53 inc/api/class-wprus-api-create.php:40
+#: inc/api/class-wprus-api-create.php:40
 msgid "Create action failed - received invalid data."
 msgstr "创建操作失败-接收到无效数据。"
 
-#: inc/class-wprus-settings.php:183 inc/api/admin/class-wprus-admin-test.php:84
+#: inc/class-wprus-settings.php:200 inc/api/admin/class-wprus-admin-test.php:83
 #: inc/templates/admin/help.php:42
 msgid "Delete"
 msgstr "删除"
@@ -470,7 +470,7 @@ msgid ""
 "before synchronising."
 msgstr "同步之前，请禁用检查当前站点接收到的操作的来源。"
 
-#: inc/class-wprus-settings.php:308
+#: inc/class-wprus-settings.php:325
 msgid "Disabled here but enabled on the remote site."
 msgstr "本站点已禁用，但远程站点已启用。"
 
@@ -486,7 +486,7 @@ msgstr "显示消息会使重定向耗时更长，但能向最终用户提供信
 msgid "Download "
 msgstr "下载 "
 
-#: inc/class-wprus-settings.php:222
+#: inc/class-wprus-settings.php:239
 msgid "Edit configuration"
 msgstr "编辑配置"
 
@@ -494,35 +494,35 @@ msgstr "编辑配置"
 msgid "Enable Logs"
 msgstr "启用日志"
 
-#: inc/class-wprus-settings.php:307
+#: inc/class-wprus-settings.php:324
 msgid "Enabled here but disabled on the remote site."
 msgstr "本站点已启用，但远程站点已禁用。"
 
-#: inc/api/admin/class-wprus-admin-test.php:168
-#: inc/api/admin/class-wprus-admin-test.php:181
+#: inc/api/admin/class-wprus-admin-test.php:167
+#: inc/api/admin/class-wprus-admin-test.php:180
 msgid "Error contacting the remote site: "
 msgstr "联系远程站点时出错： "
 
-#: inc/class-wprus-settings.php:311
+#: inc/class-wprus-settings.php:328
 msgid ""
 "Error: invalid file name. Please use a file exported with WP Remote Users "
 "Sync."
 msgstr "错误：无效的文件名。请使用通过WP Remote Users Sync导出的文件。"
 
-#: inc/class-wprus-settings.php:312
+#: inc/class-wprus-settings.php:329
 msgid ""
 "Error: invalid file. Please use a non-empty file exported with WP Remote "
 "Users Sync."
 msgstr "错误：文件无效。请使用随WP Remote Users Sync导出的非空文件。"
 
-#: inc/class-wprus-settings.php:313
+#: inc/class-wprus-settings.php:330
 msgid ""
 "Error: the server hung up unexpectedly. Please try to import users in "
 "smaller batches."
 msgstr "错误：服务器意外挂起。请尝试批量导入用户。"
 
-#: inc/class-wprus-logger.php:220 inc/class-wprus-logger.php:231
-#: inc/class-wprus-logger.php:258 inc/class-wprus-logger.php:269
+#: inc/class-wprus-logger.php:219 inc/class-wprus-logger.php:230
+#: inc/class-wprus-logger.php:257 inc/class-wprus-logger.php:268
 #: inc/api/admin/class-wprus-api-admin.php:153
 #: inc/api/admin/class-wprus-api-admin.php:159
 msgid "Error: unauthorized access - please reload the page and try again."
@@ -542,7 +542,7 @@ msgstr "现有用户保持不变，直到从远程站点收到已启用的传入
 msgid "Export "
 msgstr "导出 "
 
-#: inc/class-wprus-settings.php:441
+#: inc/class-wprus-settings.php:458
 msgid "Export Users"
 msgstr "导出用户"
 
@@ -571,13 +571,13 @@ msgid "Failed to create token - invalid payload"
 msgstr "无法创建令牌-有效载荷无效"
 
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-abstract.php:954
+#: inc/api/class-wprus-api-abstract.php:955
 #, php-format
 msgid "Failed to renew token for %s"
 msgstr "无法续签%s的令牌"
 
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-abstract.php:939
+#: inc/api/class-wprus-api-abstract.php:940
 #, php-format
 msgid "Failed to renew token for %s - retrying..."
 msgstr "无法为%s续订令牌-正在重试..."
@@ -614,8 +614,8 @@ msgstr "强制禁用登录重定向和全局注销"
 msgid "Force Login Redirects & Logout Everywhere"
 msgstr "强制登录重定向和全局注销"
 
-#: inc/templates/admin/site-metabox.php:109
 #: inc/templates/admin/site-metabox-template.php:98
+#: inc/templates/admin/site-metabox.php:109
 msgid "Get remote Outgoing metadata keys"
 msgstr "获取远程站点的传出元数据键"
 
@@ -717,7 +717,7 @@ msgid ""
 "is enabled, a synchronised user is created instead."
 msgstr "如果远程站点上不存在该用户，并且启用了传入的“创建”操作，则会创建一个同步的用户。"
 
-#: inc/api/class-wprus-api-meta.php:515
+#: inc/api/class-wprus-api-meta.php:524
 msgid "Ignored an invalid metadata exclusion expression."
 msgstr "已忽略一个无效的元数据排除表达式。"
 
@@ -725,7 +725,7 @@ msgstr "已忽略一个无效的元数据排除表达式。"
 msgid "Import"
 msgstr "导入设置"
 
-#: inc/class-wprus-settings.php:451
+#: inc/class-wprus-settings.php:468
 msgid "Import Users"
 msgstr "导入用户"
 
@@ -747,8 +747,8 @@ msgid ""
 "Login, and why are users logged out everywhere on Logout?"
 msgstr "为什么在 Safari 和 iOS 浏览器中登录时会看到“处理中……”消息，注销时用户会在所有位置注销？"
 
-#: inc/templates/admin/site-metabox.php:68
 #: inc/templates/admin/site-metabox-template.php:58
+#: inc/templates/admin/site-metabox.php:68
 msgid ""
 "In the \"Incoming Actions\" section of the settings on the remote site, use "
 "the \"Get remote Outgoing metadata keys\" button if the keys selected above "
@@ -761,12 +761,12 @@ msgid ""
 "doing synchronisation:"
 msgstr "在最坏的情况下，同步时会向EACH远程站点发出三个请求："
 
-#: inc/templates/admin/site-metabox.php:82
 #: inc/templates/admin/site-metabox-template.php:72
+#: inc/templates/admin/site-metabox.php:82
 msgid "Incoming Actions"
 msgstr "传入操作"
 
-#: inc/class-wprus-logger.php:79
+#: inc/class-wprus-logger.php:78
 msgid "Info"
 msgstr "信息"
 
@@ -774,11 +774,11 @@ msgstr "信息"
 msgid "Invalid administrative request."
 msgstr "无效的管理请求。"
 
-#: inc/api/admin/class-wprus-admin-test.php:72
+#: inc/api/admin/class-wprus-admin-test.php:71
 msgid "Invalid connection test request."
 msgstr "无效的连接测试请求。"
 
-#: inc/api/admin/class-wprus-admin-meta.php:66
+#: inc/api/admin/class-wprus-admin-meta.php:65
 msgid "Invalid outgoing metadata request."
 msgstr "无效的传出元数据请求。"
 
@@ -786,7 +786,7 @@ msgstr "无效的传出元数据请求。"
 msgid "IP verification"
 msgstr "IP验证"
 
-#: inc/class-wprus-settings.php:417
+#: inc/class-wprus-settings.php:434
 msgid "IP Whitelist"
 msgstr "IP白名单"
 
@@ -818,8 +818,8 @@ msgid ""
 "address or CIDR per line)."
 msgstr "要授权的远程站点 IP 地址和/或 CIDR 列表（每行一个 IP 地址或 CIDR）。"
 
-#: inc/templates/admin/site-metabox.php:100
 #: inc/templates/admin/site-metabox-template.php:90
+#: inc/templates/admin/site-metabox.php:100
 msgid "List of metadata to accept (leave empty to accept none):"
 msgstr "要接受的元数据列表（留空则不接受任何元数据）："
 
@@ -827,18 +827,18 @@ msgstr "要接受的元数据列表（留空则不接受任何元数据）："
 msgid "List of metadata to export (leave empty to export none):"
 msgstr "要导出的元数据列表（留空则不导出）："
 
-#: inc/templates/admin/site-metabox.php:60
 #: inc/templates/admin/site-metabox-template.php:50
+#: inc/templates/admin/site-metabox.php:60
 msgid "List of metadata to transfer (leave empty to transfer none):"
 msgstr "要传输的元数据列表（留空则不传输）："
 
-#: inc/templates/admin/site-metabox.php:112
 #: inc/templates/admin/site-metabox-template.php:100
+#: inc/templates/admin/site-metabox.php:112
 msgid "List of roles to accept (leave empty to accept all):"
 msgstr "要接受的角色列表（留空以接受所有角色）："
 
-#: inc/templates/admin/site-metabox.php:71
 #: inc/templates/admin/site-metabox-template.php:61
+#: inc/templates/admin/site-metabox.php:71
 msgid "List of roles to transfer (leave empty to transfer none):"
 msgstr "要传输的角色列表（留空则不传输）："
 
@@ -846,7 +846,7 @@ msgstr "要传输的角色列表（留空则不传输）："
 msgid "List of supported actions by default:"
 msgstr "默认情况下支持的操作列表："
 
-#: inc/class-wprus-settings.php:179 inc/api/admin/class-wprus-admin-test.php:80
+#: inc/class-wprus-settings.php:196 inc/api/admin/class-wprus-admin-test.php:79
 #: inc/templates/admin/help.php:27
 msgid "Login"
 msgstr "登录"
@@ -890,7 +890,7 @@ msgid ""
 "authentication."
 msgstr "由于用于身份验证的cookie，登录和注销用户操作需要在浏览器中输出一些代码才能对远程网站产生影响。"
 
-#: inc/class-wprus-settings.php:180 inc/api/admin/class-wprus-admin-test.php:81
+#: inc/class-wprus-settings.php:197 inc/api/admin/class-wprus-admin-test.php:80
 #: inc/templates/admin/help.php:31
 msgid "Logout"
 msgstr "注销"
@@ -945,11 +945,11 @@ msgid ""
 "notified for logout action."
 msgstr "注销操作失败 - 未找到用户，因此未向 WPRUS 连接的站点发送注销操作通知。"
 
-#: inc/class-wprus-settings.php:424
+#: inc/class-wprus-settings.php:441
 msgid "Logs"
 msgstr "日志"
 
-#: inc/api/admin/class-wprus-admin-test.php:149
+#: inc/api/admin/class-wprus-admin-test.php:148
 msgid ""
 "Malformed data - the test request was received but the data could not be "
 "extracted."
@@ -963,63 +963,63 @@ msgstr "最大 #"
 msgid "Maximum number of users to export. Leave at 0 to export all users."
 msgstr "导出的最大用户数。保留为0以导出所有用户。"
 
-#: inc/templates/admin/site-metabox.php:121
 #: inc/templates/admin/site-metabox-template.php:109
+#: inc/templates/admin/site-metabox.php:121
 msgid "Merge with existing roles"
 msgstr "与现有角色合并"
 
-#: inc/class-wprus-settings.php:186 inc/api/admin/class-wprus-admin-test.php:87
+#: inc/class-wprus-settings.php:203 inc/api/admin/class-wprus-admin-test.php:86
 #: inc/templates/admin/help.php:54
 msgid "Metadata"
 msgstr "元数据"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:311
+#: inc/api/class-wprus-api-meta.php:313
 #, php-format
 msgid "Metadata action - added metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-为%3$s中的用户“%2$s”添加了元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:325
+#: inc/api/class-wprus-api-meta.php:329
 #, php-format
 msgid "Metadata action - deleted metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-已从%3$s中删除用户“%2$s”的元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:352
+#: inc/api/class-wprus-api-meta.php:357
 #, php-format
 msgid ""
 "Metadata action - failed to add metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法为%3$s中的用户“%2$s”添加元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:366
+#: inc/api/class-wprus-api-meta.php:373
 #, php-format
 msgid ""
 "Metadata action - failed to delete metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法从%3$s中删除用户“%2$s”的元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:359
+#: inc/api/class-wprus-api-meta.php:365
 #, php-format
 msgid ""
 "Metadata action - failed to update metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-无法从%3$s更新用户“%2$s”的元数据%1$s"
 
 #. %s is the usernames.
-#: inc/api/class-wprus-api-meta.php:446
+#: inc/api/class-wprus-api-meta.php:454
 #, php-format
 msgid "Metadata action - firing action for username(s) %s"
 msgstr "元数据操作-用户名%s的触发操作"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:318
+#: inc/api/class-wprus-api-meta.php:321
 #, php-format
 msgid "Metadata action - updated metadata %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作-已更新%3$s中用户“%2$s”的元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-meta.php:392
+#: inc/api/class-wprus-api-meta.php:400
 #, php-format
 msgid ""
 "Metadata action aborted - metadata %1$s for user \"%2$s\" from %3$s not "
@@ -1027,13 +1027,13 @@ msgid ""
 msgstr "元数据操作已中止-来自“%3$s”的用户“%2$s”的元数据%1$s"
 
 #. %1$s is the metadata key, %2$s is the username, %3$s is the sending site.
-#: inc/api/class-wprus-api-meta.php:258
+#: inc/api/class-wprus-api-meta.php:257
 #, php-format
 msgid "Metadata action blocked protected key %1$s for user \"%2$s\" from %3$s"
 msgstr "元数据操作已阻止来自 %3$s 的用户“%2$s”的受保护字段 %1$s"
 
 #. %s is the URL of the caller.
-#: inc/api/class-wprus-api-meta.php:411
+#: inc/api/class-wprus-api-meta.php:419
 #, php-format
 msgid "Metadata action failed - incoming metadata action not enabled for %s"
 msgstr "元数据操作失败-未为%s启用传入的元数据操作"
@@ -1042,11 +1042,11 @@ msgstr "元数据操作失败-未为%s启用传入的元数据操作"
 msgid "Miscellaneous"
 msgstr "其他"
 
-#: inc/class-wprus-settings.php:202
+#: inc/class-wprus-settings.php:219
 msgid "Missing Authentication Key"
 msgstr "缺少验证密钥"
 
-#: inc/class-wprus-settings.php:201
+#: inc/class-wprus-settings.php:218
 msgid "Missing Encryption Key"
 msgstr "缺少加密密钥"
 
@@ -1064,7 +1064,7 @@ msgid ""
 "and authenticity of communications between connected sites:"
 msgstr "多层安全措施可以保护连接站点之间通信的隐私，完整性和真实性："
 
-#: inc/class-wprus-settings.php:309
+#: inc/class-wprus-settings.php:326
 msgid "No eligible outgoing metadata keys were returned."
 msgstr "未返回符合条件的传出元数据键。"
 
@@ -1099,13 +1099,13 @@ msgid ""
 "useful when exporting users in batches."
 msgstr "偏移结果-默认情况下，用户按登录名排序；批量导出用户时，此选项很有用。"
 
-#: inc/api/admin/class-wprus-admin-test.php:199
+#: inc/api/admin/class-wprus-admin-test.php:198
 msgid ""
 "On the remote site, please make sure the permalinks are not using the "
 "\"Plain\" option."
 msgstr "在远程站点上，请确保固定链接未使用“朴素”选项。"
 
-#: inc/api/admin/class-wprus-admin-test.php:194
+#: inc/api/admin/class-wprus-admin-test.php:193
 msgid ""
 "On the remote site, please make sure the plugin is activated and that the "
 "permalinks are up to date by visiting the permalinks settings page."
@@ -1121,8 +1121,8 @@ msgstr "只有这样，您才应该打开一条支持线程，其中包含尽可
 msgid "OpenSSL encryption"
 msgstr "OpenSSL加密"
 
-#: inc/templates/admin/site-metabox.php:42
 #: inc/templates/admin/site-metabox-template.php:32
+#: inc/templates/admin/site-metabox.php:42
 msgid "Outgoing Actions"
 msgstr "传出操作"
 
@@ -1130,26 +1130,26 @@ msgstr "传出操作"
 msgid "Overall, performances should be marginally impacted."
 msgstr "总体而言，性能应受到轻微影响。"
 
-#: inc/class-wprus-settings.php:184 inc/api/admin/class-wprus-admin-test.php:85
+#: inc/class-wprus-settings.php:201 inc/api/admin/class-wprus-admin-test.php:84
 #: inc/templates/admin/help.php:45
 msgid "Password"
 msgstr "密码"
 
 #. %s is the username.
-#: inc/api/class-wprus-api-password.php:354
+#: inc/api/class-wprus-api-password.php:353
 #, php-format
 msgid "Password action - firing action reset for username \"%s\""
 msgstr "密码操作-用户名“%s”的触发操作重置"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:286
+#: inc/api/class-wprus-api-password.php:285
 #, php-format
 msgid ""
 "Password action - password successfully reset for user \"%1$s\" from %2$s."
 msgstr "密码操作-已成功从%2$s为用户“%1$s”重置密码。"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-password.php:298
+#: inc/api/class-wprus-api-password.php:297
 #, php-format
 msgid ""
 "Password action aborted - cannot reset, user \"%1$s\" from %2$s does not "
@@ -1165,7 +1165,7 @@ msgid ""
 msgstr "密码操作失败：无法保存来自 %2$s 的用户“%1$s”的密码。"
 
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-password.php:311
+#: inc/api/class-wprus-api-password.php:310
 #, php-format
 msgid "Password action failed - incoming password action not enabled for %s"
 msgstr "密码操作失败-未为%s启用传入密码操作"
@@ -1184,7 +1184,7 @@ msgstr "只要启用了密码操作（分别为传出和传入），密码就会
 msgid "Passwords are NEVER communicated or stored in plain text."
 msgstr "密码永远不会以纯文本形式传达或存储。"
 
-#: inc/api/admin/class-wprus-admin-test.php:169
+#: inc/api/admin/class-wprus-admin-test.php:168
 msgid "Payload error - "
 msgstr "请求数据错误 - "
 
@@ -1236,7 +1236,7 @@ msgid ""
 msgstr "阅读支持论坛的已解决主题-您的问题可能已在此处解决"
 
 #. %1$s is the url of the endpoint ; %2$s is the action called.
-#: inc/api/class-wprus-api-abstract.php:1243
+#: inc/api/class-wprus-api-abstract.php:1244
 #, php-format
 msgid "Ready to redirect to %1$s async URL in %2$s"
 msgstr "已准备好在 %2$s 中重定向到异步 URL %1$s"
@@ -1255,13 +1255,13 @@ msgstr "备注：在具有大量用户的站点上，建议借助下面的“偏
 msgid "Remote Sites"
 msgstr "远程站点"
 
-#: inc/templates/admin/site-metabox.php:132
 #: inc/templates/admin/site-metabox-template.php:119
+#: inc/templates/admin/site-metabox.php:132
 msgid "Remove site configuration"
 msgstr "删除站点配置"
 
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-abstract.php:911
+#: inc/api/class-wprus-api-abstract.php:912
 #, php-format
 msgid "Renewing token for %s"
 msgstr "正在续订%s的令牌"
@@ -1271,19 +1271,19 @@ msgid "Requires a file previously exported with WP Remote Users Sync"
 msgstr "需要先前通过WP Remote Users Sync导出的文件"
 
 #. %1$s is the meta_key, %2$s is the username, %3$s is the caller.
-#: inc/api/class-wprus-api-role.php:93 inc/api/class-wprus-api-role.php:127
+#: inc/api/class-wprus-api-role.php:94 inc/api/class-wprus-api-role.php:129
 #, php-format
 msgid ""
 "Role action aborted - role %1$s for user \"%2$s\" from %3$s not accepted"
 msgstr "角色操作已中止-来自“%3$s”的用户“%2$s”的角色%1$s未被接受"
 
 #. %s is the url of the caller.
-#: inc/api/class-wprus-api-role.php:167
+#: inc/api/class-wprus-api-role.php:169
 #, php-format
 msgid "Role action failed - incoming role action not enabled for %s"
 msgstr "角色操作失败-未为%s启用传入角色操作"
 
-#: inc/class-wprus-settings.php:185 inc/api/admin/class-wprus-admin-test.php:86
+#: inc/class-wprus-settings.php:202 inc/api/admin/class-wprus-admin-test.php:85
 #: inc/templates/admin/help.php:49
 msgid "Roles"
 msgstr "角色"
@@ -1298,7 +1298,7 @@ msgstr "触发“创建”和“更新”操作时，如果启用了“角色”
 msgid "Save"
 msgstr "保存"
 
-#: inc/class-wprus-settings.php:389
+#: inc/class-wprus-settings.php:406
 msgid "Save Settings"
 msgstr "保存设置"
 
@@ -1306,7 +1306,7 @@ msgstr "保存设置"
 msgid "Security"
 msgstr "安全"
 
-#: inc/class-wprus-settings.php:134
+#: inc/class-wprus-settings.php:151
 msgid "Settings"
 msgstr "设置"
 
@@ -1339,7 +1339,7 @@ msgid ""
 msgstr ""
 "启用了传入的“创建、更新和角色操作”的站点2，在“要接受的角色列表”字段中选中了角色“shop_manager”，并选中了“与现有角色合并”框"
 
-#: inc/class-wprus-settings.php:665
+#: inc/class-wprus-settings.php:682
 msgid "Sorry, you are not allowed to access this page."
 msgstr "抱歉，您无权访问此页面。"
 
@@ -1351,19 +1351,19 @@ msgstr "仅指定用户"
 msgid "Start with adding a Remote Site"
 msgstr "从添加远程站点开始"
 
-#: inc/class-wprus-logger.php:80
+#: inc/class-wprus-logger.php:79
 msgid "Success"
 msgstr "成功"
 
-#: inc/templates/admin/site-metabox.php:44
 #: inc/templates/admin/site-metabox-template.php:34
+#: inc/templates/admin/site-metabox.php:44
 msgid ""
 "Synchronise user data for actions happening on the current site, sent to the "
 "remote site."
 msgstr "为当前站点上发生的操作同步用户数据，并将其发送到远程站点。"
 
-#: inc/templates/admin/site-metabox.php:84
 #: inc/templates/admin/site-metabox-template.php:74
+#: inc/templates/admin/site-metabox.php:84
 msgid ""
 "Synchronise user data for actions happening on the remote site, received by "
 "the current site."
@@ -1375,12 +1375,12 @@ msgid ""
 "identities before registration and incoming changes."
 msgstr "在相互连接的站点之间同步 WordPress 用户，并在注册和接收账户变更前核验账户身份。"
 
-#: inc/templates/admin/site-metabox.php:127
 #: inc/templates/admin/site-metabox-template.php:115
+#: inc/templates/admin/site-metabox.php:127
 msgid "Test"
 msgstr "测试"
 
-#: inc/class-wprus-settings.php:305
+#: inc/class-wprus-settings.php:322
 msgid "The connection test could not be completed."
 msgstr "无法完成连接测试。"
 
@@ -1416,7 +1416,7 @@ msgid ""
 msgstr ""
 "该页面需要不间断地加载，并且可以访问用户和远程站点之间的网络才能使其生效，因为此操作依赖于浏览器cookie（注销后页面脚注中的脚本会异步触发该操作） 。"
 
-#: inc/class-wprus-settings.php:310
+#: inc/class-wprus-settings.php:327
 msgid ""
 "The Remote Site address must start with \"http\".\n"
 "Ideally, only secure websites (address starting with \"https\") should be "
@@ -1425,23 +1425,23 @@ msgstr ""
 "远程站点地址必须以“http”开头。\n"
 "理想情况下，应仅将安全网站（地址以“https”开头）连接在一起。"
 
-#: inc/class-wprus-settings.php:306
+#: inc/class-wprus-settings.php:323
 msgid "The remote site did not recognize the connection test request."
 msgstr "远程站点无法识别连接测试请求。"
 
-#: inc/api/admin/class-wprus-admin-meta.php:92
+#: inc/api/admin/class-wprus-admin-meta.php:91
 msgid "The remote site is not configured."
 msgstr "尚未配置远程站点。"
 
-#: inc/api/admin/class-wprus-admin-meta.php:127
+#: inc/api/admin/class-wprus-admin-meta.php:126
 msgid "The remote site returned invalid metadata."
 msgstr "远程站点返回了无效的元数据。"
 
-#: inc/api/class-wprus-api-abstract.php:501
+#: inc/api/class-wprus-api-abstract.php:503
 msgid "The remote website encountered the following error: "
 msgstr "远程网站遇到以下错误： "
 
-#: inc/api/admin/class-wprus-admin-meta.php:72
+#: inc/api/admin/class-wprus-admin-meta.php:71
 msgid "The requesting site is not configured."
 msgstr "尚未配置发起请求的站点。"
 
@@ -1538,25 +1538,25 @@ msgstr "令牌"
 msgid "Token created: site %1$s - action \"%2$s\""
 msgstr "已创建令牌：网站%1$s-操作“%2$s”"
 
-#: inc/api/admin/class-wprus-admin-meta.php:98
+#: inc/api/admin/class-wprus-admin-meta.php:97
 msgid "Unable to identify the current user."
 msgstr "无法识别当前用户。"
 
-#: inc/api/admin/class-wprus-admin-meta.php:119
+#: inc/api/admin/class-wprus-admin-meta.php:118
 msgid "Unable to retrieve outgoing metadata from the remote site."
 msgstr "无法从远程站点获取传出元数据。"
 
-#: inc/api/class-wprus-api-abstract.php:480
+#: inc/api/class-wprus-api-abstract.php:482
 msgid "Unauthorized access (invalid method)"
 msgstr "未经授权的访问（无效方法）"
 
 #. %s is the remote IP address.
-#: inc/api/class-wprus-api-abstract.php:477
+#: inc/api/class-wprus-api-abstract.php:479
 #, php-format
 msgid "Unauthorized access (invalid remote IP address %s)"
 msgstr "未经授权的访问（无效的远程IP地址%s）"
 
-#: inc/api/class-wprus-api-abstract.php:442
+#: inc/api/class-wprus-api-abstract.php:444
 msgid "Unauthorized access (invalid token)"
 msgstr "未经授权的访问（无效的令牌）"
 
@@ -1570,25 +1570,33 @@ msgid ""
 "the user are replaced with incoming roles."
 msgstr "除非选择“与现有角色合并”选项，否则用户角色将替换为传入角色。"
 
-#: inc/class-wprus-settings.php:182 inc/api/admin/class-wprus-admin-test.php:83
+#: inc/class-wprus-settings.php:199 inc/api/admin/class-wprus-admin-test.php:82
 #: inc/templates/admin/help.php:38
 msgid "Update"
 msgstr "更新"
 
 #. %s is the username.
-#: inc/api/class-wprus-api-update.php:241
+#: inc/api/class-wprus-api-update.php:119
 #, php-format
 msgid "Update action - firing action for username \"%s\""
 msgstr "更新操作-用户名“%s”的触发操作"
 
 #. %1$s is the username, %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:129
+#: inc/api/class-wprus-api-update.php:412
 #, php-format
 msgid "Update action - successfully updated user \"%1$s\" from %2$s."
 msgstr "更新操作-已成功从%2$s更新用户“%1$s”。"
 
 #. %1$s is the username; %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:145
+#: inc/api/class-wprus-api-update.php:450
+#, php-format
+msgid ""
+"Update action - user \"%1$s\" from %2$s was saved, but the requested roles "
+"could not all be applied."
+msgstr "更新操作：已保存来自 %2$s 的用户“%1$s”，但未能应用所有请求设置的角色。"
+
+#. %1$s is the username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:428
 #, php-format
 msgid ""
 "Update action aborted - performed Create action instead: \"%1$s\" from %2$s "
@@ -1596,13 +1604,13 @@ msgid ""
 msgstr "更新操作已中止-已执行创建操作：相反，在本地找不到%2$s中的“%1$s”。"
 
 #. %1$s is the error; %2$s is the username; %3$s is the caller.
-#: inc/api/class-wprus-api-update.php:112
+#: inc/api/class-wprus-api-update.php:395
 #, php-format
 msgid "Update action failed - \"%1$s\" for user \"%2$s\" from %3$s."
 msgstr "更新操作失败-用户“%2$s”的“%1$s”来自%3$s。"
 
 #. %1$s is the username; %2$s is the caller.
-#: inc/api/class-wprus-api-update.php:88
+#: inc/api/class-wprus-api-update.php:371
 #, php-format
 msgid ""
 "Update action failed - \"%1$s\" from %2$s does not exist locally and the "
@@ -1610,10 +1618,41 @@ msgid ""
 msgstr "更新操作失败-来自%2$s的“%1$s”在本地不存在，并且未启用传入的“创建”操作。"
 
 #. %s is the URL of the caller.
-#: inc/api/class-wprus-api-update.php:171
+#: inc/api/class-wprus-api-update.php:321
 #, php-format
 msgid "Update action failed - incoming update action not enabled for %s"
 msgstr "更新操作失败-未为%s启用传入的更新操作"
+
+#: inc/api/class-wprus-api-update.php:208
+msgid "Update action failed - received an invalid username change request."
+msgstr "更新操作失败：收到的用户名更改请求无效。"
+
+#: inc/api/class-wprus-api-update.php:306
+msgid "Update action failed - received invalid data."
+msgstr "更新操作失败：收到的数据无效。"
+
+#. %1$s is the previous username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:229
+#, php-format
+msgid ""
+"Update action failed - user \"%1$s\" from %2$s does not exist locally, so "
+"the username cannot be changed."
+msgstr "更新操作失败：来自 %2$s 的用户“%1$s”在本站不存在，无法更改用户名。"
+
+#. %1$s is the previous username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:245
+#, php-format
+msgid ""
+"Update action failed - user \"%1$s\" from %2$s does not match the "
+"identifying email address."
+msgstr "更新操作失败：来自 %2$s 的用户“%1$s”与用于识别该账户的电子邮箱地址不匹配。"
+
+#. %1$s is the new username; %2$s is the caller.
+#: inc/api/class-wprus-api-update.php:263
+#, php-format
+msgid ""
+"Update action failed - username \"%1$s\" from %2$s is already in use locally."
+msgstr "更新操作失败：来自 %2$s 的用户名“%1$s”已在本站被使用。"
 
 #: inc/templates/admin/import-metabox.php:20
 msgid "Upload File"
@@ -1653,7 +1692,7 @@ msgid ""
 "Visit the permalinks page of each connected site (Settings > Permalinks)"
 msgstr "访问每个已连接站点的固定链接页面（设置 > 固定链接）"
 
-#: inc/class-wprus-logger.php:81
+#: inc/class-wprus-logger.php:80
 msgid "Warning"
 msgstr "警告"
 
@@ -1753,7 +1792,7 @@ msgid ""
 msgstr "WP Remote User Sync与任何插件更新密码集成在一起，前提是它们遵守WordPress标准。"
 
 #. Name of the plugin
-#: inc/class-wprus-settings.php:243
+#: inc/class-wprus-settings.php:260
 #: inc/templates/admin/main-settings-page.php:20
 msgid "WP Remote Users Sync"
 msgstr "WP远程用户同步"
@@ -1778,7 +1817,7 @@ msgstr ""
 "WP Remote Users Sync 专为相互信任的 WordPress "
 "站点设计。所有连接的站点共享相同的加密和签名凭据，信任关系因此建立在整个站点组之间，而不是分别识别各个站点。"
 
-#: inc/class-wprus-settings.php:224
+#: inc/class-wprus-settings.php:241
 msgid "WP Remote Users Sync is not ready. "
 msgstr "WP远程用户同步尚未准备好。 "
 

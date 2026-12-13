@@ -62,6 +62,9 @@ for (const outcome of ['available', 'email', 'unavailable'] as const) {
       if (outcome !== 'available') await expect(visitor.locator('.wpmem_msg')).toContainText(outcome === 'unavailable' ? 'try again later' : 'already in use');
       const state = await page.request.post('/wp-json/wprus-tests/v1/wp-members', { headers: control.headers, data: { username, update: true } });
       expect(await state.json()).toMatchObject({ first_name: outcome === 'available' ? 'Changed' : 'Completed', user_email: outcome === 'available' ? `new-${email}` : email });
+      const peer = await control.peer();
+      expect(peer.users[username]?.user_email).toBe(outcome === 'available' ? `new-${email}` : email);
+      expect(peer.requests.filter(request => request.path === '/wprus/create/' && request.data.username === username)).toHaveLength(1);
     } finally {
       await control.mode('normal');
       await context.close();

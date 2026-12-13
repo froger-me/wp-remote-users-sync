@@ -9,44 +9,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/inc/class-wprus-integration-base.php';
+require_once dirname( __DIR__ ) . '/inc/trait-wprus-integration-registration.php';
+
 /** Connect ProfilePress registration, profile and password forms to WPRUS. */
-class Wprus_Integration_Wp_User_Avatar {
-	/**
-	 * Shared identity checker.
-	 *
-	 * @var Wprus_Api_Identity|null
-	 */
-	private $identity;
-	/**
-	 * Shared update sender.
-	 *
-	 * @var Wprus_Api_Update|null
-	 */
-	private $update;
-	/**
-	 * Shared password sender.
-	 *
-	 * @var Wprus_Api_Password|null
-	 */
-	private $password;
+class Wprus_Integration_Wp_User_Avatar extends Wprus_Integration_Base {
+	use Wprus_Integration_Registration;
+
 	/**
 	 * Validated checkout password awaiting a successful account save.
 	 *
 	 * @var array
 	 */
 	private $checkout_password = array();
-
-	/**
-	 * Register integration startup.
-	 *
-	 * @param bool $init_hooks Whether to register WordPress hooks.
-	 */
-	public function __construct( $init_hooks ) {
-
-		if ( $init_hooks ) {
-			add_action( 'wprus_integration_run', array( $this, 'wprus_integration_run' ) );
-		}
-	}
 
 	/*******************************************************************
 	 * Public methods
@@ -59,9 +34,7 @@ class Wprus_Integration_Wp_User_Avatar {
 	 * @return void
 	 */
 	public function wprus_integration_run( $integration ) {
-		$this->identity = $integration->api['identity'] ?? null;
-		$this->update   = $integration->api['update'] ?? null;
-		$this->password = $integration->api['password'] ?? null;
+		$this->init_api( $integration );
 
 		add_action( 'ppress_before_checkout_registration', array( $this, 'prepare_checkout_password' ), PHP_INT_MAX );
 		add_action( 'ppress_after_registration', array( $this, 'track_registration' ), PHP_INT_MAX, 3 );
@@ -69,7 +42,7 @@ class Wprus_Integration_Wp_User_Avatar {
 		add_action( 'ppress_myaccount_after_password_change', array( $this, 'track_account_password' ), PHP_INT_MAX );
 
 		if ( $this->identity instanceof Wprus_Api_Identity ) {
-			add_filter( 'ppress_registration_validation', array( $this, 'validate_registration' ), PHP_INT_MAX, 3 );
+			add_filter( 'ppress_registration_validation', array( $this, 'validate_registration' ), PHP_INT_MAX, 4 );
 			add_filter( 'ppress_edit_profile_validation', array( $this, 'validate_profile' ), PHP_INT_MAX );
 			add_filter( 'ppress_checkout_registration_validation', array( $this, 'validate_checkout' ), PHP_INT_MAX, 2 );
 		}
@@ -81,10 +54,14 @@ class Wprus_Integration_Wp_User_Avatar {
 	 * @param WP_Error $errors Existing form errors.
 	 * @param int      $form_id Registration form ID.
 	 * @param array    $data Final registration fields.
+	 * @param bool     $is_melange Whether this is a combined registration and login form.
 	 * @return WP_Error Existing and connected-site errors.
 	 */
-	public function validate_registration( $errors, $form_id, $data ) {
-		return $this->identity->validate_registration( $errors, $data['user_login'] ?? '', $data['user_email'] ?? '' );
+	public function validate_registration( $errors, $form_id, $data, $is_melange = false ) {
+		$errors     = $this->check_registration( $errors, $data['user_login'] ?? '', $data['user_email'] ?? '' );
+		$email_only = $form_id ? ppress_is_signup_form_username_disabled( $form_id, $is_melange ) : ( $data['user_login'] ?? '' ) === ( $data['user_email'] ?? '' );
+
+		return $email_only ? $this->use_email_registration_message( $errors ) : $errors;
 	}
 
 	/**
@@ -99,13 +76,13 @@ class Wprus_Integration_Wp_User_Avatar {
 			return $errors;
 		}
 
-		$email = isset( $_POST['eup_email'] ) && is_string( $_POST['eup_email'] ) ? sanitize_email( wp_unslash( $_POST['eup_email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ProfilePress verifies the request before applying this filter.
+		$email = sanitize_email( (string) filter_input( INPUT_POST, 'eup_email', FILTER_UNSAFE_RAW ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ProfilePress verifies the request before applying this filter.
 
 		return $this->validate_email( $errors, get_current_user_id(), $email );
 	}
 
 	/**
-	 * Keep checkout's existing registration handling and check logged-in email changes.
+	 * Return guest registration and logged-in email failures through checkout's errors.
 	 *
 	 * @param WP_Error $errors Existing checkout errors.
 	 * @param array    $data Checkout account fields.
@@ -113,8 +90,12 @@ class Wprus_Integration_Wp_User_Avatar {
 	 */
 	public function validate_checkout( $errors, $data ) {
 
-		if ( ! is_user_logged_in() || $errors->has_errors() ) {
+		if ( $errors->has_errors() ) {
 			return $errors;
+		}
+
+		if ( ! is_user_logged_in() ) {
+			return $this->validate_registration( $errors, 0, $data );
 		}
 
 		return $this->validate_email( $errors, get_current_user_id(), $data['user_email'] ?? '' );
@@ -129,10 +110,7 @@ class Wprus_Integration_Wp_User_Avatar {
 	 * @return void
 	 */
 	public function track_registration( $form_id, $data, $user_id ) {
-
-		if ( $this->update instanceof Wprus_Api_Update ) {
-			$this->update->track_updates( $user_id );
-		}
+		$this->track_account( $user_id );
 	}
 
 	/**
@@ -154,7 +132,7 @@ class Wprus_Integration_Wp_User_Avatar {
 	 * @return void
 	 */
 	public function track_account_password() {
-		$password = isset( $_POST['password_new'] ) && is_string( $_POST['password_new'] ) ? $_POST['password_new'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Match the exact password ProfilePress saved; passwords must not be sanitized.
+		$password = isset( $_POST['password_new'] ) && is_string( $_POST['password_new'] ) ? $_POST['password_new'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,AnyapeCodingStandard.Security.RequestInput.DirectAccess -- ProfilePress saves the WordPress-prepared password unchanged, including its slashes; match that exact value.
 
 		$this->schedule_password( get_current_user_id(), $password );
 	}
@@ -228,20 +206,5 @@ class Wprus_Integration_Wp_User_Avatar {
 		}
 
 		return $errors;
-	}
-
-	/**
-	 * Schedule only the new password that is present in the saved account.
-	 *
-	 * @param int    $user_id Saved account ID.
-	 * @param string $password Submitted password.
-	 * @return void
-	 */
-	private function schedule_password( $user_id, $password ) {
-		$user = get_userdata( $user_id );
-
-		if ( $this->password instanceof Wprus_Api_Password && $user && is_string( $password ) && '' !== $password && wp_check_password( $password, $user->user_pass, $user_id ) ) {
-			$this->password->schedule_shutdown( $user, $password );
-		}
 	}
 }

@@ -31,12 +31,14 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 	 */
 	public static function registration_cases() {
 		return array(
-			'ordinary available'       => array( 'no', false, false ),
-			'confirmation available'   => array( 'yes', false, false ),
-			'ordinary username taken'  => array( 'no', true, false ),
-			'confirmation name taken'  => array( 'yes', true, false ),
-			'ordinary email taken'     => array( 'no', false, true ),
-			'confirmation email taken' => array( 'yes', false, true ),
+			'email-only username conflict' => array( 'no', true, false, true ),
+			'email-only pending conflict'  => array( 'yes', true, false, true ),
+			'ordinary available'           => array( 'no', false, false ),
+			'confirmation available'       => array( 'yes', false, false ),
+			'ordinary username taken'      => array( 'no', true, false ),
+			'confirmation name taken'      => array( 'yes', true, false ),
+			'ordinary email taken'         => array( 'no', false, true ),
+			'confirmation email taken'     => array( 'yes', false, true ),
 		);
 	}
 
@@ -62,9 +64,10 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 	 * @param string $confirmation Whether Email Confirmation is enabled.
 	 * @param bool   $username_exists Whether the remote username exists.
 	 * @param bool   $email_exists Whether the remote email exists.
+	 * @param bool   $email_only Whether the form generates its username from the email.
 	 * @return void
 	 */
-	public function test_registration_form_checks_connected_sites( $confirmation, $username_exists, $email_exists ) {
+	public function test_registration_form_checks_connected_sites( $confirmation, $username_exists, $email_exists, $email_only = false ) {
 
 		if ( ! defined( 'WPPB_PLUGIN_DIR' ) ) {
 			$this->markTestSkipped( 'Profile Builder must be loaded for its form tests.' );
@@ -77,7 +80,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			'wppb_general_settings',
 			array(
 				'emailConfirmation' => $confirmation,
-				'loginWith'         => 'username',
+				'loginWith'         => $email_only ? 'email' : 'username',
 			)
 		);
 
@@ -146,6 +149,10 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 
 			if ( $username_exists || $email_exists ) {
 				$this->assertArrayHasKey( 2, $errors );
+
+				if ( $email_only ) {
+					$this->assertStringContainsString( $context->api['identity']->get_public_error_message( new WP_Error( 'wprus_email_exists' ) ), $errors[2] );
+				}
 			}
 		} finally {
 			$this->remove_integration( $integration );
