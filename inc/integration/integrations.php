@@ -18,6 +18,10 @@ return array(
 		'plugin'     => 'buddypress/bp-loader.php',
 		'class_name' => 'Wprus_Integration_BuddyPress',
 	),
+	'easy-digital-downloads'       => array(
+		'plugin'     => 'easy-digital-downloads/easy-digital-downloads.php',
+		'class_name' => 'Wprus_Integration_Easy_Digital_Downloads',
+	),
 	'gravityformsuserregistration' => array(
 		'plugin'     => 'gravityformsuserregistration/userregistration.php',
 		'class_name' => 'Wprus_Integration_GravityFormsUserRegistration',
@@ -57,6 +61,14 @@ return array(
 	'simple-membership'            => array(
 		'plugin'     => 'simple-membership/simple-wp-membership.php',
 		'class_name' => 'Wprus_Integration_Simple_Membership',
+	),
+	'sfwd-lms'                     => array(
+		'plugin'     => 'sfwd-lms/sfwd_lms.php',
+		'class_name' => 'Wprus_Integration_Sfwd_Lms',
+	),
+	'user-registration'            => array(
+		'plugin'     => 'user-registration/user-registration.php',
+		'class_name' => 'Wprus_Integration_User_Registration',
 	),
 	'wp-user-avatar'               => array(
 		'plugin'     => 'wp-user-avatar/wp-user-avatar.php',

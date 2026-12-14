@@ -144,11 +144,18 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	 * @return bool Whether it belongs to these integrations.
 	 */
 	protected function is_integration( $owner ) {
+		// Keep LearnDash loaded alongside other integration tests when it is selected.
 		return (
+			$owner instanceof Wprus_Integration_Easy_Digital_Downloads ||
 			$owner instanceof Wprus_Integration_Indeed_Membership_Pro ||
 			$owner instanceof Wprus_Integration_Paid_Memberships_Pro ||
 			$owner instanceof Wprus_Integration_Wp_User_Avatar ||
 			$owner instanceof Wprus_Integration_Wp_Members ||
+			$owner instanceof Wprus_Integration_User_Registration ||
+			(
+				$owner instanceof Wprus_Integration_Sfwd_Lms &&
+				$this instanceof LearnDashIntegrationTest
+			) ||
 			$owner instanceof Wprus_Integration_BuddyPress ||
 			$owner instanceof Wprus_Integration_BuddyBoss_Platform ||
 			$owner instanceof Wprus_Integration_Theme_My_Login ||

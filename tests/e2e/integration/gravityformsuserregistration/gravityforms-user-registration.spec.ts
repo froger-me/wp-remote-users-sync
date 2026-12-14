@@ -15,6 +15,7 @@ for (const outcome of ['available', 'username', 'email', 'unavailable'] as const
       if (outcome === 'available') {
         const user = await page.request.get(`/wp-json/wprus-tests/v1/user/${username}`, { headers: control.headers });
         expect(user.status(), await user.text()).toBe(200);
+        await expect.poll(async () => (await control.peer()).requests.some(request => request.path === '/wprus/password/' && request.data.username === username)).toBe(true);
         const peer = await control.peer();
         expect(peer.users[username]?.user_email).toBe(email);
         const requests = peer.requests.filter(request => request.data.username === username);

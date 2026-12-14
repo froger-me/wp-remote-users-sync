@@ -54,7 +54,9 @@ Integrations added to core are limited to popular plugins and themes: any extra 
 Integrations explicitly included:
 - [BuddyBoss Platform](https://www.buddyboss.com/platform/)
 - [BuddyPress](https://wordpress.org/plugins/buddypress/)
+- [Easy Digital Downloads](https://wordpress.org/plugins/easy-digital-downloads/)
 - [Gravity Forms User Registration Add-On](https://www.gravityforms.com/feature/user-registration/)
+- [LearnDash](https://www.learndash.com/)
 - [MemberPress](https://memberpress.com/)
 - [Ninja Forms User Management](https://ninjaforms.com/extensions/user-management/)
 - [Paid Memberships Pro](https://www.paidmembershipspro.com/)
@@ -65,6 +67,7 @@ Integrations explicitly included:
 - [Theme My Login](https://wordpress.org/plugins/theme-my-login/)
 - [Ultimate Member](https://ultimatemember.com/)
 - [Ultimate Membership Pro (Indeed)](https://ultimatemembershippro.com/)
+- [User Registration & Membership](https://wordpress.org/plugins/user-registration/)
 - [WooCommerce](https://wordpress.org/plugins/woocommerce/)
 - [WP-Members](https://wordpress.org/plugins/wp-members/)
 
@@ -214,7 +217,9 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
 * Add an explicit BuddyBoss Platform integration.
 * Add an explicit BuddyPress integration.
+* Add an explicit Easy Digital Downloads integration.
 * Add an explicit Gravity Forms User Registration Add-On integration.
+* Add an explicit LearnDash integration.
 * Add an explicit Ultimate Membership Pro (Indeed) integration.
 * Add an explicit MemberPress integration.
 * Add an explicit Paid Memberships Pro integration.
@@ -226,6 +231,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Add an explicit Simple Membership integration.
 * Add an explicit Theme My Login integration.
 * Add an explicit Ultimate Member integration.
+* Add an explicit User Registration & Membership integration.
 * Add ability to received hashed passwords.
 * Prevent passwords from being synchronized to the wrong account when multiple users are changed in one request.
 * Synchronize every account updated or scheduled for a password reset within the same request.

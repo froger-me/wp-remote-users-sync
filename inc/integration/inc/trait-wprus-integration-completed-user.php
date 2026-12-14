@@ -10,9 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/class-wprus-integration-base.php';
+require_once __DIR__ . '/trait-wprus-integration-saved-password.php';
 
 /** Share completed-account delivery across registration and activation integrations. */
 trait Wprus_Integration_Completed_User {
+	use Wprus_Integration_Saved_Password;
+
 	/**
 	 * Completed accounts indexed by username.
 	 *
@@ -81,28 +84,7 @@ trait Wprus_Integration_Completed_User {
 			return $data;
 		}
 
-		unset( $data['user_pass'] );
-
-		$site = $this->settings->get_site( $url );
-		$user = get_userdata( $this->completed_users[ $data['username'] ] );
-
-		if ( $user && ! empty( $site['outgoing_actions']['password'] ) ) {
-			$type = password_get_info( $user->user_pass )['algoName'];
-
-			if ( str_starts_with( $user->user_pass, '$wp' ) ) {
-				$type = 'wordpress-bcrypt';
-			} elseif ( str_starts_with( $user->user_pass, '$P$' ) ) {
-				$type = 'phpass';
-			}
-
-			if ( 'unknown' !== $type ) {
-				$data['user_pass']           = $user->user_pass;
-				$data['user_pass_is_hash']   = true;
-				$data['user_pass_hash_type'] = $type;
-			}
-		}
-
-		return $data;
+		return $this->with_saved_password( $data, $url, $this->completed_users[ $data['username'] ] );
 	}
 
 	/*******************************************************************
