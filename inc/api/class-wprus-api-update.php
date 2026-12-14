@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Handle the Update action for a connected site. */
 class Wprus_Api_Update extends Wprus_Api_Abstract {
 	/**
-	 * User fields waiting to be sent to each connected site.
+	 * User fields indexed by receiving site URL and local user ID.
 	 *
 	 * @var array
 	 */
@@ -92,10 +92,10 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 			);
 
 			foreach ( $sites as $site ) {
-				$data = $this->password_handler->handle_notify_remote_data( $data, $site, $user );
-				$data = $this->role_handler->handle_notify_remote_data( $data, $site, $user );
+				$site_data = $this->password_handler->handle_notify_remote_data( $data, $site, $user );
+				$site_data = $this->role_handler->handle_notify_remote_data( $site_data, $site, $user );
 
-				$this->user_data[ $site['url'] ] = $data;
+				$this->user_data[ $site['url'] ][ $user->ID ] = $site_data;
 			}
 		}
 	}
@@ -110,21 +110,24 @@ class Wprus_Api_Update extends Wprus_Api_Abstract {
 
 		if ( ! empty( $this->user_data ) ) {
 
-			foreach ( $this->user_data as $site_url => $data ) {
+			foreach ( $this->user_data as $site_url => $user_data ) {
 
-				if ( ! $logged ) {
-					Wprus_Logger::log(
-						sprintf(
-							// translators: %s is the username.
-							__( 'Update action - firing action for username "%s"', 'wp-remote-users-sync' ),
-							$data['user_login']
-						),
-						'info',
-						'db_log'
-					);
+				foreach ( $user_data as $data ) {
+
+					if ( ! $logged ) {
+						Wprus_Logger::log(
+							sprintf(
+								// translators: %s is the username.
+								__( 'Update action - firing action for username "%s"', 'wp-remote-users-sync' ),
+								$data['user_login']
+							),
+							'info',
+							'db_log'
+						);
+					}
+
+					$this->fire_action( $site_url, $data );
 				}
-
-				$this->fire_action( $site_url, $data );
 			}
 		}
 	}

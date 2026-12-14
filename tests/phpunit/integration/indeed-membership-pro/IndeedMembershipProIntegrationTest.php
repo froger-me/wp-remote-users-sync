@@ -301,7 +301,7 @@ class IndeedMembershipProIntegrationTest extends Wprus_Registration_Plugin_Test_
 			do_action( 'ihc_action_public_post', 'do_change_pass', $data );
 
 			$this->assertTrue( wp_check_password( $data['new_pass1'], get_userdata( $id )->user_pass, $id ) );
-			$this->assertSame( $data['new_pass1'], wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $id )->user_pass ] );
+			$this->assertSame( $data['new_pass1'], wp_cache_get( 'wprus_api_password_pwds', 'wprus' )[ get_userdata( $id )->user_pass ] );
 		} finally {
 			$_POST = $post;
 		}

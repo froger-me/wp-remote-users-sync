@@ -216,7 +216,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( 'wordpress-bcrypt', $sent[0]['user_pass_hash_type'] );
 		} finally {
 			remove_action( 'wprus_after_firing_action', $capture );
-			wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 			$this->remove_integration( $integration );
 		}
 	}
@@ -289,7 +289,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			$this->assertSame( array(), $sent );
 
 			// Confirmation is a later request: the registration password is no longer in memory.
-			wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 
 			if ( $manual ) {
 				wppb_manual_activate_signup( $signup->activation_key );
@@ -335,7 +335,7 @@ class ProfileBuilderIdentityTest extends Wprus_Feature_Test_Case {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Remove this test's pending signup from Profile Builder's table.
 			$wpdb->delete( $wpdb->prefix . 'signups', array( 'user_login' => $username ) );
 			remove_action( 'wprus_after_firing_action', $capture );
-			wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 			$this->remove_integration( $integration );
 		}
 	}

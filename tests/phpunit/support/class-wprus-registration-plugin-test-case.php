@@ -40,6 +40,19 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 	private $integrations = array();
 
 	/*******************************************************************
+	 * Public methods
+	 *******************************************************************/
+
+	/**
+	 * Completed accounts send passwords with Update enabled or disabled.
+	 *
+	 * @return array Outgoing Update settings.
+	 */
+	public static function bulk_delivery_cases() {
+		return array( array( true ), array( false ) );
+	}
+
+	/*******************************************************************
 	 * Protected methods
 	 *******************************************************************/
 
@@ -101,8 +114,8 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 			add_filter( ...$callback );
 		}
 
-		wp_cache_delete( 'wprus_api_password_user', 'wprus' );
-		wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		wp_cache_delete( 'wprus_api_password_users', 'wprus' );
+		wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 
 		if ( function_exists( 'UM' ) ) {
 			UM()->form()->errors = null;
@@ -229,6 +242,166 @@ abstract class Wprus_Registration_Plugin_Test_Case extends Wprus_Feature_Test_Ca
 			)
 		);
 		HttpMock::queue( 'https://wprus-peer.test/wprus/' . $endpoint . '/', HttpMock::response( '{"success":true,"data":true}' ) );
+	}
+
+	/**
+	 * Activate two signups, then replay their captured requests as a receiving site.
+	 *
+	 * @param string $class_name Integration class to exercise.
+	 * @param bool   $updates Whether outgoing Update is enabled.
+	 * @return void
+	 */
+	protected function assert_bulk_activation_delivery( $class_name, $updates ) {
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['create']   = true;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['password'] = true;
+		$GLOBALS['wprus_test_settings']['sites'][0]['outgoing_actions']['update']   = $updates;
+
+		$this->reload_settings();
+
+		$create      = $this->action( 'create' );
+		$update      = $this->action( 'update' );
+		$integration = $this->start_integration( $class_name, $update, $create );
+		$members     = array(
+			'wprustestbulkfirst'  => array(
+				'password' => 'Chosen first password!',
+				'name'     => 'First Completed Member',
+			),
+			'wprustestbulksecond' => array(
+				'password' => 'Chosen second password!',
+				'name'     => 'Second Completed Member',
+			),
+		);
+		$signup_ids  = array();
+		$source_ids  = array();
+		$sent        = array();
+		$capture     = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+
+			if ( in_array( $endpoint, array( 'create', 'update', 'password' ), true ) ) {
+				$sent[] = array(
+					'endpoint' => $endpoint,
+					'data'     => $data,
+				);
+			}
+		};
+
+		$create->init_notification_hooks();
+		add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+		$this->queue_registration( array_fill( 0, 4, 'available' ) );
+		wp_set_current_user( 0 );
+
+		try {
+
+			foreach ( $members as $username => $member ) {
+				$email  = $username . '@example.test';
+				$result = bp_core_validate_user_signup( $username, $email );
+
+				$this->assertFalse( $result['errors']->has_errors() );
+
+				$field_id = bp_xprofile_fullname_field_id();
+
+				bp_core_signup_user(
+					$username,
+					$member['password'],
+					$email,
+					array(
+						'password'           => wp_hash_password( $member['password'] ),
+						'profile_field_ids'  => (string) $field_id,
+						'field_' . $field_id => $member['name'],
+					)
+				);
+
+				$signups = BP_Signup::get( array( 'user_login' => $username ) );
+
+				$this->assertCount( 1, $signups['signups'] );
+
+				$signup_ids[] = $signups['signups'][0]->signup_id;
+			}
+
+			$this->assertSame( array(), $sent );
+
+			$token = HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'bulk-token',
+						'expiry' => time() + 600,
+					)
+				)
+			);
+			$reply = HttpMock::response( '{"success":true,"data":true}' );
+
+			HttpMock::queue( 'https://wprus-peer.test/wprus/token/', ...array_fill( 0, 8, $token ) );
+			HttpMock::queue( 'https://wprus-peer.test/wprus/create/', $reply, $reply );
+			HttpMock::queue( 'https://wprus-peer.test/wprus/' . ( $updates ? 'update' : 'password' ) . '/', $reply, $reply );
+
+			wp_set_current_user( $admin );
+
+			$result = BP_Signup::activate( $signup_ids );
+
+			$this->assertCount( 2, $result['activated'] );
+
+			if ( $integration instanceof Wprus_Integration_BuddyBoss_Platform ) {
+				$integration->send_activated_accounts();
+			}
+
+			$update->notify_remote();
+			$integration->send_saved_passwords();
+
+			$this->assertCount( 4, $sent );
+
+			foreach ( $members as $username => $member ) {
+				$user  = get_user_by( 'login', $username );
+				$final = array_values( array_filter( $sent, static fn( $request ) => $username === $request['data']['username'] && ( $updates ? 'update' : 'password' ) === $request['endpoint'] ) );
+
+				$this->assertCount( 1, $final );
+				$this->assertSame( $user->user_pass, $final[0]['data']['user_pass'] );
+				$this->assertTrue( $final[0]['data']['user_pass_is_hash'] );
+				$this->assertTrue( wp_check_password( $member['password'], $final[0]['data']['user_pass'] ) );
+				$this->assertSame( $member['name'], xprofile_get_field_data( bp_xprofile_fullname_field_id(), $user->ID ) );
+
+				if ( $updates ) {
+					$this->assertSame( $user->display_name, $final[0]['data']['display_name'] );
+				}
+
+				$source_ids[] = $user->ID;
+				$profiles     = array_values( array_filter( $sent, static fn( $request ) => $username === $request['data']['username'] && isset( $request['data']['display_name'] ) ) );
+
+				$members[ $username ]['display_name'] = end( $profiles )['data']['display_name'];
+			}
+		} finally {
+			remove_action( 'user_register', array( $create, 'notify_remote' ), PHP_INT_MAX - 100 );
+			remove_action( 'wprus_after_firing_action', $capture );
+			remove_action( 'shutdown', array( $integration, 'send_saved_passwords' ), PHP_INT_MAX - 100 );
+			remove_action( 'shutdown', array( $integration, 'send_activated_accounts' ), PHP_INT_MAX - 101 );
+		}
+
+		foreach ( $source_ids as $id ) {
+
+			if ( is_multisite() ) {
+				require_once ABSPATH . 'wp-admin/includes/ms.php';
+
+				wpmu_delete_user( $id );
+			} else {
+				wp_delete_user( $id );
+			}
+		}
+
+		foreach ( $sent as $request ) {
+			$data             = $request['data'];
+			$data['base_url'] = 'https://wprus-peer.test';
+
+			$this->assertTrue( Wprus_Api_Identity::verify_incoming_identity( $data, $request['endpoint'] ) );
+			$this->assertNotFalse( $this->action( $request['endpoint'] )->receive( $data ) );
+		}
+
+		foreach ( $members as $username => $member ) {
+			$user = get_user_by( 'login', $username );
+
+			$this->assertInstanceOf( WP_User::class, $user );
+			$this->assertTrue( wp_check_password( $member['password'], $user->user_pass ) );
+			$this->assertSame( $member['display_name'], $user->display_name );
+			$this->assertCount( 1, get_users( array( 'login__in' => array( $username ) ) ) );
+		}
 	}
 
 	/**

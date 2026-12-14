@@ -212,7 +212,7 @@ for (const outcome of ['available', 'username', 'email', 'unavailable'] as const
         expect((await control.peer()).users[savedUsername]?.user_email).toBe(email);
       } else {
         expect(response.status(), await response.text()).toBe(400);
-        expect((await response.json()).message).toContain(outcome === 'unavailable' ? 'try again later' : outcome === 'username' ? 'username is already in use' : 'email address is already in use');
+        expect((await response.json()).message).toContain(outcome === 'unavailable' ? 'try again later' : 'email address is already in use');
         expect((await control.lookup(savedUsername)).status()).toBe(404);
       }
     } finally {

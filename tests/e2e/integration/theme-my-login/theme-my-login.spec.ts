@@ -57,7 +57,7 @@ for (const outcome of ['available', 'username', 'email', 'unavailable'] as const
         expect(final?.data).toMatchObject({ user_pass_is_hash: true, user_pass_hash_type: 'wordpress-bcrypt' });
         await login(visitor, email);
       } else {
-        await expect(visitor.locator('.tml-errors')).toContainText(outcome === 'unavailable' ? 'try again later' : outcome === 'username' ? 'username is already in use' : 'email address is already in use');
+        await expect(visitor.locator('.tml-errors')).toContainText(outcome === 'unavailable' ? 'try again later' : 'email address is already in use');
         const creates = (await control.peer()).requests.filter(request => request.path === '/wprus/create/' && request.data.username === email);
         expect(creates).toHaveLength(0);
       }

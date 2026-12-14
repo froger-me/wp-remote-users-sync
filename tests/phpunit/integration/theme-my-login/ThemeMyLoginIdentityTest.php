@@ -349,7 +349,7 @@ class ThemeMyLoginIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 				$this->assertTrue( wp_check_password( $password, get_userdata( $result['user_id'] )->user_pass ) );
 			}
 
-			wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 
 			$this->assert_completed_password( $integration, $update, $result['user_id'], $updates, $passwords );
 		} finally {

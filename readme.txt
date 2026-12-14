@@ -228,6 +228,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Add an explicit Ultimate Member integration.
 * Add ability to received hashed passwords.
 * Prevent passwords from being synchronized to the wrong account when multiple users are changed in one request.
+* Synchronize every account updated or scheduled for a password reset within the same request.
 * Require WordPress 6.8 or later and remove password hashing support for earlier versions.
 * Override WordPress password hashing only when the plugin is configured.
 * Improve PHP formatting and code comments throughout the plugin.

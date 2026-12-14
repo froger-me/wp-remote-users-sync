@@ -123,7 +123,7 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 
 		do_action( 'ppress_myaccount_after_password_change' );
 
-		$this->assertFalse( wp_cache_get( 'wprus_api_password_user', 'wprus' ) );
+		$this->assertFalse( wp_cache_get( 'wprus_api_password_users', 'wprus' ) );
 
 		wp_update_user(
 			array(
@@ -133,8 +133,8 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 		);
 		do_action( 'ppress_myaccount_after_password_change' );
 
-		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_user', 'wprus' )->ID );
-		$this->assertSame( 'New\\password!42', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $user_id )->user_pass ] );
+		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_users', 'wprus' )[ $user_id ]->ID );
+		$this->assertSame( 'New\\password!42', wp_cache_get( 'wprus_api_password_pwds', 'wprus' )[ get_userdata( $user_id )->user_pass ] );
 	}
 
 	/**
@@ -256,7 +256,7 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 			)
 		);
 
-		$this->assertFalse( wp_cache_get( 'wprus_api_password_user', 'wprus' ) );
+		$this->assertFalse( wp_cache_get( 'wprus_api_password_users', 'wprus' ) );
 
 		wp_update_user(
 			array(
@@ -265,8 +265,8 @@ class ProfilePressIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 			)
 		);
 
-		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_user', 'wprus' )->ID );
-		$this->assertSame( 'Checkout-New-Password!42', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $user_id )->user_pass ] );
+		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_users', 'wprus' )[ $user_id ]->ID );
+		$this->assertSame( 'Checkout-New-Password!42', wp_cache_get( 'wprus_api_password_pwds', 'wprus' )[ get_userdata( $user_id )->user_pass ] );
 		$this->assertFalse( has_action( 'wp_update_user', array( $integration, 'track_checkout_password' ) ) );
 	}
 

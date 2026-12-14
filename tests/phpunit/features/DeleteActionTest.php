@@ -45,6 +45,12 @@ class DeleteActionTest extends Wprus_Feature_Test_Case {
 
 		$this->assertTrue( $error['details']['account_deleted'] );
 		$this->assertFalse( $error['details']['content_reassigned'] );
-		$this->assertFalse( get_userdata( $id ) );
+
+		if ( is_multisite() ) {
+			$this->assertFalse( is_user_member_of_blog( $id, get_current_blog_id() ) );
+			$this->assertInstanceOf( WP_User::class, get_userdata( $id ) );
+		} else {
+			$this->assertFalse( get_userdata( $id ) );
+		}
 	}
 }

@@ -159,7 +159,7 @@ class WpMembersIntegrationTest extends Wprus_Registration_Plugin_Test_Case {
 
 		$this->assertSame( 'pwdchangesuccess', $result );
 		$this->assertTrue( wp_check_password( 'New\\password!42', get_userdata( $user_id )->user_pass, $user_id ) );
-		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_user', 'wprus' )->ID );
+		$this->assertSame( $user_id, wp_cache_get( 'wprus_api_password_users', 'wprus' )[ $user_id ]->ID );
 	}
 
 	/**

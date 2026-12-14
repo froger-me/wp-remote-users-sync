@@ -42,7 +42,7 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 * @return void No value is returned.
 	 */
 	public function handle_password_creation( $password, $hash ) {
-		$passwords      = (array) wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		$passwords      = (array) wp_cache_get( 'wprus_api_password_pwds', 'wprus' );
 		$plain_text_pwd = $passwords[ $hash ] ?? false;
 		$handled        =
 			(
@@ -62,7 +62,7 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 
 		$passwords[ $hash ] = $password;
 
-		wp_cache_set( 'wprus_api_password_plain_text_pwd', $passwords, 'wprus' );
+		wp_cache_set( 'wprus_api_password_pwds', $passwords, 'wprus' );
 	}
 
 	/**
@@ -223,7 +223,7 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	public function handle_notify_remote_data( $data, $site, $user ) {
 
 		if ( $site['outgoing_actions']['password'] ) {
-			$passwords = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
+			$passwords = wp_cache_get( 'wprus_api_password_pwds', 'wprus' );
 			$pass      = $passwords[ $user->user_pass ] ?? false;
 
 			if ( $pass ) {
@@ -349,7 +349,11 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	public function schedule_shutdown( $user, $new_pass ) {
 		$this->handle_password_set( $new_pass, $user->ID );
 
-		wp_cache_set( 'wprus_api_password_user', $user, 'wprus' );
+		$users              = wp_cache_get( 'wprus_api_password_users', 'wprus' );
+		$users              = false === $users ? array() : $users;
+		$users[ $user->ID ] = $user;
+
+		wp_cache_set( 'wprus_api_password_users', $users, 'wprus' );
 		add_action( 'shutdown', array( $this, 'notify_remote' ), PHP_INT_MAX - 100 );
 	}
 
@@ -360,29 +364,37 @@ class Wprus_Api_Password extends Wprus_Api_Abstract {
 	 */
 	public function notify_remote() {
 		$sites     = $this->settings->get_sites( $this->endpoint, 'outgoing' );
-		$user      = wp_cache_get( 'wprus_api_password_user', 'wprus' );
-		$user      = $user ? get_userdata( $user->ID ) : false;
-		$passwords = wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' );
-		$pass      = $user ? ( $passwords[ $user->user_pass ] ?? false ) : false;
+		$users     = wp_cache_get( 'wprus_api_password_users', 'wprus' );
+		$passwords = wp_cache_get( 'wprus_api_password_pwds', 'wprus' );
 
-		if ( $user && $pass && ! empty( $sites ) ) {
-			$data = array(
-				'username'  => $user->user_login,
-				'user_pass' => $pass,
-			);
+		if ( $users && ! empty( $sites ) ) {
 
-			Wprus_Logger::log(
-				sprintf(
-					// translators: %s is the username.
-					__( 'Password action - firing action reset for username "%s"', 'wp-remote-users-sync' ),
-					$user->user_login
-				),
-				'info',
-				'db_log'
-			);
+			foreach ( $users as $scheduled_user ) {
+				$user = get_userdata( $scheduled_user->ID );
+				$pass = $user ? ( $passwords[ $user->user_pass ] ?? false ) : false;
 
-			foreach ( $sites as $index => $site ) {
-				$this->fire_action( $site['url'], $data );
+				if ( ! $user || ! $pass ) {
+					continue;
+				}
+
+				$data = array(
+					'username'  => $user->user_login,
+					'user_pass' => $pass,
+				);
+
+				Wprus_Logger::log(
+					sprintf(
+						// translators: %s is the username.
+						__( 'Password action - firing action reset for username "%s"', 'wp-remote-users-sync' ),
+						$user->user_login
+					),
+					'info',
+					'db_log'
+				);
+
+				foreach ( $sites as $index => $site ) {
+					$this->fire_action( $site['url'], $data );
+				}
 			}
 		}
 	}

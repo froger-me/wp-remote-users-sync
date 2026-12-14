@@ -158,7 +158,7 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 		$this->assertFalse( username_exists( $username ) );
 		$this->assertCount( 1, $signups['signups'] );
 
-		wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 
 		$user_id = bp_core_activate_signup( $signups['signups'][0]->activation_key );
 
@@ -390,6 +390,18 @@ class BuddyPressIdentityTest extends Wprus_Registration_Plugin_Test_Case {
 			remove_action( 'wprus_after_firing_action', $capture );
 			remove_action( 'delete_user', array( $delete, 'notify_remote' ), PHP_INT_MAX - 100 );
 		}
+	}
+
+	/**
+	 * Bulk activation sends both completed accounts and their chosen passwords.
+	 *
+	 * @dataProvider bulk_delivery_cases
+	 * @param bool $updates Whether outgoing Update is enabled.
+	 * @return void
+	 */
+	public function test_bulk_activation_sends_every_completed_account( $updates ) {
+		$this->require_buddypress();
+		$this->assert_bulk_activation_delivery( Wprus_Integration_BuddyPress::class, $updates );
 	}
 
 	/*******************************************************************

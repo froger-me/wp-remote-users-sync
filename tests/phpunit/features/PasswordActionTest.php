@@ -109,7 +109,7 @@ class PasswordActionTest extends Wprus_Feature_Test_Case {
 		$api    = $this->action( 'password' );
 		$site   = array( 'outgoing_actions' => array( 'password' => true ) );
 
-		wp_cache_delete( 'wprus_api_password_plain_text_pwd', 'wprus' );
+		wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
 		add_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10, 2 );
 
 		try {
@@ -283,7 +283,96 @@ class PasswordActionTest extends Wprus_Feature_Test_Case {
 			remove_action( 'password_reset', array( $api, 'schedule_shutdown' ), PHP_INT_MAX - 100 );
 			remove_action( 'shutdown', array( $api, 'notify_remote' ), PHP_INT_MAX - 100 );
 			remove_action( 'wprus_after_firing_action', $capture );
-			wp_cache_delete( 'wprus_api_password_user', 'wprus' );
+			wp_cache_delete( 'wprus_api_password_users', 'wprus' );
+		}
+	}
+
+	/**
+	 * Send every scheduled reset, using the final password for repeated accounts.
+	 *
+	 * @return void
+	 */
+	public function test_multiple_scheduled_password_resets_are_sent() {
+		$deleted                                  = self::factory()->user->create();
+		$missing                                  = self::factory()->user->create();
+		$first                                    = self::factory()->user->create();
+		$second                                   = self::factory()->user->create();
+		$site                                     = $GLOBALS['wprus_test_settings']['sites'][0];
+		$site['outgoing_actions']['password']     = true;
+		$other                                    = $site;
+		$other['url']                             = 'https://wprus-second-peer.test';
+		$disabled                                 = $site;
+		$disabled['url']                          = 'https://wprus-disabled-peer.test';
+		$disabled['outgoing_actions']['password'] = false;
+		$GLOBALS['wprus_test_settings']['sites']  = array( $site, $other, $disabled );
+
+		$this->reload_settings();
+
+		$api     = $this->action( 'password' );
+		$sent    = array();
+		$capture = static function ( $endpoint, $url, $data ) use ( &$sent ) {
+			$sent[ $url ][ $data['username'] ][] = $data;
+		};
+
+		wp_cache_delete( 'wprus_api_password_pwds', 'wprus' );
+		add_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10, 2 );
+		add_action( 'password_reset', array( $api, 'schedule_shutdown' ), PHP_INT_MAX - 100, 2 );
+
+		try {
+			reset_password( get_userdata( $deleted ), 'Deleted account password!' );
+
+			if ( is_multisite() ) {
+				require_once ABSPATH . 'wp-admin/includes/ms.php';
+
+				wpmu_delete_user( $deleted );
+			} else {
+				wp_delete_user( $deleted );
+			}
+
+			$api->schedule_shutdown( get_userdata( $missing ), 'Unsaved password!' );
+			reset_password( get_userdata( $first ), 'Earlier first password!' );
+			reset_password( get_userdata( $second ), 'Final second password!' );
+			reset_password( get_userdata( $first ), 'Final first password!' );
+
+			$token = HttpMock::response(
+				wp_json_encode(
+					array(
+						'nonce'  => 'bulk-token',
+						'expiry' => time() + 600,
+					)
+				)
+			);
+
+			foreach ( array( $site, $other ) as $index => $receiver ) {
+				HttpMock::queue( $receiver['url'] . '/wprus/token/', $token, $token );
+				HttpMock::queue( $receiver['url'] . '/wprus/password/', 0 === $index ? HttpMock::timeout() : HttpMock::response( '{"success":true}' ), HttpMock::response( '{"success":true}' ) );
+			}
+
+			add_action( 'wprus_after_firing_action', $capture, 10, 3 );
+			$api->notify_remote();
+			$this->assertCount( 2, $sent );
+
+			foreach ( array( $site, $other ) as $receiver ) {
+				$this->assertCount( 2, $sent[ $receiver['url'] ] );
+
+				foreach ( array(
+					$first  => 'Final first password!',
+					$second => 'Final second password!',
+				) as $id => $expected ) {
+					$user     = get_userdata( $id );
+					$requests = $sent[ $receiver['url'] ][ $user->user_login ];
+
+					$this->assertCount( 1, $requests );
+					$this->assertSame( $expected, $requests[0]['user_pass'] );
+					$this->assertTrue( wp_check_password( $requests[0]['user_pass'], $user->user_pass ) );
+				}
+			}
+		} finally {
+			remove_action( 'wprus_password', array( $api, 'handle_password_creation' ), 10 );
+			remove_action( 'password_reset', array( $api, 'schedule_shutdown' ), PHP_INT_MAX - 100 );
+			remove_action( 'shutdown', array( $api, 'notify_remote' ), PHP_INT_MAX - 100 );
+			remove_action( 'wprus_after_firing_action', $capture );
+			wp_cache_delete( 'wprus_api_password_users', 'wprus' );
 		}
 	}
 

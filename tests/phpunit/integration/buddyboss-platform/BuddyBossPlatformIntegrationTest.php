@@ -210,7 +210,7 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		$this->assertTrue( wp_check_password( 'password' === $outcome ? $fields['pass1'] : $password, $user->user_pass, $id ) );
 
 		if ( 'password' === $outcome ) {
-			$this->assertSame( $fields['pass1'], wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $id )->user_pass ] );
+			$this->assertSame( $fields['pass1'], wp_cache_get( 'wprus_api_password_pwds', 'wprus' )[ get_userdata( $id )->user_pass ] );
 		}
 	}
 
@@ -273,7 +273,7 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 		$this->assertSame( 'bb-member@example.test', $user->user_email );
 		$this->assertTrue( wp_check_password( 'Accepted-Member-Password!42', $user->user_pass, $id ) );
-		$this->assertSame( 'Accepted-Member-Password!42', wp_cache_get( 'wprus_api_password_plain_text_pwd', 'wprus' )[ get_userdata( $id )->user_pass ] );
+		$this->assertSame( 'Accepted-Member-Password!42', wp_cache_get( 'wprus_api_password_pwds', 'wprus' )[ get_userdata( $id )->user_pass ] );
 	}
 
 	/**
@@ -388,6 +388,18 @@ class BuddyBossPlatformIntegrationTest extends Wprus_Registration_Plugin_Test_Ca
 			remove_action( 'user_register', array( $create, 'notify_remote' ), PHP_INT_MAX - 100 );
 			remove_action( 'wprus_after_firing_action', $capture );
 		}
+	}
+
+	/**
+	 * Bulk activation sends both completed accounts and their chosen passwords.
+	 *
+	 * @dataProvider bulk_delivery_cases
+	 * @param bool $updates Whether outgoing Update is enabled.
+	 * @return void
+	 */
+	public function test_bulk_activation_sends_every_completed_account( $updates ) {
+		$this->require_buddyboss();
+		$this->assert_bulk_activation_delivery( Wprus_Integration_BuddyBoss_Platform::class, $updates );
 	}
 
 	/*******************************************************************

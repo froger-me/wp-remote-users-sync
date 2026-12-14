@@ -32,6 +32,9 @@ async function signup(page: Page, url: string, username: string, email: string) 
     const jquery = (window as unknown as { jQuery: (ready: () => void) => void }).jQuery;
     jquery(resolve);
   }));
+  // WordPress focuses its password field after the strength checker finishes loading.
+  const generatedPassword = form.locator('#pass1');
+  if (await generatedPassword.count()) await expect(generatedPassword).toBeFocused();
   await form.locator('[name="signup_email"]').fill(email);
   await form.locator('[name="signup_password"]').fill(password);
   const confirmation = form.locator('[name="signup_password_confirm"]');

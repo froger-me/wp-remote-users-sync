@@ -220,7 +220,7 @@ class NinjaFormsUserManagementIntegrationTest extends Wprus_Registration_Plugin_
 		try {
 			$update->notify_remote();
 
-			if ( wp_cache_get( 'wprus_api_password_user', 'wprus' ) ) {
+			if ( wp_cache_get( 'wprus_api_password_users', 'wprus' ) ) {
 				$this->action( 'password' )->notify_remote();
 			}
 		} finally {
