@@ -62,6 +62,7 @@ Integrations explicitly included:
 - [Paid Memberships Pro](https://www.paidmembershipspro.com/)
 - [Profile Builder](https://wordpress.org/plugins/profile-builder/)
 - [ProfilePress](https://wordpress.org/plugins/wp-user-avatar/)
+- [Restrict Content](https://wordpress.org/plugins/restrict-content/)
 - [Restrict Content Pro](https://restrictcontentpro.com/)
 - [Simple Membership](https://wordpress.org/plugins/simple-membership/)
 - [Theme My Login](https://wordpress.org/plugins/theme-my-login/)
@@ -226,6 +227,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 * Add an explicit Ninja Forms User Management integration.
 * Add an explicit Profile Builder integration.
 * Add an explicit ProfilePress integration.
+* Add an explicit Restrict Content integration, including its legacy forms.
 * Add an explicit Restrict Content Pro integration.
 * Add an explicit WP-Members integration.
 * Add an explicit Simple Membership integration.

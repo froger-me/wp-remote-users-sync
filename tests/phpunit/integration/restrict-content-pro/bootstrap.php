@@ -5,6 +5,9 @@
  * @package Wprus
  */
 
+// Select the shared membership implementation when testing the free edition.
+tests_add_filter( 'pre_option_restrict_content_chosen_version', static fn() => '3.0' );
+
 tests_add_filter(
 	'wp_loaded',
 	static function () {

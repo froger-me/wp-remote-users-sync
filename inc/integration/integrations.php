@@ -54,6 +54,10 @@ return array(
 		'plugin'     => 'profile-builder/index.php',
 		'class_name' => 'Wprus_Integration_Profile_Builder',
 	),
+	'restrict-content'             => array(
+		'plugin'     => 'restrict-content/restrictcontent.php',
+		'class_name' => 'Wprus_Integration_Restrict_Content_Pro',
+	),
 	'restrict-content-pro'         => array(
 		'plugin'     => 'restrict-content-pro/restrict-content-pro.php',
 		'class_name' => 'Wprus_Integration_Restrict_Content_Pro',

@@ -79,10 +79,16 @@ class Wprus_Integration {
 
 		$integration = new self( true );
 
+		$loaded_classes = array();
+
 		foreach ( $integrations as $slug => $integration_details ) {
 
 			if ( is_plugin_active( $integration_details['plugin'] ) ) {
 				$class_name = $integration_details['class_name'];
+
+				if ( isset( $loaded_classes[ $class_name ] ) ) {
+					continue;
+				}
 
 				if ( ! class_exists( $class_name ) ) {
 					do_action( 'wprus_require_integration_file', $slug, $integration_details['class_name'] );
@@ -97,7 +103,8 @@ class Wprus_Integration {
 				}
 
 				if ( class_exists( $class_name ) ) {
-					$plugin_integration = new $class_name( true );
+					$plugin_integration            = new $class_name( true );
+					$loaded_classes[ $class_name ] = true;
 
 					do_action( 'wprus_did_register_integration', $plugin_integration, $slug );
 				}

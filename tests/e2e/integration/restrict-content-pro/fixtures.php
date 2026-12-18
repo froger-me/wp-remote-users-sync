@@ -7,7 +7,9 @@
 
 // Prepare the shared restored test site.
 require_once dirname( __DIR__, 2 ) . '/fixtures.php';
-require_once WP_PLUGIN_DIR . '/restrict-content-pro/restrict-content-pro.php';
+$wprus_rcp_plugin = 'free' === get_option( 'wprus_tests_rc_edition' ) ? 'restrict-content/restrictcontent.php' : 'restrict-content-pro/restrict-content-pro.php';
+
+require_once WP_PLUGIN_DIR . '/' . $wprus_rcp_plugin;
 
 $wprus_rcp_table = new \RCP\Database\Tables\Membership_Levels();
 
@@ -15,7 +17,7 @@ if ( ! $wprus_rcp_table->exists() ) {
 	$wprus_rcp_table->install();
 }
 
-$wprus_rcp_activation = activate_plugin( 'restrict-content-pro/restrict-content-pro.php' );
+$wprus_rcp_activation = activate_plugin( $wprus_rcp_plugin );
 
 if ( is_wp_error( $wprus_rcp_activation ) ) {
 	WP_CLI::error( $wprus_rcp_activation->get_error_message() );
@@ -82,7 +84,7 @@ update_option( 'rcp_settings', $wprus_rcp_options );
 update_option( 'wprus_tests_rcp_forms', $wprus_rcp_forms, false );
 update_site_option( 'tml_registration_type', 'default' );
 
-deactivate_plugins( array_diff( get_option( 'active_plugins', array() ), array( 'wp-remote-users-sync/wprus.php', 'restrict-content-pro/restrict-content-pro.php' ) ) );
+deactivate_plugins( array_diff( get_option( 'active_plugins', array() ), array( 'wp-remote-users-sync/wprus.php', $wprus_rcp_plugin ) ) );
 
 $wprus_rcp_loader = "<?php\nrequire WP_PLUGIN_DIR . '/wp-remote-users-sync/tests/e2e/integration/restrict-content-pro/support.php';\n";
 

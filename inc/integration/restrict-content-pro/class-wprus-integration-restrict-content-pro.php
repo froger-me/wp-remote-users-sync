@@ -1,6 +1,6 @@
 <?php
 /**
- * Check Restrict Content Pro accounts and send completed profile and password changes.
+ * Check Restrict Content and Restrict Content Pro accounts and send completed profile and password changes.
  *
  * @package Wprus
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once dirname( __DIR__ ) . '/inc/class-wprus-integration-base.php';
 
-/** Connect Restrict Content Pro account forms to WPRUS. */
+/** Connect both Restrict Content editions and the older free forms to WPRUS. */
 class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	/**
 	 * Registration fields approved before WordPress prepares the insertion.
@@ -19,6 +19,12 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	 * @var array
 	 */
 	private $registration = array();
+	/**
+	 * Whether the free plugin loaded its older account forms.
+	 *
+	 * @var bool
+	 */
+	private $legacy = false;
 	/**
 	 * Account being edited through the profile form.
 	 *
@@ -45,6 +51,23 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	public function wprus_integration_run( $integration ) {
 		$this->init_api( $integration );
 
+		$this->legacy = ! function_exists( 'rcp_errors' ) && function_exists( 'rc_errors' );
+
+		if ( $this->legacy ) {
+			add_action( 'init', array( $this, 'prepare_legacy_password_reset' ), 9 );
+			add_action( 'wp_set_password', array( $this, 'track_legacy_password' ), PHP_INT_MAX, 2 );
+
+			if ( $this->identity instanceof Wprus_Api_Identity ) {
+				add_action( 'init', array( $this, 'prepare_legacy_registration' ), 9 );
+				add_action( 'wp_ajax_rc_process_registration_form', array( $this, 'prepare_legacy_registration' ), 9 );
+				add_action( 'wp_ajax_nopriv_rc_process_registration_form', array( $this, 'prepare_legacy_registration' ), 9 );
+
+				add_filter( 'wp_pre_insert_user_data', array( $this, 'check_final_fields' ), PHP_INT_MAX - 1, 4 );
+			}
+
+			return;
+		}
+
 		add_action( 'rcp_user_profile_updated', array( $this, 'track_account' ), PHP_INT_MAX );
 		add_action( 'rcp_password_form_errors', array( $this, 'prepare_password_reset' ), PHP_INT_MAX );
 		add_action( 'wp_update_user', array( $this, 'track_password' ), PHP_INT_MAX, 3 );
@@ -58,6 +81,71 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	}
 
 	/**
+	 * Check the older free form after its nonce and native field checks, before insertion.
+	 *
+	 * @return void
+	 */
+	public function prepare_legacy_registration() {
+		$nonce = filter_input( INPUT_POST, 'rc_register_nonce' );
+
+		if ( is_user_logged_in() || ! is_string( $nonce ) || ! wp_verify_nonce( sanitize_text_field( $nonce ), 'rcp-register-nonce' ) ) {
+			return;
+		}
+
+		$data = filter_input_array(
+			INPUT_POST,
+			array(
+				'rc_user_login'        => FILTER_UNSAFE_RAW,
+				'rc_user_email'        => FILTER_UNSAFE_RAW,
+				'rc_user_first'        => FILTER_UNSAFE_RAW,
+				'rc_user_last'         => FILTER_UNSAFE_RAW,
+				'rc_user_pass'         => FILTER_UNSAFE_RAW,
+				'rc_user_pass_confirm' => FILTER_UNSAFE_RAW,
+			)
+		);
+
+		// The native validator trims every field, including optional missing fields.
+		$data = array_map( static fn( $value ) => is_string( $value ) ? $value : '', $data ?? array() );
+		$user = rc_validate_user_data( $data );
+
+		$this->validate_registration( $user );
+	}
+
+	/**
+	 * Identify the account authorized by the older form's nonce and password-reset key.
+	 *
+	 * @return void
+	 */
+	public function prepare_legacy_password_reset() {
+		$this->password_user_id = 0;
+		$action                 = filter_input( INPUT_POST, 'rc_action' );
+		$nonce                  = filter_input( INPUT_POST, 'rc_password_nonce' );
+		$key                    = filter_input( INPUT_POST, 'rc_password_reset_key' );
+		$login                  = filter_input( INPUT_POST, 'rc_password_reset_login' );
+
+		if ( 'reset-password' !== $action || ! is_string( $nonce ) || ! wp_verify_nonce( sanitize_text_field( $nonce ), 'rcp-password-nonce' ) || ! is_string( $key ) || ! is_string( $login ) ) {
+			return;
+		}
+
+		$user = check_password_reset_key( sanitize_text_field( $key ), sanitize_text_field( $login ) );
+
+		if ( $user instanceof WP_User ) {
+			$this->password_user_id = $user->ID;
+		}
+	}
+
+	/**
+	 * Collect only a password actually saved for the older form's authorized account.
+	 *
+	 * @param string $password Saved password.
+	 * @param int    $user_id Account whose password changed.
+	 * @return void
+	 */
+	public function track_legacy_password( $password, $user_id ) {
+		$this->track_password( $user_id, array(), array( 'user_pass' => $password ) );
+	}
+
+	/**
 	 * Check RCP's prepared registration values, including values supplied by add-ons.
 	 *
 	 * @param array $user Prepared account fields.
@@ -66,7 +154,7 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	public function validate_registration( $user ) {
 		$this->registration = array();
 
-		if ( empty( $user['need_new'] ) || rcp_errors()->has_errors() ) {
+		if ( empty( $user['need_new'] ) || $this->form_errors()->has_errors() ) {
 			return $user;
 		}
 
@@ -77,7 +165,7 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 		}
 
 		if ( $errors->has_errors() ) {
-			rcp_errors()->add( $errors->get_error_code(), $errors->get_error_message(), 'register' );
+			$this->form_errors()->add( $errors->get_error_code(), $errors->get_error_message(), 'register' );
 		} else {
 			$this->registration = $user;
 		}
@@ -97,14 +185,14 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 		$this->password_user_id = 0;
 		$email                  = sanitize_text_field( $fields['rcp_email'] ?? '' );
 
-		if ( rcp_errors()->has_errors() || ! is_email( $email ) ) {
+		if ( $this->form_errors()->has_errors() || ! is_email( $email ) ) {
 			return;
 		}
 
 		$result = $this->identity->check_email_change( $user_id, $email );
 
 		if ( is_wp_error( $result ) ) {
-			rcp_errors()->add( $result->get_error_code(), $this->identity->get_public_error_message( $result, 'email_change' ) );
+			$this->form_errors()->add( $result->get_error_code(), $this->identity->get_public_error_message( $result, 'email_change' ) );
 
 			return;
 		}
@@ -146,7 +234,22 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 				}
 
 				if ( $errors->has_errors() ) {
-					rcp_errors()->add( $errors->get_error_code(), $errors->get_error_message(), 'register' );
+					$this->form_errors()->add( $errors->get_error_code(), $errors->get_error_message(), 'register' );
+
+					if ( $this->legacy ) {
+
+						if ( wp_doing_ajax() || filter_input( INPUT_POST, 'rc_ajax_registration', FILTER_VALIDATE_BOOLEAN ) ) {
+							wp_send_json_error(
+								array(
+									'success' => false,
+									'errors'  => rc_get_error_messages_html( 'register' ),
+								)
+							);
+						}
+
+						wp_die( esc_html( $errors->get_error_message() ), '', array( 'response' => 409 ) );
+					}
+
 					wp_send_json_error(
 						array(
 							'errors' => rcp_get_error_messages_html( 'register' ),
@@ -174,7 +277,7 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 	public function prepare_password_reset() {
 		$this->password_user_id = 0;
 
-		if ( rcp_errors()->has_errors() ) {
+		if ( $this->form_errors()->has_errors() ) {
 			return;
 		}
 
@@ -204,5 +307,17 @@ class Wprus_Integration_Restrict_Content_Pro extends Wprus_Integration_Base {
 		if ( ! empty( $raw['user_pass'] ) && $this->password instanceof Wprus_Api_Password ) {
 			$this->password->schedule_shutdown( get_userdata( $user_id ), $raw['user_pass'] );
 		}
+	}
+	/*******************************************************************
+	 * Private methods
+	 *******************************************************************/
+
+	/**
+	 * Use the errors belonging to the account forms the plugin actually loaded.
+	 *
+	 * @return WP_Error Native form errors.
+	 */
+	private function form_errors() {
+		return $this->legacy ? rc_errors() : rcp_errors();
 	}
 }
