@@ -1,10 +1,12 @@
 # Message format and security tokens
 
-Use HTTPS and JSON to exchange messages with WPRUS 2.4.0. All encrypted server-to-server requests use HTTP POST and `Content-Type: application/json`. Browser login and logout use HTTP GET.
+Use HTTPS and JSON to exchange messages with WPRUS 2.4.2. All encrypted server-to-server requests use HTTP POST and `Content-Type: application/json`. Browser login and logout use HTTP GET.
 
 ## Addresses and request bodies
 
 Append each operation's path to the receiving site's full base URL. For example, if the receiver is `https://receiver.example/subsite`, the token address is `https://receiver.example/subsite/wprus/token/`.
+
+Use only the method listed for the operation. Send browser requests without a body and keep both `wprusdata` and `token` out of POST URLs. Server Logout uses POST and browser Logout uses GET. Login accepts GET only.
 
 Obtain a token by sending:
 
@@ -83,7 +85,7 @@ Send the encrypted message to `POST /wprus/token/` in a JSON body containing `wp
 Send the returned `nonce` in the outer `token` field of the next request. The `expiry` value is the expiration time in seconds since January 1, 1970 UTC.
 
 - **POST tokens** may be reused until they expire. Obtain a replacement before `expiry`.
-- **GET tokens** are consumed when validated. Obtain a fresh token for each browser action.
+- **GET tokens** are consumed when validated. Obtain a fresh token for each browser action. Include the action and `bundle_hash` as described in [Browser login and logout](#browser-login-and-logout).
 
 Check that the token response is HTTP 200, that `nonce` is a nonempty string and that `expiry` is in the future.
 
@@ -92,7 +94,7 @@ Check that the token response is HTTP 200, that `nonce` is a nonempty string and
 1. Require a JSON POST body containing `wprusdata`.
 2. Verify the encrypted message and its signature, then read the requested `method` and the receiver's `base_url`.
 3. Issue a cryptographically random, unpredictable `nonce` and record its `expiry` in Unix seconds.
-4. Accept a POST token until its expiration. Consume a GET token when it is validated so it cannot be used again.
+4. Accept a POST token until its expiration. For GET, tie the token to the receiving site, operation and message hash. This keeps tokens separate even when sites share a database table. Check all three values and consume the unexpired token in one database operation so only one request can succeed.
 5. Return HTTP 200 with `nonce` and `expiry`. For an invalid token request, return HTTP 400 with `data.code` set to `invalid_token_request`.
 
 ## Send the operation
@@ -138,7 +140,7 @@ When your application receives a WPRUS request:
 
 1. **Read the request.** Require `Content-Type: application/json` for POST. Parse `wprusdata` from the JSON body (or the URL query string for browser GET). All operations other than the token endpoint also require `token`.
 2. **Verify the message.** Decode `wprusdata`, verify its HMAC-SHA-256 signature before decrypting, and parse the decrypted UTF-8 JSON.
-3. **Check the token.** For an operation other than token issuance, check that the token was issued by your application, is valid for the request method and has not expired. A browser GET token must be consumed on validation.
+3. **Check the token.** For an operation other than token issuance, check that the token was issued by your application, is valid for the request method and has not expired. For browser requests, check the operation and hash of the received message before consuming the token. Use the same decoded message for all checks and for the operation itself.
 4. **Check the sending site.** Match the decrypted `base_url` to a registered connection and verify that the requested incoming action is allowed. In the token request, `base_url` identifies the receiver instead.
 5. **Check the account request.** Validate required fields and, for an existing account, compare the supplied login and identifying email to the receiving account before applying changes. Email comparisons are case-insensitive.
 6. **Return the result.** Use the corresponding operation's success response or its HTTP error status and specific `data.code`. If some changes succeeded, include the relevant `data.details` values.
@@ -175,6 +177,7 @@ The status indicates the type of failure:
 - **400:** Invalid or incomplete request data.
 - **403:** Invalid security token, blocked sending address or an operation that is not permitted.
 - **404:** The account does not exist.
+- **405** means the method is not allowed. The `Allow` header lists the accepted methods.
 - **409:** Username or email conflict, account identity mismatch or session-state conflict.
 - **422:** A requested change could not be completed, including rejected roles, unsuccessful content reassignment or metadata changes.
 - **500:** A token or administrative operation could not produce a result.
@@ -183,6 +186,8 @@ The status indicates the type of failure:
 
 | HTTP | `data.code` | Meaning |
 | --- | --- | --- |
+| 400 | `mixed_request_data` | POST includes synchronization fields in the URL or GET includes a body |
+| 405 | `method_not_allowed` | The operation does not accept this method |
 | 403 | `invalid_token` | Token is missing, invalid or expired |
 | 409 | `identity_mismatch` | Account identity does not match |
 | 409 | `existing_user_email` | Email already belongs to an account |
@@ -198,7 +203,10 @@ The complete error code and status reference is in [Operations and responses](op
 
 ## Browser login and logout
 
-Request a token with `method: "get"`. Encrypt the browser operation message containing `username`, the sender's `base_url`, and `identity_email` when the account exists. Pass the encrypted string and token as URL-encoded **query parameters**:
+1. Encrypt the browser message once. Include the username, identifying email and sender address, plus any redirect or login options.
+2. Calculate the SHA-256 hash of the exact encrypted `wprusdata` string before URL encoding. Use 64 lowercase hexadecimal characters.
+3. In the encrypted token request, include `method` set to `get`, `action` set to `login` or `logout`, the receiver's `base_url` and the hash in `bundle_hash`.
+4. Send the original encrypted string and the returned token as URL query parameters. Encrypting the message again changes its hash, even for the same account.
 
 ```text
 https://receiver.example/wprus/login/?wprusdata=<URL-encoded-encrypted-message>&token=<URL-encoded-token>

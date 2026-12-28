@@ -43,7 +43,7 @@ ___
 
 ## Remote Action Requests
 
-Requests sent from one site to another use an HTTP POST with `Content-Type: application/json`. The JSON object contains the encrypted `wprusdata` string and, for an Action, its `token` string. Token requests contain `wprusdata` without a token. Form submissions to these addresses are rejected. Login and logout requests started in a browser continue to use their existing GET address and query values.
+Requests sent from one site to another use an HTTP POST with `Content-Type: application/json`. The JSON object contains the encrypted `wprusdata` string and, for an Action, its `token` string. Token requests contain `wprusdata` without a token. Form submissions to these addresses are rejected. Browser login and logout use GET without a request body. Each browser token is valid once for the exact encrypted message and operation. [Prepare the browser message before requesting the token](docs/api/protocol.md#browser-login-and-logout). Server logout uses a separate POST token.
 
 The site receiving a request returns these HTTP codes:
 
@@ -51,6 +51,7 @@ The site receiving a request returns these HTTP codes:
 * **400:** The request data is invalid, including a token request sent without JSON data.
 * **403:** Access was denied, the Action is disabled, or an Action did not include a valid JSON token.
 * **404:** The target user does not exist.
+* **405** means the address does not accept the request method.
 * **409:** The account identity conflicts or the requested session state already exists.
 * **422:** A valid Action could not be completed.
 * **500:** The Action did not return a result, or the server could not create a token.

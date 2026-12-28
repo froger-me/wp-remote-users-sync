@@ -1,6 +1,6 @@
 <?php
 /**
- * Metadata protection for a WordPress network.
+ * Account and token protection for a WordPress network.
  *
  * @package Wprus
  */
@@ -17,6 +17,38 @@ require_once dirname( __DIR__ ) . '/support/class-wprus-test-create.php';
  * @group wprus-multisite
  */
 class MultisiteTest extends Wprus_Feature_Test_Case {
+	/**
+	 * Sites sharing the token table cannot consume each other's browser tokens.
+	 *
+	 * @return void
+	 */
+	public function test_browser_token_is_valid_only_on_the_issuing_site() {
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'This case requires the WordPress multisite test profile.' );
+		}
+
+		$other_site = self::factory()->blog->create();
+		$table      = Wprus::get_table( 'wprus_nonce' );
+		$bundle     = $this->action( 'login' )->encrypt_data( $this->payload( 'alice' ) );
+		$context    = array(
+			'action'      => 'login',
+			'bundle_hash' => hash( 'sha256', $bundle ),
+		);
+		$token      = Wprus_Nonce::create_nonce( browser: $context );
+
+		switch_to_blog( $other_site );
+
+		try {
+			$this->assertSame( $table, Wprus::get_table( 'wprus_nonce' ) );
+			$this->assertFalse( Wprus_Nonce::validate_nonce( $token, $context ) );
+		} finally {
+			restore_current_blog();
+		}
+
+		$this->assertTrue( Wprus_Nonce::validate_nonce( $token, $context ) );
+	}
+
 	/**
 	 * The current site's role fields remain protected after switching sites.
 	 *

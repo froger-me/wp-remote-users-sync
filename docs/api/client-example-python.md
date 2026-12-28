@@ -62,8 +62,10 @@ The token request uses the **receiver URL** in `base_url` and sends `Content-Typ
 import requests
 import time
 
-def request_token(action, method="post"):
+def request_token(action, method="post", bundle=None):
     message = {"action": action, "method": method, "base_url": receiver}
+    if method == "get":
+        message["bundle_hash"] = hashlib.sha256(bundle.encode("ascii")).hexdigest()
     response = requests.post(
         receiver + "/wprus/token/",
         json={"wprusdata": encrypt_message(message)},
@@ -152,19 +154,20 @@ See the [error code reference](operations.md#error-responses-and-retries).
 
 ## Browser login and logout
 
-Request a token with `method="get"` and encrypt a message with the account identity and sender address.
+Encrypt the browser message once and use that same string to request a token and build the URL.
 
 ```python
 from urllib.parse import urlencode
 
-token = request_token("login", "get")
 message = {
     "username": "example-user",
     "identity_email": "user@example.net",
     "base_url": sender,
 }
+bundle = encrypt_message(message)
+token = request_token("login", "get", bundle)
 login_url = receiver + "/wprus/login/?" + urlencode({
-    "wprusdata": encrypt_message(message), "token": token,
+    "wprusdata": bundle, "token": token,
 })
 ```
 

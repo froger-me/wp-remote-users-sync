@@ -13,7 +13,7 @@ test('incoming requests follow the configured allowed IP addresses', async ({ pa
     await page.goto(settings);
     await page.getByRole('link', { name: 'Security' }).click();
     await page.locator('#wprus_ip_whitelist').fill(value);
-    await page.locator('#submit').click();
+    await page.locator('#wprus-form').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
   };
   const readUser = async () => {
@@ -43,6 +43,21 @@ test('incoming requests follow the configured allowed IP addresses', async ({ pa
     await setAllowed(blockedRange);
     await update('Blocked by IP');
     expect((await readUser()).display_name).toBe('Allowed by IP');
+
+    const tokenResponse = await client.post('/wprus/token/', {
+      data: { wprusdata: encryptMessage({ action: 'logout', method: 'post', base_url: baseURL }) },
+    });
+    expect(tokenResponse.status()).toBe(200);
+    const { nonce } = await tokenResponse.json();
+    const logout = await client.post('/wprus/logout/', {
+      data: { token: nonce, wprusdata: encryptMessage({
+        username: 'wprus_test_alice',
+        identity_email: 'wprus-alice@example.test',
+        base_url: 'https://wprus-peer.test',
+      }) },
+    });
+    expect(logout.status()).toBe(403);
+    expect((await logout.json()).data.code).toBe('ip_not_allowed');
   } finally {
     await setAllowed('');
     await client.dispose();

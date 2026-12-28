@@ -32,9 +32,11 @@ Omit both format fields for an original password. A false `user_pass_is_hash` is
 - Server-to-server errors return `{"success":false,"data":{"code":"specific_error_code"}}`.
 - `data.code` identifies the failure; `data.message` is an optional explanation.
 - `data.details` contains any information about changes completed before an error.
+- A method not listed for the address returns HTTP 405 with `method_not_allowed` and an `Allow` header.
+- A GET with a body or a POST with `wprusdata` or `token` in the URL returns HTTP 400 with `mixed_request_data`.
 - Unauthorized POST requests return HTTP 403 with `invalid_token`, `ip_not_allowed` or `method_not_allowed`.
 - Existing-account identity mismatches return HTTP 409 with `identity_mismatch` before the operation runs.
-- For browser GET requests, inspect HTTP status and browser redirects; they do not return the JSON error codes shown for POST.
+- For browser GET requests, check the HTTP status and redirects. A rejected request format returns JSON. Session and identity checks can return a status without a response body.
 - Before retrying, check partial changes reported in `data.details`.
 
 **Partial-success details:**
@@ -63,7 +65,8 @@ Request a token before calling a server operation or opening a browser login or 
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `action` | Optional | Operation name, such as `identity` or `login`; used to identify the request |
+| `action` | Required for GET tokens | Use `login` or `logout` for GET. POST tokens cannot request Login |
+| `bundle_hash` | Only for GET tokens, required | Lowercase hexadecimal SHA-256 of the encrypted browser message before URL encoding. [See the steps](protocol.md#browser-login-and-logout) |
 | `method` | Yes | `post` for server operations; `get` for browser login or logout |
 | `base_url` | Yes | The **receiving** site's full URL |
 
@@ -115,7 +118,7 @@ Check whether either identifier is already used before creating an account. The 
 | 400 | `invalid_identity_request` | Missing or invalid username, email or registered sender |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 
 ## Create: POST /wprus/create/
 
@@ -164,7 +167,7 @@ Create an account on the receiving site.
 | 400 | `invalid_create_request` | Invalid request fields |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `create_not_allowed` | Incoming Create disabled |
 | 403 | `role_sync_disabled` | Account saved; role synchronization disabled. Check `details.account_saved`, `details.applied_roles`, and `details.rejected_roles`. |
 | 409 | `identity_mismatch` | Login and identifying email do not match an existing account |
@@ -218,7 +221,7 @@ For example, to change an email-based username from `old@example.net` to `new@ex
 | 400 | `invalid_update_request` | Invalid request fields |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `update_not_allowed` | Incoming Update disabled |
 | 403 | `role_sync_disabled` | Account saved; role synchronization disabled. Check `details.account_saved`, `details.applied_roles`, and `details.rejected_roles`. |
 | 404 | `user_not_found` | Account missing and incoming Create disabled |
@@ -265,7 +268,7 @@ Delete an account, optionally transferring its content to another account.
 | 400 | `invalid_delete_request` | Invalid request |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `delete_not_allowed` | Incoming Delete disabled |
 | 404 | `user_not_found` | Account to delete does not exist |
 | 409 | `identity_mismatch` | Login and identifying email do not match an existing account |
@@ -313,7 +316,7 @@ Saved-hash requests change only the stored password and clear its password-reset
 | 400 | `invalid_password_request` | Invalid request |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `password_not_allowed` | Incoming Password disabled |
 | 404 | `user_not_found` | Account does not exist |
 | 409 | `identity_mismatch` | Login and identifying email do not match an existing account |
@@ -383,7 +386,7 @@ Add, change or delete approved account metadata.
 | 400 | `invalid_metadata_request` | Invalid request |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `metadata_not_allowed` | Incoming Metadata disabled |
 | 403 | `metadata_not_configured` | No allowed incoming metadata keys configured |
 | 404 | `user_not_found` | Account does not exist |
@@ -447,7 +450,7 @@ Compare every incoming and outgoing Action setting between two connected sites. 
 | 400 | `wprus_unknown_admin_action` | Unknown action name |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 409 | `wprus_configuration_mismatch` | One or more corresponding Action settings differ; `details.failures` lists every difference |
 | 500 | `wprus_admin_no_result` | Administrative request returned no result |
 
@@ -493,7 +496,7 @@ Retrieve metadata keys the receiving site is configured to send to the requestin
 | 400 | `wprus_unknown_outgoing_meta_site` | Nested sender is not configured |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 500 | `wprus_admin_no_result` | Administrative request returned no result |
 
 ## Browser login: GET /wprus/login/
@@ -611,7 +614,7 @@ Apply a logout notification to the receiving session.
 | 400 | `invalid_logout_request` | Invalid request |
 | 403 | `invalid_token` | Missing, invalid or expired token |
 | 403 | `ip_not_allowed` | Sending IP address not permitted |
-| 403 | `method_not_allowed` | Request method or authorization rejected |
+| 403 | `method_not_allowed` | Authorization rejected by site policy |
 | 403 | `logout_not_allowed` | Incoming Logout disabled |
 | 404 | `user_not_found` | Account does not exist |
 | 409 | `identity_mismatch` | Login and identifying email do not match an existing account |

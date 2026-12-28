@@ -107,7 +107,7 @@ class Wprus_Api_Login extends Wprus_Api_Abstract {
 	 */
 	public function handle_notification() {
 		$result = false;
-		$data   = $this->get_data_get();
+		$data   = $this->get_data();
 
 		if ( ! $this->validate( $data ) ) {
 			$this->set_response_error( 'invalid_login_request', 400 );

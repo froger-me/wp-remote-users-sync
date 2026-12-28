@@ -44,12 +44,15 @@ The ciphertext must have at least one 16-byte block. Use a fresh random IV for e
 ## Obtain a token
 
 ```text
-function requestToken(action, method):
+function requestToken(action, method, bundle = null):
     message = {
         "action": action,
         "method": method,
         "base_url": receiverURL
     }
+
+    if method == "get":
+        message["bundle_hash"] = LowercaseHex(SHA256(UTF8(bundle)))
 
     response = HTTP_POST_JSON(
         receiverURL + "/wprus/token/",
@@ -171,10 +174,9 @@ See the [complete error code reference](operations.md#error-responses-and-retrie
 
 ## Create browser login and logout URLs
 
-Request a GET token, encrypt the account and sender details, and encode both values as URL query parameters:
+Encrypt the account and sender details once. Use that exact message to request the token and build the browser URL.
 
 ```text
-token = requestToken("login", "get")
 message = {
     "username": "example-user",
     "identity_email": "user@example.net",
@@ -182,9 +184,11 @@ message = {
     "remember": true
 }
 
+bundle = encryptMessage(message)
+token = requestToken("login", "get", bundle)
 loginURL = receiverURL + "/wprus/login/?" +
     URLQueryEncode({
-        "wprusdata": encryptMessage(message),
+        "wprusdata": bundle,
         "token": token
     })
 ```

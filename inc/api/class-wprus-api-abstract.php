@@ -51,7 +51,7 @@ abstract class Wprus_Api_Abstract {
 	 */
 	protected $settings;
 	/**
-	 * The endpoint method - 'post' or 'get'.
+	 * The request method, or an empty string for unsupported methods.
 	 *
 	 * @var string
 	 */
@@ -69,11 +69,11 @@ abstract class Wprus_Api_Abstract {
 	 */
 	protected $data;
 	/**
-	 * Fields decoded from a server-to-server JSON request.
+	 * Encrypted message and token from the request's single permitted source.
 	 *
 	 * @var array
 	 */
-	protected $request_body = array();
+	protected $request_fields = array();
 	/**
 	 * HTTP status to use when an action returns false.
 	 *
@@ -277,12 +277,32 @@ abstract class Wprus_Api_Abstract {
 	 * @return void No value is returned.
 	 */
 	public function handle_token_request() {
-		$data          = $this->get_data_post();
-		$token_info    = false;
-		$valid_request = is_array( $data ) && isset( $data['method'] );
+		$this->check_request_format( 'token' );
 
-		if ( $valid_request ) {
-			$token_info = Wprus_Nonce::create_nonce( true );
+		$data          = $this->get_data();
+		$token_info    = false;
+		$valid_request =
+			isset( $data['base_url'], $data['method'] ) &&
+			is_string( $data['base_url'] ) &&
+			'' !== $data['base_url'] &&
+			is_string( $data['action'] ?? '' ) &&
+			in_array( $data['method'], array( 'get', 'post' ), true );
+
+		if ( $valid_request && 'get' === $data['method'] ) {
+			$valid_request =
+				in_array( $data['action'] ?? '', array( 'login', 'logout' ), true ) &&
+				is_string( $data['bundle_hash'] ?? null ) &&
+				1 === preg_match( '/^[a-f0-9]{64}$/D', $data['bundle_hash'] );
+
+			if ( $valid_request ) {
+				$token_info = Wprus_Nonce::create_nonce( true, browser: $data );
+			}
+		} elseif ( $valid_request ) {
+			$valid_request = 'login' !== ( $data['action'] ?? '' ) && ! array_key_exists( 'bundle_hash', $data );
+
+			if ( $valid_request ) {
+				$token_info = Wprus_Nonce::create_nonce( true );
+			}
 		}
 
 		if ( $token_info ) {
@@ -360,7 +380,7 @@ abstract class Wprus_Api_Abstract {
 
 		if (
 			! in_array( $this->endpoint, array( 'identity', 'admin' ), true ) &&
-			( ! isset( $this->data[ $this->method ] ) || ! is_array( $this->data[ $this->method ] ) || ! $this->data[ $this->method ] )
+			! $data
 		) {
 
 			if ( $is_remote_post ) {
@@ -423,8 +443,9 @@ abstract class Wprus_Api_Abstract {
 	 * @return void No value is returned.
 	 */
 	public function authorize_notification() {
-		$token_filter         = FILTER_UNSAFE_RAW;
-		$token                = 'post' === $this->method ? ( $this->request_body['token'] ?? null ) : filter_input( INPUT_GET, 'token', $token_filter );
+		$this->check_request_format( $this->endpoint );
+
+		$token                = $this->request_fields['token'] ?? null;
 		$is_authorized_remote = false;
 		$error_code           = 'method_not_allowed';
 		$origin               = false;
@@ -435,11 +456,16 @@ abstract class Wprus_Api_Abstract {
 			$origin = $remote_data['base_url'];
 		}
 
+		$browser = null;
+
 		if ( 'get' === $this->method ) {
-			Wprus_Nonce::init( true, false, self::$encryption_settings['token_expiry'] );
+			$browser = array(
+				'action'      => $this->endpoint,
+				'bundle_hash' => $remote_data ? hash( 'sha256', $this->request_fields['wprusdata'] ) : null,
+			);
 		}
 
-		if ( ! is_string( $token ) || ! Wprus_Nonce::validate_nonce( $token ) ) {
+		if ( ! Wprus_Nonce::validate_nonce( $token, $browser ) ) {
 			$error_code = 'invalid_token';
 			$message    = __( 'Unauthorized access (invalid token)', 'wp-remote-users-sync' );
 		} else {
@@ -481,10 +507,6 @@ abstract class Wprus_Api_Abstract {
 				$error_code = 'method_not_allowed';
 				$message    = __( 'Unauthorized access (invalid method)', 'wp-remote-users-sync' );
 			}
-		}
-
-		if ( 'get' === $this->method ) {
-			Wprus_Nonce::init( false, false, self::$encryption_settings['token_expiry'] );
 		}
 
 		$message                   .= ( $origin ) ? ' - ' . $origin : '';
@@ -631,31 +653,42 @@ abstract class Wprus_Api_Abstract {
 	}
 
 	/**
-	 * Inititialise data received from remote sites
+	 * Read one encrypted message from the source selected by the request method.
 	 *
 	 * @return void No value is returned.
 	 */
 	public function init_data() {
-		$data_get           = filter_input( INPUT_GET, 'wprusdata', FILTER_UNSAFE_RAW );
-		$request_method     = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		$content_type       = isset( $_SERVER['CONTENT_TYPE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['CONTENT_TYPE'] ) ) : '';
-		$this->request_body = array();
-		$this->method       = 'post' === strtolower( $request_method ) ? 'post' : 'get';
-		$is_json            = 'post' === $this->method && false !== stripos( $content_type, 'application/json' );
+		$this->method = match ( $_SERVER['REQUEST_METHOD'] ?? '' ) {
+			'GET'   => 'get',
+			'POST'  => 'post',
+			default => '',
+		};
 
-		if ( $is_json ) {
-			$decoded = json_decode( file_get_contents( 'php://input' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read the incoming HTTP request.
+		$this->request_fields = array();
+		$this->data           = array();
 
-			if ( is_array( $decoded ) ) {
-				$this->request_body = $decoded;
+		if ( 'get' === $this->method ) {
+			$this->request_fields = array(
+				'wprusdata' => filter_input( INPUT_GET, 'wprusdata', FILTER_UNSAFE_RAW ),
+				'token'     => filter_input( INPUT_GET, 'token', FILTER_UNSAFE_RAW ),
+			);
+		} elseif ( 'post' === $this->method ) {
+			$content_type = explode( ';', sanitize_text_field( wp_unslash( $_SERVER['CONTENT_TYPE'] ?? '' ) ) )[0];
+
+			if ( 'application/json' === strtolower( trim( $content_type ) ) ) {
+				$decoded = json_decode( file_get_contents( 'php://input' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read the incoming HTTP request.
+
+				if ( is_array( $decoded ) ) {
+					$this->request_fields = $decoded;
+				}
 			}
 		}
 
-		$data_post  = $this->request_body['wprusdata'] ?? null;
-		$this->data = array(
-			'get'  => is_string( $data_get ) && $data_get ? $this->decrypt_data( $data_get ) : null,
-			'post' => is_string( $data_post ) && $data_post ? $this->decrypt_data( $data_post ) : null,
-		);
+		$bundle = $this->request_fields['wprusdata'] ?? null;
+
+		if ( is_string( $bundle ) && '' !== $bundle ) {
+			$this->data[ $this->method ] = $this->decrypt_data( $bundle );
+		}
 	}
 
 	/**
@@ -801,7 +834,7 @@ abstract class Wprus_Api_Abstract {
 		do_action( 'wprus_before_firing_action', $endpoint, $url, $data );
 
 		$data  = apply_filters( 'wprus_action_data', $data, $endpoint, $url );
-		$token = $this->get_token( $url, $data['username'], 'post' );
+		$token = $this->get_token( $url, $data['username'] );
 
 		if ( false === $token ) {
 			Wprus_Logger::log(
@@ -859,24 +892,52 @@ abstract class Wprus_Api_Abstract {
 	 *******************************************************************/
 
 	/**
-	 * Get security token for the specified remote site URL and username
+	 * Encrypt once so the token covers exactly what the browser will send.
+	 *
+	 * @param string $url Receiving site.
+	 * @param array  $data Browser action after applying outgoing filters.
+	 * @return array|false Encoded query values or false if no token was issued.
+	 */
+	protected function get_browser_query( $url, $data ) {
+		$bundle = $this->encrypt_data( $data );
+
+		if ( ! $bundle || ! get_user_by( 'login', $data['username'] ) ) {
+			return false;
+		}
+
+		$token = $this->get_remote_token(
+			array(
+				'action'      => $this->endpoint,
+				'method'      => 'get',
+				'base_url'    => $url,
+				'bundle_hash' => hash( 'sha256', $bundle ),
+			)
+		);
+
+		if ( ! $token ) {
+			return false;
+		}
+
+		return array(
+			'wprusdata' => rawurlencode( $bundle ),
+			'token'     => rawurlencode( $token['nonce'] ),
+		);
+	}
+
+	/**
+	 * Get a reusable token for a server request.
 	 *
 	 * @param string $url The remote website's URL.
 	 * @param string $username The WordPress user login name.
-	 * @param string $method The request method - `'get'` or `'post'` ; if `'get'`, the token will not be stored ; default `'post'`.
-	 * @return string|bool The security token
+	 * @return string|bool The security token or false on failure.
 	 */
-	protected function get_token( $url, $username, $method = 'post' ) {
+	protected function get_token( $url, $username ) {
 		$user        = get_user_by( 'login', $username );
 		$tokens_info = ( $user ) ? get_user_meta( $user->ID, 'wprus_api_tokens', true ) : null;
 		$tokens_info = ( null !== $tokens_info && ! $tokens_info ) ? array() : $tokens_info;
 
 		if ( null === $tokens_info ) {
 			return false;
-		}
-
-		if ( isset( $tokens_info[ $url ] ) && 'get' === $method ) {
-			unset( $tokens_info[ $url ] );
 		}
 
 		if (
@@ -888,7 +949,7 @@ abstract class Wprus_Api_Abstract {
 		) {
 			$payload    = array(
 				'action'   => $this->endpoint,
-				'method'   => $method,
+				'method'   => 'post',
 				'base_url' => $url,
 			);
 			$token_info = $this->get_remote_token( $payload );
@@ -899,9 +960,7 @@ abstract class Wprus_Api_Abstract {
 				unset( $tokens_info[ $url ] );
 			}
 
-			if ( 'post' === $method ) {
-				update_user_meta( $user->ID, 'wprus_api_tokens', $tokens_info );
-			}
+			update_user_meta( $user->ID, 'wprus_api_tokens', $tokens_info );
 		}
 
 		return isset( $tokens_info[ $url ]['nonce'] ) ? $tokens_info[ $url ]['nonce'] : false;
@@ -1124,7 +1183,7 @@ abstract class Wprus_Api_Abstract {
 	 * @return mixed The data
 	 */
 	protected function get_data_get() {
-		return isset( $this->data['get'] ) && is_array( $this->data['get'] ) ? $this->data['get'] : array();
+		return 'get' === $this->method ? $this->get_data() : array();
 	}
 
 	/**
@@ -1133,30 +1192,44 @@ abstract class Wprus_Api_Abstract {
 	 * @return mixed The data
 	 */
 	protected function get_data_post() {
-		return isset( $this->data['post'] ) && is_array( $this->data['post'] ) ? $this->data['post'] : array();
+		return 'post' === $this->method ? $this->get_data() : array();
 	}
 
 	/**
-	 * Get data received from remote site with both GET and POST methods
+	 * Read the same account information for authorization, identity checks and execution.
 	 *
-	 * @return array The data
+	 * @return array Decrypted request fields.
 	 */
 	protected function get_data() {
-		$data = array();
+		return is_array( $this->data[ $this->method ] ?? null ) ? $this->data[ $this->method ] : array();
+	}
 
-		if ( ! empty( $this->data['get'] ) && is_array( $this->data['get'] ) ) {
-			$data = array_merge( $data, $this->data['get'] );
-		} elseif ( ! empty( $this->data['get'] ) ) {
-			$data[] = $this->data['get'];
+	/**
+	 * Reject ambiguous requests before consuming a token or changing an account.
+	 *
+	 * @param string $endpoint Operation being requested.
+	 * @return void Ends the request on failure.
+	 */
+	protected function check_request_format( $endpoint ) {
+		$allowed = match ( $endpoint ) {
+			'login'  => array( 'get' ),
+			'logout' => array( 'get', 'post' ),
+			default  => array( 'post' ),
+		};
+
+		$has_query_fields = filter_has_var( INPUT_GET, 'wprusdata' ) || filter_has_var( INPUT_GET, 'token' );
+
+		if (
+			( 'post' === $this->method && $has_query_fields ) ||
+			( 'get' === $this->method && '' !== file_get_contents( 'php://input' ) ) // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Browser actions cannot carry a second message.
+		) {
+			wp_send_json_error( array( 'code' => 'mixed_request_data' ), 400 );
 		}
 
-		if ( ! empty( $this->data['post'] ) && is_array( $this->data['post'] ) ) {
-			$data = array_merge( $data, $this->data['post'] );
-		} elseif ( ! empty( $this->data['post'] ) ) {
-			$data[] = $this->data['post'];
+		if ( ! in_array( $this->method, $allowed, true ) ) {
+			header( 'Allow: ' . strtoupper( implode( ', ', $allowed ) ) );
+			wp_send_json_error( array( 'code' => 'method_not_allowed' ), 405 );
 		}
-
-		return $data;
 	}
 
 	/**
@@ -1227,10 +1300,10 @@ abstract class Wprus_Api_Abstract {
 
 		unset( $data['url'] );
 
-		$data  = apply_filters( 'wprus_action_data', $data, $this->endpoint, $url );
-		$token = $this->get_token( $url, $data['username'], 'get' );
+		$data = apply_filters( 'wprus_action_data', $data, $this->endpoint, $url );
+		$args = $this->get_browser_query( $url, $data );
 
-		if ( false === $token ) {
+		if ( false === $args ) {
 			update_user_meta( $user_id, 'wprus_' . $this->endpoint . '_pending_async_actions', $actions );
 
 			if ( $actions ) {
@@ -1240,10 +1313,6 @@ abstract class Wprus_Api_Abstract {
 			return;
 		}
 
-		$args      = array(
-			'wprusdata' => rawurlencode( $this->encrypt_data( $data ) ),
-			'token'     => rawurlencode( $token ),
-		);
 		$async_url = apply_filters( 'wprus_async_url', add_query_arg( $args, $async_url ), $this->endpoint );
 		$output    = $this->get_async_action_output( $async_url, true );
 
@@ -1252,7 +1321,7 @@ abstract class Wprus_Api_Abstract {
 			sprintf(
 				// translators: %1$s is the url of the endpoint ; %2$s is the action called.
 				__( 'Ready to redirect to %1$s async URL in %2$s', 'wp-remote-users-sync' ),
-				$async_url,
+				$url,
 				current_filter()
 			),
 			'info',
@@ -1282,17 +1351,13 @@ abstract class Wprus_Api_Abstract {
 
 			unset( $data['url'] );
 
-			$data  = apply_filters( 'wprus_action_data', $data, $this->endpoint, $url );
-			$token = $this->get_token( $url, $data['username'], 'get' );
+			$data = apply_filters( 'wprus_action_data', $data, $this->endpoint, $url );
+			$args = $this->get_browser_query( $url, $data );
 
-			if ( false === $token ) {
+			if ( false === $args ) {
 				continue;
 			}
 
-			$args      = array(
-				'wprusdata' => rawurlencode( $this->encrypt_data( $data ) ),
-				'token'     => rawurlencode( $token ),
-			);
 			$async_url = apply_filters( 'wprus_async_url', add_query_arg( $args, $async_url ), $this->endpoint );
 			$output   .= $this->get_async_action_output( $async_url );
 
@@ -1300,7 +1365,7 @@ abstract class Wprus_Api_Abstract {
 				sprintf(
 					// translators: %1$s is the url of the script ; %2$s is the action called.
 					__( 'Added %1$s async URL in %2$s', 'wp-remote-users-sync' ),
-					$async_url,
+					$url,
 					current_filter()
 				),
 				'info',

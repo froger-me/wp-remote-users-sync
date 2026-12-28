@@ -33,7 +33,7 @@ class Wprus_Test_Peer {
 		'billing_address_1',
 	);
 	/**
-	 * Issued token values.
+	 * Token requests indexed by the issued value.
 	 *
 	 * @var array
 	 */
@@ -72,7 +72,7 @@ class Wprus_Test_Peer {
 
 		if ( '/wprus/token/' === $path ) {
 			$token                  = 'peer-token-' . ( count( $this->tokens ) + 1 );
-			$this->tokens[ $token ] = ( isset( $data['method'] ) && 'get' === $data['method'] ) ? 'get' : 'post';
+			$this->tokens[ $token ] = $data;
 
 			return $this->response(
 				wp_json_encode(
@@ -88,7 +88,18 @@ class Wprus_Test_Peer {
 			return new WP_Error( 'wprus_test_invalid_token', 'The simulated site rejected the token.' );
 		}
 
-		if ( 'get' === $this->tokens[ $body['token'] ] ) {
+		$issued = $this->tokens[ $body['token'] ];
+
+		if ( 'GET' === ( $arguments['method'] ?? '' ) ) {
+
+			if (
+				'get' !== $issued['method'] ||
+				'/wprus/' . $issued['action'] . '/' !== $path ||
+				hash( 'sha256', $encrypted ) !== ( $issued['bundle_hash'] ?? null )
+			) {
+				return new WP_Error( 'wprus_test_invalid_token', 'The browser message did not match the token request.' );
+			}
+
 			unset( $this->tokens[ $body['token'] ] );
 		}
 

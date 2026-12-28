@@ -63,13 +63,15 @@ class Wprus_Nonce {
 	 * @param bool           $store Whether to save the code.
 	 * @param callable|false $delegate Optional function used to create the code.
 	 * @param array          $delegate_args Values passed to the optional function.
+	 * @param array|null     $browser Browser action and bundle_hash, or null for a server token.
 	 * @return string|array|false Security code or code and expiration, or false on failure.
 	 */
 	public static function create_nonce(
 		$include_expiry = false,
 		$store = true,
 		$delegate = false,
-		$delegate_args = array()
+		$delegate_args = array(),
+		$browser = null
 	) {
 
 		if ( $delegate && ( is_array( $delegate ) ) ) {
@@ -79,8 +81,18 @@ class Wprus_Nonce {
 			$nonce = md5( wp_salt( 'nonce' ) . $id . microtime( true ) );
 		}
 
+		$key = null === $browser ? $nonce : self::browser_key( $nonce, $browser );
+
+		if ( ! $key ) {
+			return false;
+		}
+
 		if ( $store ) {
-			$result = self::store_nonce( $nonce );
+			$result = self::store_nonce( $key );
+
+			if ( $result ) {
+				$result['nonce'] = $nonce;
+			}
 		} else {
 			$result = array(
 				'nonce'  => $nonce,
@@ -126,19 +138,40 @@ class Wprus_Nonce {
 	/**
 	 * Check a stored security code and consume it when required.
 	 *
-	 * @param string $value Security code to check or remove.
+	 * @param string     $value Security code to check or remove.
+	 * @param array|null $browser Browser action and bundle_hash, or null for a server token.
 	 * @return bool Whether the code is valid.
 	 */
-	public static function validate_nonce( $value ) {
+	public static function validate_nonce( $value, $browser = null ) {
 
-		if ( empty( $value ) ) {
+		if ( ! is_string( $value ) || '' === $value || str_starts_with( $value, 'get:' ) ) {
 			return false;
 		}
 
-		$nonce = self::fetch_nonce( $value );
-		$valid = ( $nonce === $value );
+		if ( null === $browser && ! self::$true_nonce ) {
+			return self::fetch_nonce( $value ) === $value;
+		}
 
-		return $valid;
+		global $wpdb;
+
+		$key = null === $browser ? $value : self::browser_key( $value, $browser );
+
+		if ( ! $key ) {
+			return false;
+		}
+
+		// Only the request that removes the unexpired record can use it.
+		$table   = Wprus::get_table( 'wprus_nonce' );
+		$deleted = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE nonce = %s AND expiry > %d',
+				$table,
+				$key,
+				time()
+			)
+		);
+
+		return 1 === $deleted;
 	}
 
 	/**
@@ -204,8 +237,33 @@ class Wprus_Nonce {
 		return (bool) $result;
 	}
 
+	/*******************************************************************
+	 * Protected methods
+	 *******************************************************************/
+
 	/**
-	 * Read a valid security code and consume it when required.
+	 * Keep browser records separate from reusable server tokens.
+	 *
+	 * @param string $token Security code sent to the browser.
+	 * @param array  $browser Action and SHA-256 of the encrypted message before URL encoding.
+	 * @return string|false Storage key, or false for missing or invalid fields.
+	 */
+	protected static function browser_key( $token, $browser ) {
+
+		if (
+			! in_array( $browser['action'] ?? '', array( 'login', 'logout' ), true ) ||
+			! is_string( $browser['bundle_hash'] ?? null ) ||
+			! preg_match( '/^[a-f0-9]{64}$/D', $browser['bundle_hash'] )
+		) {
+			return false;
+		}
+
+		// Network activation can put tokens for several receiving sites in the same table.
+		return 'get:' . get_current_blog_id() . ':' . hash( 'sha256', $token . ':' . $browser['action'] . ':' . $browser['bundle_hash'] );
+	}
+
+	/**
+	 * Read a reusable security code and remove it if expired.
 	 *
 	 * @param string $value Security code to check or remove.
 	 * @return string|null Valid code, or null when absent or expired.
@@ -227,12 +285,10 @@ class Wprus_Nonce {
 			$nonce         = $row->nonce;
 			$nonce_expires = $row->expiry;
 
-			if ( $nonce_expires < time() ) {
-				$nonce = null;
-			}
-
-			if ( self::$true_nonce || null === $nonce ) {
+			if ( $nonce_expires <= time() ) {
 				self::delete_nonce( $value );
+
+				return null;
 			}
 		}
 

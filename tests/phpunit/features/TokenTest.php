@@ -56,6 +56,68 @@ class TokenTest extends Wprus_Feature_Test_Case {
 		Wprus_Nonce::init( false, false, 1800 );
 	}
 
+	/**
+	 * A token is valid for one operation and the exact message prepared by the sender.
+	 *
+	 * @return void
+	 */
+	public function test_browser_token_is_bound_to_the_message_action_and_method() {
+		Wprus_Nonce::init( false, false, 1800 );
+
+		$api     = $this->action( 'login' );
+		$data    = $this->payload( 'alice' );
+		$bundle  = $api->encrypt_data( $data );
+		$context = array(
+			'action'      => 'login',
+			'bundle_hash' => hash( 'sha256', $bundle ),
+		);
+		$browser = Wprus_Nonce::create_nonce( browser: $context );
+		$server  = Wprus_Nonce::create_nonce();
+
+		$this->assertFalse( Wprus_Nonce::validate_nonce( $browser ) );
+		$this->assertFalse( Wprus_Nonce::validate_nonce( $server, $context ) );
+		$this->assertFalse( Wprus_Nonce::validate_nonce( $browser, array( 'action' => 'logout' ) + $context ) );
+
+		$changes = array(
+			'username'       => 'bob',
+			'base_url'       => 'https://other.example',
+			'identity_email' => 'other@example.test',
+		);
+
+		foreach ( $changes as $field => $value ) {
+			$changed = $api->encrypt_data( array_merge( $data, array( $field => $value ) ) );
+
+			$this->assertFalse( Wprus_Nonce::validate_nonce( $browser, array( 'bundle_hash' => hash( 'sha256', $changed ) ) + $context ) );
+		}
+
+		$this->assertTrue( Wprus_Nonce::validate_nonce( $browser, $context ) );
+		$this->assertFalse( Wprus_Nonce::validate_nonce( $browser, $context ) );
+		$this->assertTrue( Wprus_Nonce::validate_nonce( $server ) );
+	}
+
+	/**
+	 * An unused browser token expires even if database cleanup has not run.
+	 *
+	 * @return void
+	 */
+	public function test_expired_browser_token_is_rejected() {
+		Wprus_Nonce::init( false, false, -1 );
+
+		try {
+			$bundle  = $this->action( 'logout' )->encrypt_data( $this->payload( 'alice' ) );
+			$context = array(
+				'action'      => 'logout',
+				'bundle_hash' => hash( 'sha256', $bundle ),
+			);
+			$token   = Wprus_Nonce::create_nonce( true, browser: $context );
+
+			$this->assertLessThan( time(), $token['expiry'] );
+			$this->assertFalse( Wprus_Nonce::validate_nonce( $token['nonce'], $context ) );
+		} finally {
+			Wprus_Nonce::init( false, false, 1800 );
+		}
+	}
+
 	/** Empty and unissued tokens do not grant access. */
 	public function test_unknown_or_empty_tokens_are_rejected() {
 		Wprus_Nonce::init( false, false, 1800 );

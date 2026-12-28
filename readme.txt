@@ -214,6 +214,7 @@ Help is provided for previously unanswered general enquiries and bug fixes only:
 == Changelog ==
 
 = 2.4.2 =
+* Check the same account throughout each request and limit each browser token to one login or logout message.
 * Add `wprus_identity_error_message` to customize registration and email-change error messages shown to users.
 * Keep the original email address on the source site when a connected site reports that the new address is already in use. (thanks @Syanin - syanin09@gmail.com for the report)
 * Add an explicit BuddyBoss Platform integration.

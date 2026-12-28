@@ -1,8 +1,8 @@
 openapi: "3.1.0"
 info:
   title: "WPRUS communication API"
-  version: "2.4.0"
-  description: "Send encrypted JSON through HTTPS. Server-to-server POST requests use JSON with wprusdata and token, except token requests which use wprusdata alone. Browser login and logout use GET query parameters. The x-wprus-decrypted-schema field describes the JSON to encrypt."
+  version: "2.4.2"
+  description: "Send encrypted JSON through HTTPS. Server-to-server POST requests use JSON with wprusdata and token, except token requests which use wprusdata alone. Browser login and logout use GET query parameters without a body. POST requests must keep wprusdata and token out of the URL. The x-wprus-decrypted-schema field describes the JSON to encrypt."
 externalDocs:
   description: "Connection setup, examples and protocol"
   url: "https://github.com/froger-me/wp-remote-users-sync/blob/main/docs/api/README.md"
@@ -34,11 +34,16 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/TokenEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_token_request"
         "500":
           - "token_creation_failed"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/TokenIssued"
         "400":
@@ -57,13 +62,18 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_identity_request"
         "403":
           - "invalid_token"
           - "ip_not_allowed"
           - "method_not_allowed"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/IdentityChecked"
         "400":
@@ -82,7 +92,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_create_request"
         "403":
           - "invalid_token"
@@ -103,6 +116,8 @@ paths:
         role_not_allowed:
           "$ref": "#/components/schemas/RoleErrorDetails"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -125,7 +140,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_update_request"
         "403":
           - "invalid_token"
@@ -148,6 +166,8 @@ paths:
         role_not_allowed:
           "$ref": "#/components/schemas/RoleErrorDetails"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -172,7 +192,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_delete_request"
         "403":
           - "invalid_token"
@@ -190,6 +213,8 @@ paths:
         reassignment_user_not_found:
           "$ref": "#/components/schemas/ReassignmentErrorDetails"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -214,7 +239,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_password_request"
         "403":
           - "invalid_token"
@@ -228,6 +256,8 @@ paths:
         "500":
           - "password_update_failed"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -252,7 +282,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_metadata_request"
         "403":
           - "invalid_token"
@@ -280,6 +313,8 @@ paths:
         metadata_partial_failure:
           "$ref": "#/components/schemas/MetadataErrorDetails"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -304,7 +339,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "wprus_invalid_admin_request"
           - "wprus_unknown_admin_action"
           - "wprus_invalid_test"
@@ -319,6 +357,8 @@ paths:
         "500":
           - "wprus_admin_no_result"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/AdminSucceeded"
         "400":
@@ -335,7 +375,7 @@ paths:
         - "Browser sessions"
       operationId: "browserLogin"
       summary: "Establish browser login"
-      description: "Use a single-use GET token and open in the visiting browser."
+      description: "Use the exact encrypted message whose SHA-256 hash was supplied when requesting the single-use token for this operation."
       x-wprus-decrypted-schema:
         "$ref": "#/components/schemas/LoginRequest"
       parameters:
@@ -343,7 +383,14 @@ paths:
           "$ref": "#/components/parameters/EncryptedQuery"
         -
           "$ref": "#/components/parameters/TokenQuery"
+      x-wprus-error-codes:
+        "400":
+          - "mixed_request_data"
+        "405":
+          - "method_not_allowed"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/BrowserProcessed"
         "303":
@@ -362,7 +409,7 @@ paths:
         - "Browser sessions"
       operationId: "browserLogout"
       summary: "End browser session"
-      description: "Use a single-use GET token and open in the visiting browser."
+      description: "Use the exact encrypted message whose SHA-256 hash was supplied when requesting the single-use token for this operation."
       x-wprus-decrypted-schema:
         "$ref": "#/components/schemas/LogoutRequest"
       parameters:
@@ -370,7 +417,14 @@ paths:
           "$ref": "#/components/parameters/EncryptedQuery"
         -
           "$ref": "#/components/parameters/TokenQuery"
+      x-wprus-error-codes:
+        "400":
+          - "mixed_request_data"
+        "405":
+          - "method_not_allowed"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/BrowserProcessed"
         "303":
@@ -394,7 +448,10 @@ paths:
       requestBody:
         "$ref": "#/components/requestBodies/ActionEnvelope"
       x-wprus-error-codes:
+        "405":
+          - "method_not_allowed"
         "400":
+          - "mixed_request_data"
           - "invalid_logout_request"
         "403":
           - "invalid_token"
@@ -408,6 +465,8 @@ paths:
           - "already_logged_out"
           - "session_mismatch"
       responses:
+        "405":
+          "$ref": "#/components/responses/MethodNotAllowed"
         "200":
           "$ref": "#/components/responses/ActionSucceeded"
         "400":
@@ -469,6 +528,16 @@ components:
             wprusdata: "<encrypted-message>"
             token: "<issued-nonce>"
   responses:
+    MethodNotAllowed:
+      description: "The address does not accept the request method."
+      headers:
+        Allow:
+          schema:
+            type: "string"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/ErrorResponse"
     TokenIssued:
       description: "Token and expiration time"
       content:
@@ -554,7 +623,26 @@ components:
       required:
         - "method"
         - "base_url"
+      if:
+        properties:
+          method:
+            const: "get"
+      then:
+        required: ["action", "bundle_hash"]
+        properties:
+          action:
+            enum: ["login", "logout"]
+      else:
+        properties:
+          action:
+            not:
+              const: "login"
+          bundle_hash: false
       properties:
+        bundle_hash:
+          type: "string"
+          pattern: "^[a-f0-9]{64}$"
+          description: "SHA-256 of the exact encrypted browser message before URL encoding."
         action:
           type: "string"
           description: "Operation name"

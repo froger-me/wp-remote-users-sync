@@ -1,5 +1,6 @@
 import { test, expect } from '../../../../../.anyape-wp-test-tools/e2e/test';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { encryptMessage } from './support/protocol';
 
 test('a connected-site request logs the user in and out with real WordPress cookies', async ({ browser, baseURL }) => {
@@ -9,23 +10,27 @@ test('a connected-site request logs the user in and out with real WordPress cook
   const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
   try {
     const page = await context.newPage();
-    const tokenFor = async (action: string) => {
+    const account = {
+      username: 'wprus_test_alice',
+      identity_email: 'wprus-alice@example.test',
+      base_url: 'https://wprus-peer.test',
+      remember: 0,
+      callback_url: baseURL,
+    };
+    const tokenFor = async (action: string, bundle?: string) => {
       const response = await context.request.post('/wprus/token/', {
-        data: { wprusdata: encryptMessage({ action, method: 'get', base_url: baseURL }) },
+        data: { wprusdata: encryptMessage({
+          action, base_url: baseURL, method: bundle ? 'get' : 'post',
+          bundle_hash: bundle ? createHash('sha256').update(bundle).digest('hex') : undefined,
+        }) },
       });
-      expect(response.ok()).toBeTruthy();
+      expect(response.status()).toBe(200);
       return (await response.json() as { nonce: string }).nonce;
     };
-    const requestUrl = (action: string, token: string) => {
-      const url = new URL(`/wprus/${action}/`, baseURL);
+    const requestUrl = (action: string, token: string, bundle: string) => {
+      const url = new URL('/wprus/' + action + '/', baseURL);
       url.searchParams.set('token', token);
-      url.searchParams.set('wprusdata', encryptMessage({
-        username: 'wprus_test_alice',
-        identity_email: 'wprus-alice@example.test',
-        base_url: 'https://wprus-peer.test',
-        remember: 0,
-        callback_url: baseURL,
-      }));
+      url.searchParams.set('wprusdata', bundle);
       return url.toString();
     };
     const currentUser = async () => {
@@ -38,8 +43,24 @@ test('a connected-site request logs the user in and out with real WordPress cook
     };
 
     expect(await currentUser()).toBe('');
-    const loginToken = await tokenFor('login');
-    await page.goto(requestUrl('login', loginToken));
+    const bundle = encryptMessage(account);
+    const loginToken = await tokenFor('login', bundle);
+    const loginUrl = requestUrl('login', loginToken, bundle);
+    const serverToken = await tokenFor('logout');
+    const invalidIdentity = encryptMessage({ ...account, identity_email: 'different@example.test' });
+    const mismatchToken = await tokenFor('login', invalidIdentity);
+    const getStatus = async (url: string) => (await context.request.get(url, { maxRedirects: 0 })).status();
+
+    expect(await getStatus(requestUrl('login', mismatchToken, invalidIdentity))).toBe(409);
+    expect(await getStatus(requestUrl('login', serverToken, bundle))).toBe(403);
+    expect(await getStatus(requestUrl('logout', loginToken, bundle))).toBe(403);
+    expect(await getStatus(requestUrl('login', loginToken, encryptMessage(account)))).toBe(403);
+    expect((await context.request.post('/wprus/logout/', {
+      data: { token: loginToken, wprusdata: bundle },
+    })).status()).toBe(403);
+    expect(await currentUser()).toBe('');
+
+    await page.goto(loginUrl);
     expect(await currentUser()).toBe('wprus_test_alice');
 
     const authCookieName = /^wordpress_(?:sec_|logged_in_)?[a-f0-9]+$/;
@@ -56,11 +77,22 @@ test('a connected-site request logs the user in and out with real WordPress cook
     );
     expect(visibleCookieNames.filter(name => authCookieName.test(name))).toEqual([]);
 
-    const logoutToken = await tokenFor('logout');
-    await page.goto(requestUrl('logout', logoutToken));
+    const logoutBundle = encryptMessage(account);
+    const logoutToken = await tokenFor('logout', logoutBundle);
+    await page.goto(requestUrl('logout', logoutToken, logoutBundle));
+    expect(await currentUser()).toBe('');
+    expect(await getStatus(loginUrl)).toBe(403);
     expect(await currentUser()).toBe('');
 
-    await page.goto(requestUrl('login', loginToken));
+    const raceUrl = requestUrl('login', await tokenFor('login', bundle), bundle);
+    const results = await Promise.all([getStatus(raceUrl), getStatus(raceUrl)]);
+    expect(results.sort()).toEqual([200, 403]);
+    expect(await currentUser()).toBe('wprus_test_alice');
+
+    const serverLogout = await context.request.post('/wprus/logout/', {
+      data: { token: serverToken, wprusdata: logoutBundle },
+    });
+    expect(serverLogout.status()).toBe(200);
     expect(await currentUser()).toBe('');
   } finally {
     await context.close();

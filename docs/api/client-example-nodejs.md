@@ -73,8 +73,9 @@ async function postJSON(path, fields) {
   });
 }
 
-async function requestToken(action, method = 'post') {
+async function requestToken(action, method = 'post', bundle) {
   const message = { action, method, base_url: receiver };
+  if (method === 'get') message.bundle_hash = createHash('sha256').update(bundle).digest('hex');
   const response = await postJSON('token', {
     wprusdata: encryptMessage(message),
   });
@@ -162,14 +163,15 @@ See the [error code reference](operations.md#error-responses-and-retries).
 Use a token with `method="get"` and construct a URL for the visiting user's browser:
 
 ```javascript
-const token = await requestToken('login', 'get');
 const message = {
   username: 'example-user',
   identity_email: 'user@example.net',
   base_url: sender,
 };
+const bundle = encryptMessage(message);
+const token = await requestToken('login', 'get', bundle);
 const loginURL = receiver + '/wprus/login/?' + new URLSearchParams({
-  wprusdata: encryptMessage(message),
+  wprusdata: bundle,
   token,
 });
 ```

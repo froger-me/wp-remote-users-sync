@@ -1,6 +1,6 @@
 # WPRUS communication API
 
-Connect an application to **WP Remote Users Sync (WPRUS) 2.4.0** to exchange user information with a connected site. Applications can send requests, receive requests, or do both. The communication format uses HTTPS, JSON, encrypted messages and security tokens.
+Connect an application to **WP Remote Users Sync (WPRUS) 2.4.2** to exchange user information with a connected site. Applications can send requests, receive requests, or do both. The communication format uses HTTPS, JSON, encrypted messages and security tokens.
 
 ## Connection settings
 
@@ -39,7 +39,7 @@ Only applications trusted to communicate with the connected group should have ac
 5. Send `POST /wprus/identity/` with JSON body `{"wprusdata":"<encrypted message>","token":"<nonce>"}`.
 6. Check the HTTP status and returned JSON. An identity response includes separate booleans for username and email existence.
 
-For encryption, token expiration, and browser requests, see [Message format and tokens](protocol.md).
+For browser login and logout, encrypt the account details before requesting a token. The token must match that exact message and operation. For instructions, see [Message format and tokens](protocol.md).
 
 ## Integration guides
 

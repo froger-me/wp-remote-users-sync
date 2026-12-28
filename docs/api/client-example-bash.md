@@ -119,6 +119,6 @@ See the [error code reference](operations.md#error-responses-and-retries).
 
 ## Browser login and logout
 
-Request a token using `method:"get"`. Encrypt the browser operation message containing `username`, `identity_email` and sender `base_url`. URL-encode `wprusdata` and `token` into the query string of `/wprus/login/` or `/wprus/logout/`, then navigate the visiting user's browser to that URL. GET tokens are single-use.
+Encrypt the browser message once, including `username`, `identity_email` and the sender's `base_url`. Calculate the hash before URL encoding with `printf '%s' "$bundle" | openssl dgst -sha256 -r | cut -d' ' -f1`. Request a token with that `bundle_hash`, the receiver's `base_url`, `method` set to `get` and `action` set to `login` or `logout`. Use the same encrypted string for `wprusdata`. URL-encode `wprusdata` and `token` into the query string of `/wprus/login/` or `/wprus/logout/`, then navigate the visiting user's browser to that URL. GET tokens are single-use.
 
 See [Operations and responses](operations.md) for the complete request fields.

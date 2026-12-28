@@ -168,18 +168,29 @@ See the [error code reference](operations.md#error-responses-and-retries).
 
 ## Browser login and logout
 
-Request a token for `action: login` and `method: get`, then encrypt the account identity and sender URL:
+Encrypt the login message first. Use its hash when requesting the token.
 
 ```php
-$loginToken = $detailsFromGetTokenRequest['nonce'];
 $loginData = [
     'username' => 'example-user',
     'identity_email' => 'user@example.net',
     'base_url' => $sender,
 ];
 
+$bundle = encryptMessage($loginData, $encryptionKey, $signatureKey);
+$tokenRequest = [
+    'action' => 'login',
+    'method' => 'get',
+    'base_url' => $receiver,
+    'bundle_hash' => hash('sha256', $bundle),
+];
+$loginToken = Http::asJson()->timeout(15)->withoutRedirecting()->post(
+    $receiver . '/wprus/token/',
+    ['wprusdata' => encryptMessage($tokenRequest, $encryptionKey, $signatureKey)]
+)->throw()->json('nonce');
+
 $query = http_build_query([
-    'wprusdata' => encryptMessage($loginData, $encryptionKey, $signatureKey),
+    'wprusdata' => $bundle,
     'token' => $loginToken,
 ], '', '&', PHP_QUERY_RFC3986);
 
