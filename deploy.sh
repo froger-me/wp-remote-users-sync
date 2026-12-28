@@ -233,6 +233,17 @@ if git show-ref --tags --quiet --verify -- "refs/tags/$NEWVERSION1"; then
     exit 1
 fi
 
+# Check SVN before committing or publishing Git changes.
+if ! SVNTAGS=$(svn list "${SVNURL%/}/tags/"); then
+    echo "Unable to check existing SVN tags. Exiting."
+    exit 1
+fi
+
+if grep -Fxq "$NEWVERSION1/" <<< "$SVNTAGS"; then
+    echo "Tag $NEWVERSION1 already exists. Exiting."
+    exit 1
+fi
+
 # Prompt for commit message
 echo -e "Enter a commit message for this new version: \c"
 read -r COMMITMSG
@@ -367,21 +378,6 @@ echo "Added readme.txt to SVN trunk."
 
 # Create new SVN tag
 execute_or_echo cd "$SVNPATH"
-
-# Check if the tag already exists
-if svn list "${SVNURL%/}/tags/" | grep -Fxq "$NEWVERSION1/"; then
-
-    # Switch back to the original branch
-    execute_or_echo cd "$GITPATH"
-    execute_or_echo git checkout "$CURRENTBRANCH"
-
-    echo "Tag $NEWVERSION1 already exists. Exiting."
-
-    # Clean up temporary directory
-    execute_or_echo rm -fr "${SVNPATH:?}/"
-
-    exit 1
-fi
 
 execute_or_echo svn copy trunk tags/"$NEWVERSION1"
 
